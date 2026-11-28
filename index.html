@@ -3287,7 +3287,7 @@
                     <div class="flex items-center justify-between">
                         <span class="font-black text-pink-300">✨ 定制专属称号（全服排行榜 & PvP 可见）</span>
                     </div>
-                    <input id="input-custom-title" type="text" maxlength="20" placeholder="输入称号（中文限8字 / 英文限18字符）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                    <input id="input-custom-title" type="text" maxlength="20" placeholder="输入称号（中文限8字 / 英文限16字符）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                     <div class="grid grid-cols-3 gap-1.5">
                         ${CUSTOM_TITLE_TIERS.map(t => {
                             const st = getAchievementTierStyle(t.tier);
@@ -5841,8 +5841,8 @@
 
             // 被动【精神同步】：牧师专属对自己生效（仅提升生命×10、蓝量×10、速度×1）
             const mindSyncSk = p.learnedSkills && p.learnedSkills.find(s => s.id === 'mind_sync');
-            if (mindSyncSk && hasPlayerClassPassive(p, 'priest')) {
-                const msMult = hasPlayerClassPassive(p, 'mage') ? (1 + (mindSyncSk.level - 1) * 0.5) : 1.0;
+            if (mindSyncSk && isSkillExclusiveActive(p, 'mind_sync', 'priest')) {
+                const msMult = (isSkillExclusiveActive(p, 'mind_sync', 'mage') ? (1 + (mindSyncSk.level - 1) * 0.5) : 1.0) * getPublicSkillProfInfo('mind_sync').mult;
                 const msVal = Math.round(spi * msMult);
                 maxHp += msVal * 10;
                 maxMp += msVal * 10;
@@ -6030,11 +6030,12 @@
         function getCondensePowerMult(p, battle, skillId) {
             if (!battle || !(battle.condenseTurns > 0) || skillId === 'condense') return 1.0;
             const lv = battle.condenseLv || 1;
-            const isQigong = hasPlayerClassPassive(p, 'qigong');
+            const isQigong = isSkillExclusiveActive(p, 'condense', 'qigong');
+            const profM = getPublicSkillProfInfo('condense').mult;
             const sk = p.learnedSkills.find(s => s.id === skillId);
             const rawCost = sk ? getSkillMpCost(p, sk, true) : 0;
             if (isQigong || rawCost > 0) {
-                return 1 + 0.5 * lv;
+                return 1 + 0.5 * lv * profM;
             }
             return 1.0;
         }
@@ -6069,7 +6070,7 @@
             } else if (skill.id === 'holy_heal') {
                 let costMult = Math.max(1, 2 - (skill.level - 1) * 0.5);
                 // 法师/牧师专属：圣愈术消耗减半
-                if (hasPlayerClassPassive(p, 'mage') || hasPlayerClassPassive(p, 'priest')) costMult *= 0.5;
+                if (isSkillExclusiveActive(p, 'holy_heal', 'mage') || isSkillExclusiveActive(p, 'holy_heal', 'priest')) costMult *= 0.5;
                 finalCost = Math.max(1, Math.round(d.spi * costMult * costMultFactor));
             } else if (skill.id === 'mana_shield') {
                 finalCost = Math.round(d.spi * 2 * costMultFactor);
@@ -6402,7 +6403,7 @@
             }
             const msSk = p.learnedSkills.find(s => s.id === 'mind_sync');
             if (msSk && initialSummons.length > 0) {
-                const msMult = hasPlayerClassPassive(p, 'mage') ? (1 + (msSk.level - 1) * 0.5) : 1.0;
+                const msMult = (isSkillExclusiveActive(p, 'mind_sync', 'mage') ? (1 + (msSk.level - 1) * 0.5) : 1.0) * getPublicSkillProfInfo('mind_sync').mult;
                 const msAdd = Math.round(d.spi * msMult);
                 initialSummons.forEach(s => {
                     s.maxHp += msAdd * 10; s.hp += msAdd * 10;
@@ -6488,6 +6489,9 @@
             const endMonster = alive.find(m => m.id === 'end_wanderer' || m.id === 'end_soundwave' || m.id === 'end_demise');
             if (endMonster && !battle.endPassiveTriggered) {
                 battle.endPassiveTriggered = true;
+                if (battle.superArmorTurns > 0) {
+                    addBattleLog(battle, `🛡️ 【霸体】开局生效，免疫了【${endMonster.name}】的被动【终末】削弱！`);
+                } else {
                 const dimKeys = [
                     { k: 'str', label: '力量' },
                     { k: 'vit', label: '体质' },
@@ -6502,6 +6506,7 @@
                 p.hp = Math.min(p.hp, newD.maxHp);
                 p.mp = Math.min(p.mp, newD.maxMp);
                 addBattleLog(battle, `🌑 【${endMonster.name}】触发被动【终末】：开局削弱了你 20% 的【${pick.label}】主属性（全场仅生效一次）！`);
+                }
             }
             const wolfCount = alive.filter(m => isWolfClanMonster(m) || m.id === 'wolf_god').length;
             const cubBonusAtk = alive
@@ -7312,9 +7317,9 @@
             }
             // 被动【领域】回合初伤害（基础剩余蓝×0.1 / 气功师蓝上限×0.3；剑客改为每次行动触发）
             const domainSk = p.learnedSkills.find(s => s.id === 'domain_passive');
-            if (domainSk && !hasPlayerClassPassive(p, 'swordsman')) {
-                const isQi = hasPlayerClassPassive(p, 'qigong');
-                const domDmg = Math.max(1, Math.round(isQi ? d.maxMp * 0.30 : p.mp * 0.10));
+            if (domainSk && !isSkillExclusiveActive(p, 'domain_passive', 'swordsman')) {
+                const isQi = isSkillExclusiveActive(p, 'domain_passive', 'qigong');
+                const domDmg = Math.max(1, Math.round((isQi ? d.maxMp * 0.30 : p.mp * 0.10) * getPublicSkillProfInfo('domain_passive').mult));
                 getAliveMonsters(battle).forEach(m => {
                     inflictDirectDamageToMonster(battle, m, domDmg);
                     checkMonsterDeathOrPhase(battle, m);
@@ -7562,7 +7567,7 @@
 
             // 【链接锁链】Debuff 生效：多目标时传导等额伤害给其他带锁链敌方；若仅剩单体则直接造成 3 倍伤害
             const p = state.run && state.run.player;
-            const isMageChain = p && hasPlayerClassPassive(p, 'mage');
+            const isMageChain = p && isSkillExclusiveActive(p, 'chain_link', 'mage');
             const chainSk = p && p.learnedSkills.find(s => s.id === 'chain_link');
             const chainLv = chainSk ? chainSk.level : 1;
 
@@ -7601,7 +7606,7 @@
                 battle._inChainLink = true;
                 try {
                     const dNow = getCombatPlayerStats(battle);
-                    const mageExtra = isMageChain ? Math.round(dNow.spi * (1 + (chainLv - 1) * 0.5)) : 0;
+                    const mageExtra = isMageChain ? Math.round(dNow.spi * (1 + (chainLv - 1) * 0.5) * getPublicSkillProfInfo('chain_link').mult) : 0;
                     chainTargets.forEach(o => {
                         if (o.hp > 0 && !(o.invincibleTurns > 0)) {
                             const extraHit = (o.uid === target.uid) ? mageExtra : (dealtResult + mageExtra);
@@ -7763,12 +7768,12 @@
                 // 【毒箭】射手专属（每次造成伤害触发剧毒） / 刺客专属（破隐后攻击触发且×2）
                 const poisonSk = p.learnedSkills.find(s => s.id === 'poison_arrow');
                 if (poisonSk && target.poisonStacks > 0 && target.hp > 0) {
-                    const isArch = hasPlayerClassPassive(p, 'archer');
-                    const isAss = hasPlayerClassPassive(p, 'assassin');
+                    const isArch = isSkillExclusiveActive(p, 'poison_arrow', 'archer');
+                    const isAss = isSkillExclusiveActive(p, 'poison_arrow', 'assassin');
                     if (isArch || (isAss && wasStealthBreak)) {
                         const baseM = 0.5 + (poisonSk.level - 1) * 0.2;
                         const stackM = 0.5 + (poisonSk.level - 1) * 0.2;
-                        let pDmg = Math.max(1, Math.round(dNow.atk * (baseM + target.poisonStacks * stackM)));
+                        let pDmg = Math.max(1, Math.round(dNow.atk * (baseM + target.poisonStacks * stackM) * getPublicSkillProfInfo('poison_arrow').mult));
                         if (isAss && wasStealthBreak) pDmg *= 2;
                         inflictDirectDamageToMonster(battle, target, pDmg);
                         addBattleLog(battle, `☠️ 【毒箭】职业专属触发！额外造成 ${pDmg} 点剧毒真伤！`);
@@ -7778,12 +7783,12 @@
 
                 // 【速动】射手专属（每次攻击含附加攻击均附带速度×2×Lv） / 刺客专属（破隐后触发×2）
                 if (battle.swiftMotionTurns > 0 && target.hp > 0 && !battle._inSwiftMotion) {
-                    const isArch = hasPlayerClassPassive(p, 'archer');
-                    const isAss = hasPlayerClassPassive(p, 'assassin');
+                    const isArch = isSkillExclusiveActive(p, 'swift_motion', 'archer');
+                    const isAss = isSkillExclusiveActive(p, 'swift_motion', 'assassin');
                     if (isArch || (isAss && wasStealthBreak)) {
                         battle._inSwiftMotion = true;
                         const sLv = battle.swiftMotionLv || 1;
-                        let sRaw = dNow.spd * (2 * sLv);
+                        let sRaw = Math.round(dNow.spd * (2 * sLv) * getPublicSkillProfInfo('swift_motion').mult);
                         if (isAss && wasStealthBreak) sRaw *= 2;
                         const sDmg = calcDamageWithDefense(sRaw, target.def, false, 1.0);
                         if (sDmg > 0) {
@@ -7798,13 +7803,14 @@
                 // 被动【大剑】（可开关）：每级+0.3倍；战士主动技也顺劈；刺客单体乘敌数
                 const gsSk = p.learnedSkills.find(s => s.id === 'great_sword_passive');
                 if (gsSk && p.greatSwordEnabled !== false && !battle._inGreatSword) {
-                    const gsMult = 1 + (gsSk.level - 1) * 0.30;
-                    const isAss = hasPlayerClassPassive(p, 'assassin');
-                    const isWar = hasPlayerClassPassive(p, 'warrior');
+                    const gsProfM = getPublicSkillProfInfo('great_sword_passive').mult;
+                    const gsMult = (1 + (gsSk.level - 1) * 0.30) * gsProfM;
+                    const isAss = isSkillExclusiveActive(p, 'great_sword_passive', 'assassin');
+                    const isWar = isSkillExclusiveActive(p, 'great_sword_passive', 'warrior');
                     const aliveNow = getAliveMonsters(battle);
                     if (isAss && aliveNow.length > 0 && target.hp > 0) {
                         battle._inGreatSword = true;
-                        const extraSingle = Math.max(1, Math.round(rawDamage * 0.30 * gsSk.level * aliveNow.length));
+                        const extraSingle = Math.max(1, Math.round(rawDamage * 0.30 * gsSk.level * aliveNow.length * gsProfM));
                         inflictDirectDamageToMonster(battle, target, extraSingle);
                         addPublicSkillProficiency('great_sword_passive', 1);
                         addBattleLog(battle, `🗡️ 刺客【大剑 Lv.${gsSk.level}】单体聚焦（敌数${aliveNow.length}）：额外造成 ${extraSingle} 点伤害！`);
@@ -8015,8 +8021,8 @@
                         addBattleLog(battle, `🗡️ 你${hitTimes > 1 ? `(连发#${i + 1})` : ''}对【${target.name}】造成 ${dmg} 点伤害${hitRes.tag ? ` [${hitRes.tag}]` : ''}！`);
                         applyPlayerLifesteal(battle, dmg, 0);
 
-                        if (greatSwordSk && p.greatSwordEnabled !== false && !hasPlayerClassPassive(p, 'assassin')) {
-                            const cleaveMult = 1 + (greatSwordSk.level - 1) * 0.30;
+                        if (greatSwordSk && p.greatSwordEnabled !== false && !isSkillExclusiveActive(p, 'great_sword_passive', 'assassin')) {
+                            const cleaveMult = (1 + (greatSwordSk.level - 1) * 0.30) * getPublicSkillProfInfo('great_sword_passive').mult;
                             getAliveMonsters(battle).forEach(other => {
                                 if (other.uid !== target.uid) {
                                     const cDmg = dealPlayerDamageToMonster(battle, other, Math.round(baseRaw * cleaveMult), false, 1.0);
@@ -8175,14 +8181,15 @@
             }
 
             if (sk.id === 'thorns') {
-                const isWar = hasPlayerClassPassive(p, 'warrior');
-                const isTank = hasPlayerClassPassive(p, 'tank');
+                const thProfM = getPublicSkillProfInfo('thorns').mult;
+                const isWar = isSkillExclusiveActive(p, 'thorns', 'warrior');
+                const isTank = isSkillExclusiveActive(p, 'thorns', 'tank');
                 battle.playerThornsStance = true;
                 battle.playerThornsStanceTurns = isTank ? 2 : 1;
                 battle.playerThornsTurns = 5;
                 battle.playerThornsLevel = sk.level;
                 if (isWar) {
-                    battle.playerThornsDefBonus = Math.round(d.atk * (1 + 0.5 * sk.level) * condenseMult);
+                    battle.playerThornsDefBonus = Math.round(d.atk * (1 + 0.5 * sk.level) * condenseMult * thProfM);
                     addBattleLog(battle, `🌵 战士【反伤 Lv.${sk.level}】：提升 ${battle.playerThornsDefBonus} 点防御（攻击转换），5回合内受击反伤 攻击力×${1 + sk.level}！`);
                 } else if (isTank) {
                     battle.playerThornsDefBonus = 0;
@@ -8227,8 +8234,9 @@
                     addBattleLog(battle, `🟣 【魔力侵蚀 Lv.${sk.level}】施加 ${applyCnt} 层（当前 ${target.erosionStacks}/6 层，持续 ${target.erosionTurns} 回合，每回造成 ${Math.round(d.spi * valMult * target.erosionStacks)} 真伤）！`);
                 }
             } else if (sk.id === 'heavy_strike') {
-                const isWar = hasPlayerClassPassive(p, 'warrior');
-                const isTank = hasPlayerClassPassive(p, 'tank');
+                const hsProfM = getPublicSkillProfInfo('heavy_strike').mult;
+                const isWar = isSkillExclusiveActive(p, 'heavy_strike', 'warrior');
+                const isTank = isSkillExclusiveActive(p, 'heavy_strike', 'tank');
                 const woundPct = Math.min(0.90, 0.20 + (sk.level - 1) * 0.05);
                 const execThreshold = 0.20 + (sk.level - 1) * 0.05;
                 const hpRatio = target.hp / target.maxHp;
@@ -8249,7 +8257,7 @@
                 } else {
                     const baseStat = isTank ? d.def : d.atk;
                     const dmgMult = (isWar || isTank) ? (2.0 + (sk.level - 1) * 1.0) : 1.5;
-                    const dmg = dealPlayerDamageToMonster(battle, target, baseStat * dmgMult * condenseMult, false, 1.0);
+                    const dmg = dealPlayerDamageToMonster(battle, target, baseStat * dmgMult * condenseMult * hsProfM, false, 1.0);
                     if (isWar && dmg > 0) applyPlayerLifesteal(battle, dmg, 30);
                     if (!isDummy && target.heavyWoundTurns === 0) {
                         const newMax = Math.max(1, Math.round(target.maxHp * (1 - woundPct)));
@@ -8263,9 +8271,9 @@
                     checkMonsterDeathOrPhase(battle, target);
                 }
             } else if (sk.id === 'holy_heal') {
-                const isMage = hasPlayerClassPassive(p, 'mage');
-                const isPriest = hasPlayerClassPassive(p, 'priest');
-                const immediateHeal = Math.round(d.spi * 5 * condenseMult);
+                const isMage = isSkillExclusiveActive(p, 'holy_heal', 'mage');
+                const isPriest = isSkillExclusiveActive(p, 'holy_heal', 'priest');
+                const immediateHeal = Math.round(d.spi * 5 * condenseMult * getPublicSkillProfInfo('holy_heal').mult);
                 const extraTurns = sk.level > 3 ? (sk.level - 3) : 0;
                 const hotTurns = 2 + extraTurns;
                 p.hp = Math.min(d.maxHp, p.hp + immediateHeal);
@@ -8326,7 +8334,7 @@
                 const pct = 0.02 + (sk.level - 1) * 0.01;
                 const maxCap = uncapped ? 9999 : (3 + (sk.level - 1));
                 const addCnt = 1 + bonusLayers;
-                const singleTick = Math.max(1, Math.round(d.maxMp * pct * (hasPlayerClassPassive(p, 'qigong') ? 2 : 1) * condenseMult));
+                const singleTick = Math.max(1, Math.round(d.maxMp * pct * (isSkillExclusiveActive(p, 'ghost_miasma', 'qigong') ? 2 : 1) * condenseMult * getPublicSkillProfInfo('ghost_miasma').mult));
                 getAliveMonsters(battle).forEach(m => {
                     if (m.invincibleTurns > 0) return;
                     m.miasmaStacks = Math.min(maxCap, (m.miasmaStacks || 0) + addCnt);
@@ -8336,7 +8344,7 @@
                 });
                 addBattleLog(battle, `🌊 你释放【${dispName} Lv.${sk.level}】：对敌方全体叠加 ${addCnt} 层蔓延（每层每回造成 ${singleTick} 点无视防御伤害）！`);
             } else if (sk.id === 'strength_boost') {
-                const addStr = (sk.level * 4) * (1 + bonusLayers);
+                const addStr = Math.round((sk.level * 4) * (1 + bonusLayers) * getPublicSkillProfInfo('strength_boost').mult);
                 battle.playerStrBuff = (battle.playerStrBuff || 0) + addStr;
                 addBattleLog(battle, `💪 你释放【力量加强 Lv.${sk.level}】：本场战斗自身【力量】主属性提升 +${addStr}！`);
             } else if (sk.id === 'chain_link') {
@@ -8360,7 +8368,7 @@
            const baseMult = 0.5 + (sk.level - 1) * 0.2;
            const stackMult = 0.5 + (sk.level - 1) * 0.2;
            target.poisonStacks = (target.poisonStacks || 0) + addStacks;
-           const tickDmg = Math.max(1, Math.round(d.atk * (baseMult + target.poisonStacks * stackMult) * condenseMult));
+           const tickDmg = Math.max(1, Math.round(d.atk * (baseMult + target.poisonStacks * stackMult) * condenseMult * getPublicSkillProfInfo('poison_arrow').mult));
            inflictDirectDamageToMonster(battle, target, tickDmg);
            addBattleLog(battle, `🏹 【毒箭 Lv.${sk.level}】：叠加 ${addStacks} 层剧毒（当前 ${target.poisonStacks} 层），触发造成 ${tickDmg} 点无视防御伤害！`);
            checkMonsterDeathOrPhase(battle, target);
@@ -9051,21 +9059,22 @@
                 battle.swiftMotionLv = sk.level;
                 addBattleLog(battle, `💨 你开启【速动 Lv.${sk.level}】（持续 ${battle.swiftMotionTurns} 回合）：每次行动/攻击附带高速追击伤害！`);
             } else if (sk.id === 'assassinate') {
-                const isAss = hasPlayerClassPassive(p, 'assassin');
-                const isArch = hasPlayerClassPassive(p, 'archer');
+                const asProfM = getPublicSkillProfInfo('assassinate').mult;
+                const isAss = isSkillExclusiveActive(p, 'assassinate', 'assassin');
+                const isArch = isSkillExclusiveActive(p, 'assassinate', 'archer');
                 const remActs = Math.max(1, (battle.playerActionsLeft || 1) - 1);
                 const effCount = remActs + 2 * (sk.level - 1);
                 if (isArch) {
                     let sumD = 0;
                     for (let i = 0; i < effCount; i++) {
                         if (target.hp <= 0) break;
-                        sumD += dealPlayerDamageToMonster(battle, target, d.atk * condenseMult, false, 1.0);
+                        sumD += dealPlayerDamageToMonster(battle, target, d.atk * condenseMult * asProfM, false, 1.0);
                     }
                     addBattleLog(battle, `🏹 射手【暗杀 Lv.${sk.level}】：瞬间射出 ${effCount} 次连续普攻，对【${target.name}】共造成 ${sumD} 点伤害！`);
                     checkMonsterDeathOrPhase(battle, target);
                 } else {
                     const savedStealth = battle.stealthTurns;
-                    const dmg = dealPlayerDamageToMonster(battle, target, effCount * d.spd * condenseMult, false, 1.0);
+                    const dmg = dealPlayerDamageToMonster(battle, target, effCount * d.spd * condenseMult * asProfM, false, 1.0);
                     if (isAss && savedStealth > 0) battle.stealthTurns = savedStealth; // 刺客专属：使用后不破隐
                     addBattleLog(battle, `🗡️ 【暗杀 Lv.${sk.level}】（判定${effCount}次×速度${d.spd}）：对【${target.name}】造成 ${dmg} 点伤害${isAss && savedStealth > 0 ? '（刺客专属：未破隐！）' : ''}！`);
                     checkMonsterDeathOrPhase(battle, target);
@@ -9085,9 +9094,9 @@
                 battle.superArmorTurns = 3;
                 addBattleLog(battle, `🛡️ 你开启稀有技【霸体 Lv.${sk.level}】：3 回合内免疫一切 Debuff 且受到伤害 -30%！`);
             } else if (sk.id === 'five_elements') {
-                const isMage = hasPlayerClassPassive(p, 'mage');
-                const isPriest = hasPlayerClassPassive(p, 'priest');
-                const mMult = (isMage ? 2 : 1) * condenseMult;
+                const isMage = isSkillExclusiveActive(p, 'five_elements', 'mage');
+                const isPriest = isSkillExclusiveActive(p, 'five_elements', 'priest');
+                const mMult = (isMage ? 2 : 1) * condenseMult * getPublicSkillProfInfo('five_elements').mult;
                 const baseTurns = 3 + (sk.level - 1);
                 const t = target || getAliveMonsters(battle)[0];
                 if (t) {
@@ -9317,10 +9326,10 @@
             let mult = 1.0;
             if (battle.playerDefStance) mult += 1.0;
             if (battle.playerThornsStance || battle.playerThornsStanceTurns > 0) {
-                const isTank = hasPlayerClassPassive(p, 'tank');
+                const isTank = isSkillExclusiveActive(p, 'thorns', 'tank');
                 if (isTank) {
                     mult += 1.0 * (battle.playerThornsLevel || 1); // 坦克专属：每级线性 +100%
-                } else if (!hasPlayerClassPassive(p, 'warrior')) {
+                } else if (!isSkillExclusiveActive(p, 'thorns', 'warrior')) {
                     mult += 0.5 * (battle.playerThornsLevel || 1);
                 }
             }
@@ -9457,7 +9466,7 @@
                 addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `☯️ 被动【血气相连】触发！扣除 ${mpAbsorb} 点真气抵消致命伤害！`);
             }
-            const hasBaseDomain = p.learnedSkills.some(s => s.id === 'domain_passive') && !hasPlayerClassPassive(p, 'qigong') && !hasPlayerClassPassive(p, 'swordsman');
+            const hasBaseDomain = p.learnedSkills.some(s => s.id === 'domain_passive') && !isSkillExclusiveActive(p, 'domain_passive', 'qigong') && !isSkillExclusiveActive(p, 'domain_passive', 'swordsman');
             if (hasBaseDomain && rem > 0 && p.mp > 0) {
                 const domAbs = Math.min(p.mp, rem);
                 p.mp -= domAbs;
@@ -9876,8 +9885,8 @@
             battle._justBrokeStealth = false;
 
             // 1. 剑客专属【领域】：每次行动对敌方全体造成 蓝量上限×1 伤害
-            if (hasPlayerClassPassive(pAct, 'swordsman') && pAct.learnedSkills.some(s => s.id === 'domain_passive')) {
-                const swDomDmg = Math.max(1, Math.round(dAct.maxMp * 1.0));
+            if (isSkillExclusiveActive(pAct, 'domain_passive', 'swordsman') && pAct.learnedSkills.some(s => s.id === 'domain_passive')) {
+                const swDomDmg = Math.max(1, Math.round(dAct.maxMp * 1.0 * getPublicSkillProfInfo('domain_passive').mult));
                 getAliveMonsters(battle).forEach(m => {
                     inflictDirectDamageToMonster(battle, m, swDomDmg);
                     checkMonsterDeathOrPhase(battle, m);
@@ -9886,7 +9895,7 @@
                 addBattleLog(battle, `⚔️ 剑客【领域】触发：对敌方全体造成 ${swDomDmg} 点伤害！`);
             }
             // 2. 剑客专属【鬼气蔓延】：每次行动触发一次蔓延伤害
-            if (hasPlayerClassPassive(pAct, 'swordsman') && pAct.learnedSkills.some(s => s.id === 'ghost_miasma')) {
+            if (isSkillExclusiveActive(pAct, 'ghost_miasma', 'swordsman') && pAct.learnedSkills.some(s => s.id === 'ghost_miasma')) {
                 getAliveMonsters(battle).forEach(m => {
                     if (m.miasmaStacks > 0 && m.miasmaDmg > 0) {
                         const mDmg = Math.max(1, Math.round(m.miasmaDmg * m.miasmaStacks));
@@ -9897,14 +9906,14 @@
                 });
             }
             // 3. 剑客专属【凝聚】：本回合每次行动回复 5% 蓝量
-            if (battle.condenseTurns > 0 && hasPlayerClassPassive(pAct, 'swordsman')) {
+            if (battle.condenseTurns > 0 && isSkillExclusiveActive(pAct, 'condense', 'swordsman')) {
                 const rec = Math.max(1, Math.round(dAct.maxMp * 0.05));
                 pAct.mp = Math.min(dAct.maxMp, pAct.mp + rec);
             }
             // 4. 通用【速动】（非刺客/非射手）：每次行动对敌方造成 速度×Lv + 力量×(0.5×Lv) 伤害
-            if (battle.swiftMotionTurns > 0 && curT && curT.hp > 0 && !hasPlayerClassPassive(pAct, 'assassin') && !hasPlayerClassPassive(pAct, 'archer')) {
+            if (battle.swiftMotionTurns > 0 && curT && curT.hp > 0 && !isSkillExclusiveActive(pAct, 'swift_motion', 'assassin') && !isSkillExclusiveActive(pAct, 'swift_motion', 'archer')) {
                 const sLv = battle.swiftMotionLv || 1;
-                const sRaw = Math.round(dAct.spd * sLv + (pAct.str || 0) * 0.5 * sLv);
+                const sRaw = Math.round((dAct.spd * sLv + (pAct.str || 0) * 0.5 * sLv) * getPublicSkillProfInfo('swift_motion').mult);
                 const sDmg = calcDamageWithDefense(sRaw, curT.def, false, 1.0);
                 if (sDmg > 0) {
                     inflictDirectDamageToMonster(battle, curT, sDmg);
@@ -9914,8 +9923,8 @@
             }
             // 5. 牧师专属【规律】：只对我方生效，行动后为我方回复 精神×Lv 生命
             const lawSk = pAct.learnedSkills.find(s => s.id === 'law_passive');
-            if (lawSk && hasPlayerClassPassive(pAct, 'priest')) {
-                const lHeal = Math.max(1, Math.round(dAct.spi * lawSk.level));
+            if (lawSk && isSkillExclusiveActive(pAct, 'law_passive', 'priest')) {
+                const lHeal = Math.max(1, Math.round(dAct.spi * lawSk.level * getPublicSkillProfInfo('law_passive').mult));
                 pAct.hp = Math.min(dAct.maxHp, pAct.hp + lHeal);
                 getAliveSummons(battle).forEach(s => { s.hp = Math.min(s.maxHp, s.hp + lHeal); });
                 addPublicSkillProficiency('law_passive', 1);
@@ -10262,14 +10271,14 @@
             if (hitRes.isDodged) {
                 if (battle.battleSenseTurns > 0) {
                     battle.battleSenseNextBonusActs = (battle.battleSenseNextBonusActs || 0) + 1;
-                    if (hasPlayerClassPassive(p, 'warrior') && m.hp > 0) {
-                        const cDmg = Math.max(1, combatD.atk);
+                    if (isSkillExclusiveActive(p, 'battle_sense', 'warrior') && m.hp > 0) {
+                        const cDmg = Math.max(1, Math.round(combatD.atk * getPublicSkillProfInfo('battle_sense').mult));
                         inflictDirectDamageToMonster(battle, m, cDmg);
                         addBattleLog(battle, `⚡ 战士【战斗意识】闪避反击：对【${m.name}】造成 ${cDmg} 点无视防御伤害！`);
                         checkMonsterDeathOrPhase(battle, m);
                     }
-                    if (hasPlayerClassPassive(p, 'tank')) {
-                        const hVal = Math.max(1, Math.round(combatD.maxHp * 0.05));
+                    if (isSkillExclusiveActive(p, 'battle_sense', 'tank')) {
+                        const hVal = Math.max(1, Math.round(combatD.maxHp * 0.05 * getPublicSkillProfInfo('battle_sense').mult));
                         p.hp = Math.min(combatD.maxHp, p.hp + hVal);
                         addBattleLog(battle, `🛡️ 坦克【战斗意识】闪避回复：恢复 ${hVal} 点生命（5%）！`);
                     }
@@ -10443,11 +10452,12 @@
 
               const applyPlayerLawPassiveToMonster = () => {
                const lawSk = p.learnedSkills.find(s => s.id === 'law_passive');
-               if (lawSk && m.hp > 0 && !hasPlayerClassPassive(p, 'priest')) {
-                   const isMageLaw = hasPlayerClassPassive(p, 'mage');
+               if (lawSk && m.hp > 0 && !isSkillExclusiveActive(p, 'law_passive', 'priest')) {
+                   const isMageLaw = isSkillExclusiveActive(p, 'law_passive', 'mage');
+                   const lawProfM = getPublicSkillProfInfo('law_passive').mult;
                    const lawDmg = isMageLaw
-                       ? Math.max(1, Math.round(combatD.spi * lawSk.level))
-                       : Math.max(1, Math.round(Math.max(1, combatD.spi - m.spi) * lawSk.level));
+                       ? Math.max(1, Math.round(combatD.spi * lawSk.level * lawProfM))
+                       : Math.max(1, Math.round(Math.max(1, combatD.spi - m.spi) * lawSk.level * lawProfM));
                    inflictDirectDamageToMonster(battle, m, lawDmg);
                    playSignatureSfx('magic_bolt');
                    playSingleImpactVfx(mRect, 'magic_bolt', `⚖️ -${lawDmg}`);
@@ -11321,8 +11331,8 @@
                     }
 
                     if (battle.playerThornsTurns > 0 && m.hp > 0) {
-                   const thornsBase = hasPlayerClassPassive(p, 'warrior') ? combatD.atk : effDef;
-                   const thornsDmg = Math.round(thornsBase * (1 + battle.playerThornsLevel));
+                   const thornsBase = isSkillExclusiveActive(p, 'thorns', 'warrior') ? combatD.atk : effDef;
+                   const thornsDmg = Math.round(thornsBase * (1 + battle.playerThornsLevel) * getPublicSkillProfInfo('thorns').mult);
                         inflictDirectDamageToMonster(battle, m, thornsDmg);
                         addBattleLog(battle, `🌵 【反伤】触发！对攻击者【${m.name}】造成 ${thornsDmg} 点无视防御反伤！`);
                         checkMonsterDeathOrPhase(battle, m);
@@ -15614,6 +15624,7 @@
                         const skId = btn.getAttribute('data-lb-sk');
                         const sk = p.learnedSkills.find(s => s.id === skId);
                         if (!sk) return;
+                        if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
                         playClickSfx();
                         p.coins -= 2000;
                         const baseCap = getClassConfig(p.classId).isHighTier ? 15 : ((ALL_SKILLS[sk.id] && ALL_SKILLS[sk.id].isAdvSkill) ? 6 : 3);
@@ -17747,6 +17758,33 @@
                             if (data.highTierClassUnlocked !== undefined) {
                                 state.highTierClassUnlocked = !!data.highTierClassUnlocked;
                             }
+                            if (typeof data.medals === 'number') state.medals = Math.max(state.medals || 0, data.medals);
+                            if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
+                            if (data.roadBestiaryStatus) {
+                                Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
+                                    if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
+                                    Object.assign(state.roadBestiaryStatus[rk], rv || {});
+                                });
+                            }
+                            if (data.skillBestiaryStatus) Object.assign(state.skillBestiaryStatus, data.skillBestiaryStatus);
+                            if (data.skillProficiency) {
+                                Object.entries(data.skillProficiency).forEach(([sk, sv]) => {
+                                    state.skillProficiency[sk] = Math.max(state.skillProficiency[sk] || 0, Number(sv) || 0);
+                                });
+                            }
+                            if (data.classProficiency) {
+                                Object.entries(data.classProficiency).forEach(([ck, cv]) => {
+                                    state.classProficiency[ck] = Math.max(state.classProficiency[ck] || 0, Number(cv) || 0);
+                                });
+                            }
+                            if (Array.isArray(data.customTitles)) {
+                                data.customTitles.forEach(ct => {
+                                    if (ct && ct.text && !state.customTitles.some(x => x.tier === ct.tier && x.text === ct.text)) {
+                                        state.customTitles.push(ct);
+                                    }
+                                });
+                            }
+                            updateHomeMedalBadge();
                             if (data.playerNickname && data.playerNickname.trim()) {
                                 state.playerNickname = data.playerNickname.trim();
                                 try { localStorage.setItem(getNicknameStorageKey(accountKey), state.playerNickname); } catch (e) {}
@@ -17792,6 +17830,33 @@
                         });
                         if (data.equippedAchievementId !== undefined) state.equippedAchievementId = data.equippedAchievementId;
                         if (data.highTierClassUnlocked !== undefined) state.highTierClassUnlocked = !!data.highTierClassUnlocked;
+                            if (typeof data.medals === 'number') state.medals = Math.max(state.medals || 0, data.medals);
+                            if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
+                            if (data.roadBestiaryStatus) {
+                                Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
+                                    if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
+                                    Object.assign(state.roadBestiaryStatus[rk], rv || {});
+                                });
+                            }
+                            if (data.skillBestiaryStatus) Object.assign(state.skillBestiaryStatus, data.skillBestiaryStatus);
+                            if (data.skillProficiency) {
+                                Object.entries(data.skillProficiency).forEach(([sk, sv]) => {
+                                    state.skillProficiency[sk] = Math.max(state.skillProficiency[sk] || 0, Number(sv) || 0);
+                                });
+                            }
+                            if (data.classProficiency) {
+                                Object.entries(data.classProficiency).forEach(([ck, cv]) => {
+                                    state.classProficiency[ck] = Math.max(state.classProficiency[ck] || 0, Number(cv) || 0);
+                                });
+                            }
+                            if (Array.isArray(data.customTitles)) {
+                                data.customTitles.forEach(ct => {
+                                    if (ct && ct.text && !state.customTitles.some(x => x.tier === ct.tier && x.text === ct.text)) {
+                                        state.customTitles.push(ct);
+                                    }
+                                });
+                            }
+                            updateHomeMedalBadge();
                         savePersistedGameData(true);
                     } else {
                         savePersistedGameData(false);
@@ -17874,6 +17939,11 @@
                         highTierClassUnlocked: !!payload.highTierClassUnlocked,
                         endlessMaxFloor: mergedChal.endless?.maxFloor || 0,
                         endlessDiff: mergedChal.endless?.diffId || 'normal',
+                        medals: typeof payload.medals === 'number' ? payload.medals : (state.medals || 0),
+                        medalClaimed: payload.medalClaimed || state.medalClaimed || {},
+                        customTitles: Array.isArray(payload.customTitles) ? payload.customTitles : (state.customTitles || []),
+                        roadBestiaryStatus: payload.roadBestiaryStatus || state.roadBestiaryStatus || {},
+                        skillBestiaryStatus: payload.skillBestiaryStatus || state.skillBestiaryStatus || {},
                         skillProficiency: payload.skillProficiency || state.skillProficiency || {},
                         classProficiency: payload.classProficiency || state.classProficiency || {},
                         topSkillId: topSkill.id,
@@ -18941,7 +19011,9 @@
 
                         const baseActs = Math.floor(pl.speedAcc / refSpd);
                         pl.speedAcc = pl.speedAcc % refSpd;
-                        pl.actionsLeft = baseActs + extraActs;
+                        const senseBonus = pl.battleSenseBonusActs || 0;
+                        pl.battleSenseBonusActs = 0;
+                        pl.actionsLeft = baseActs + extraActs + senseBonus;
                     });
 
                     const canAct = aliveAfterDot
@@ -19277,12 +19349,12 @@
                         vfxPayload.label = `💪力量+${addStr}`;
                         addLog(`💪 【${me.name}】释放【力量加强 Lv.${sk.level}】，本战力量 +${addStr}（当前攻击 ${me.atk}）！`);
                     } else if (sk.id === 'slippery_foot') {
-                        me.slipperyFootTurns = 3;
-                        me.slipperyFootEvaPct = 30 + (sk.level - 1) * 10;
+                        me.slipperyFootTurns = 2;
+                        me.slipperyFootEvaPct = 90;
                         vfxPayload.isSelfOrAlly = true;
                         vfxPayload.targetIds = [me.id];
-                        vfxPayload.label = `💨脚滑+${me.slipperyFootEvaPct}%`;
-                        addLog(`💨 【${me.name}】释放【脚滑 Lv.${sk.level}】，3 回合内技能闪避 +${me.slipperyFootEvaPct}%！`);
+                        vfxPayload.label = '💨脚滑90%';
+                        addLog(`💨 【${me.name}】释放【脚滑 Lv.${sk.level}】，下回合获得 90% 独立技能闪避！`);
                     } else if (sk.id === 'rapid_reload') {
                         me.rapidReloadCharges = (me.rapidReloadCharges || 0) + 1 + 5 * sk.level;
                         vfxPayload.isSelfOrAlly = true;
@@ -19881,8 +19953,13 @@
 
                 const cls = getClassConfig(me.classId);
                 const isWanfa = me.classId === 'wanfa_tianzun';
-                const canLearn = (sk) => isWanfa || me.classId === 'freelancer' || !sk.allowedClasses || sk.allowedClasses.includes(me.classId) || (cls && cls.baseClassId && sk.allowedClasses.includes(cls.baseClassId));
-                const pool = Object.values(isWanfa ? ALL_SKILLS : PUBLIC_SKILLS).filter(canLearn);
+                const canLearn = (sk) => {
+                    if (!sk || !sk.isPublic) return false;
+                    if (sk.tankExclusiveOnly && !hasPlayerClassPassive(me, 'tank')) return false;
+                    if (isWanfa || me.classId === 'freelancer' || !sk.allowedClasses) return true;
+                    return sk.allowedClasses.some(cid => hasPlayerClassPassive(me, cid));
+                };
+                const pool = Object.values(PUBLIC_SKILLS).filter(canLearn);
                 const unlearned = pool.filter(sk => !(me.learnedSkills || []).some(s => s.id === sk.id));
                 const upgradable = (me.learnedSkills || []).filter(s => s.level < getSkillMaxLevelCap(me, s));
 
@@ -20530,7 +20607,7 @@
                     ['消耗局外勋章提升技能/职业熟练度，或定制专属称号', 'Spend Medals on Mastery or Custom Titles'],
                     ['🏅 我的勋章余额', '🏅 My Medals'],
                     ['✨ 定制专属称号（全服排行榜 & PvP 可见）', '✨ Custom Title (Visible in Ranks & PvP)'],
-                    ['输入称号（中文限8字 / 英文限18字符）', 'Enter custom title (max 18 chars)'],
+                    ['输入称号（中文限8字 / 英文限16字符）', 'Enter custom title (max 16 chars)'],
                     ['✨ 消耗勋章定制并立即佩戴', '✨ Craft & Equip Custom Title'],
                     ['已定制的专属称号（点击切换佩戴）：', 'Your Custom Titles (Tap to equip):'],
                     ['📘 公共技能熟练度直升（10 🏅 / 级）', '📘 Skill Mastery Boost (10 🏅 / Tier)'],
