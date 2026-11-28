@@ -536,8 +536,12 @@
             <main id="stage-scroll-list" class="scroll-container flex-1 overflow-y-auto px-5 py-2 space-y-3">
             </main>
 
-            <!-- 下方：五大难度选择与详情面板 -->
-            <section class="px-5 pt-2.5 pb-14 bg-slate-900/95 border-t border-slate-800 z-10 space-y-2">
+            <!-- 局外【勋章商店】面板（与关卡选择通过底部导航切换） -->
+            <main id="home-shop-panel" class="scroll-container flex-1 overflow-y-auto px-5 py-3 space-y-3 hidden">
+            </main>
+
+            <!-- 下方：五大难度选择与详情面板（未选关卡时自动收起） -->
+            <section id="home-difficulty-panel" class="hidden px-5 pt-2.5 pb-3 bg-slate-900/95 border-t border-slate-800 z-10 space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-300 tracking-wider">选择难度</span>
                     <span id="tutorial-diff-hint" class="text-[11px] text-amber-400 font-medium">
@@ -561,6 +565,17 @@
                     进入关卡
                 </button>
             </section>
+
+            <!-- 首页最底部常驻双导航栏：关卡选择 / 勋章商店 -->
+            <nav id="home-bottom-nav" class="px-4 py-2.5 pb-5 bg-slate-950/95 border-t border-slate-800 grid grid-cols-2 gap-2.5 z-20 flex-shrink-0">
+                <button id="btn-home-nav-stages" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5">
+                    <span>🗺️ 关卡选择</span>
+                </button>
+                <button id="btn-home-nav-shop" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center space-x-1.5">
+                    <span>🏪 商店</span>
+                    <span id="home-nav-medal-badge" class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-black">🏅0</span>
+                </button>
+            </nav>
         </div>
 
         <!-- ========================================================= -->
@@ -1547,8 +1562,8 @@
                 isPublic: true,
                 allowedClasses: ['mage', 'priest'],
                 dropSource: '骷髅魔导师（首领 20%）',
-                desc: '（法师/牧师）施加5回合【魔力侵蚀】，每回合造成精神×1.5无视防御伤害（每级+0.5倍、上限+1）。',
-                exclusiveDesc: '【法师】每次固定施加2层，初始倍率2倍且每级+1倍；【牧师】每次固定施加2层，且每层减少敌方5%速度。'
+                desc: '（法师/牧师）固定每层造成精神×1真伤；初始叠2层、持续3回合、上限6层；叠满6层引爆造成 6×持续回合×2×精神 真伤（每级+1回合，每3级+1层）。',
+                exclusiveDesc: '【法师】所有数值翻倍且初始叠3层；【牧师】引爆时对场上所有敌方各叠1层，并回复我方 精神×1 生命。'
             },
             heavy_strike: {
                 id: 'heavy_strike',
@@ -1584,7 +1599,7 @@
                 allowedClasses: ['mage', 'priest'],
                 maxLevelBase: 1,
                 dropSource: '骷髅召唤师（精英 5%）',
-                desc: '（法师/牧师）敌方全体施加锁链：受击等额传导，单体2倍伤害（基础不可升级）。',
+                desc: '（法师/牧师）敌方全体施加5回合锁链（不可叠加）：受击等额传导，单体2倍伤害（基础不可升级）。',
                 exclusiveDesc: '【法师】触发锁链时全场所有敌方(含受击者)同时触发，附加精神×(1+0.5×(Lv-1))伤害且可升级；【牧师】可对我方释放，全体平摊伤害并共享治疗。'
             },
             poison_arrow: {
@@ -1968,7 +1983,7 @@
 
                 id: 'shadow_erase', classId: 'shadow_assassin', isAdvSkill: true, name: '影子抹除',
 
-                desc: '对敌方施加Debuff使其闪避 -100，持续3回合；每升1级持续回合+1。'
+                desc: '对敌方施加Debuff使其闪避率 -100%，持续3回合；每升1级持续回合+1。'
 
             },
 
@@ -2029,7 +2044,7 @@
             enhance_summons: {
 
                 id: 'enhance_summons', classId: 'summoner', isAdvSkill: true, name: '强化召唤物',
-                desc: '对己方所有召唤物进行线性强化：基于初始属性额外 +1倍（按 2→3→4→5 倍线性叠加，不按次方累乘）；每升1级每次强化额外 +1倍（最高6级）。'
+                desc: '对己方所有召唤物进行线性强化（最高叠加3层）：基于初始属性每次额外 +1倍；每升1级每次强化额外 +1倍。'
             },
 
             summon_fire_spirit: {
@@ -2762,7 +2777,16 @@
         ];
 
         const state = {
-            selectedStageId: 'tutorial',
+            selectedStageId: null,
+            homeTab: 'stages',
+            storyExpanded: false,
+            medals: 0,
+            medalClaimed: {},
+            skillBestiaryStatus: {},
+            skillBestiaryFilter: 'all',
+            skillProficiency: {},
+            classProficiency: {},
+            customTitles: [],
             selectedDifficultyId: 'easy',
             userAccount: null,
             registeredAccounts: {},
@@ -2807,6 +2831,13 @@
 
         function getEquippedAchievementHtml() {
             if (!state.equippedAchievementId) return '';
+            if (String(state.equippedAchievementId).startsWith('custom:')) {
+                const parts = String(state.equippedAchievementId).split(':');
+                const tier = parts[1] || 'white';
+                const txt = parts.slice(2).join(':');
+                const st = getAchievementTierStyle(tier);
+                return `<span class="inline-block whitespace-nowrap text-[10px] px-2 py-0.5 rounded-md border ${st.badgeClass}"><span class="${st.textClass}">【${txt}】</span></span>`;
+            }
             const ach = ACHIEVEMENTS.find(a => a.id === state.equippedAchievementId);
             if (!ach) return '';
             const st = getAchievementTierStyle(ach.tier);
@@ -2858,7 +2889,13 @@
             state.activeSpecConversion = null;
             state.highTierClassUnlocked = false;
             state.insiderBuffEnabled = false;
-         state.roadBestiaryStatus = {};
+            state.roadBestiaryStatus = {};
+            state.medals = 0;
+            state.medalClaimed = {};
+            state.skillBestiaryStatus = {};
+            state.skillProficiency = {};
+            state.classProficiency = {};
+            state.customTitles = [];
         }
 
         function getAccountStorageKey(accName) {
@@ -2936,6 +2973,12 @@
                     if (parsed.activeSpecConversion !== undefined) state.activeSpecConversion = parsed.activeSpecConversion;
                     if (parsed.highTierClassUnlocked !== undefined) state.highTierClassUnlocked = parsed.highTierClassUnlocked;
                     if (parsed.insiderBuffEnabled !== undefined) state.insiderBuffEnabled = parsed.insiderBuffEnabled;
+                    if (typeof parsed.medals === 'number') state.medals = parsed.medals;
+                    if (parsed.medalClaimed) state.medalClaimed = { ...parsed.medalClaimed };
+                    if (parsed.skillBestiaryStatus) Object.assign(state.skillBestiaryStatus, parsed.skillBestiaryStatus);
+                    if (parsed.skillProficiency) Object.assign(state.skillProficiency, parsed.skillProficiency);
+                    if (parsed.classProficiency) Object.assign(state.classProficiency, parsed.classProficiency);
+                    if (Array.isArray(parsed.customTitles)) state.customTitles = parsed.customTitles;
                 }
             } catch (e) {}
         }
@@ -2957,6 +3000,12 @@
                     activeSpecConversion: state.activeSpecConversion,
                     highTierClassUnlocked: state.highTierClassUnlocked,
                     insiderBuffEnabled: state.insiderBuffEnabled,
+                    medals: state.medals || 0,
+                    medalClaimed: state.medalClaimed || {},
+                    skillBestiaryStatus: state.skillBestiaryStatus || {},
+                    skillProficiency: state.skillProficiency || {},
+                    classProficiency: state.classProficiency || {},
+                    customTitles: state.customTitles || [],
                     userAccount: state.userAccount
                 };
                 const key = getAccountStorageKey(state.userAccount);
@@ -2968,7 +3017,444 @@
             } catch (e) {}
         }
 
+
+        // =========================================================================
+        // 第二个大改版核心引擎：勋章系统 / 公共技能熟练度 / 职业三星 / 勋章商店
+        // =========================================================================
+        const SKILL_PROF_TIERS = [
+            { level: 0, min: 0, label: '未入门', mult: 1.0, badge: 'bg-slate-800 text-slate-400 border-slate-700' },
+            { level: 1, min: 10, label: '生疏', mult: 1.1, badge: 'bg-emerald-950 text-emerald-300 border-emerald-500/40' },
+            { level: 2, min: 100, label: '熟练', mult: 1.3, badge: 'bg-sky-950 text-sky-300 border-sky-500/40' },
+            { level: 3, min: 1000, label: '大成', mult: 1.5, badge: 'bg-purple-950 text-purple-300 border-purple-500/40' },
+            { level: 4, min: 10000, label: '出神入化', mult: 2.0, badge: 'bg-amber-950 text-amber-300 border-amber-400 font-black' }
+        ];
+
+        const CLASS_PROF_TIERS = [
+            { stars: 0, min: 0, label: '0星' },
+            { stars: 1, min: 1000, label: '★1星' },
+            { stars: 2, min: 10000, label: '★★2星' },
+            { stars: 3, min: 50000, label: '★★★3星' }
+        ];
+
+        const CUSTOM_TITLE_TIERS = [
+            { tier: 'white', name: '白色', cost: 1 },
+            { tier: 'green', name: '绿色', cost: 3 },
+            { tier: 'blue', name: '蓝色', cost: 5 },
+            { tier: 'purple', name: '紫色', cost: 7 },
+            { tier: 'gold', name: '金色', cost: 10 },
+            { tier: 'rainbow', name: '炫彩', cost: 15 }
+        ];
+
+        function grantMedalOnce(claimKey, reasonText = '', silent = false) {
+            if (!claimKey) return false;
+            if (!state.medalClaimed) state.medalClaimed = {};
+            if (state.medalClaimed[claimKey]) return false;
+            state.medalClaimed[claimKey] = true;
+            state.medals = (state.medals || 0) + 1;
+            updateHomeMedalBadge();
+            if (!silent && reasonText) {
+                showToast(`🏅 获得 1 枚勋章（${reasonText}）！当前勋章：${state.medals}`);
+            }
+            return true;
+        }
+
+        function updateHomeMedalBadge() {
+            const el = document.getElementById('home-nav-medal-badge');
+            if (el) el.textContent = `🏅${state.medals || 0}`;
+        }
+
+        function getPublicSkillProfInfo(skId) {
+            const cnt = (state.skillProficiency && state.skillProficiency[skId]) || 0;
+            let cur = SKILL_PROF_TIERS[0];
+            let nextMin = 10;
+            for (let i = SKILL_PROF_TIERS.length - 1; i >= 0; i--) {
+                if (cnt >= SKILL_PROF_TIERS[i].min) {
+                    cur = SKILL_PROF_TIERS[i];
+                    nextMin = SKILL_PROF_TIERS[i + 1] ? SKILL_PROF_TIERS[i + 1].min : 10000;
+                    break;
+                }
+            }
+            return {
+                count: cnt,
+                level: cur.level,
+                label: cur.label,
+                mult: cur.mult,
+                badge: cur.badge,
+                nextMin,
+                exclusiveUnlocked: cur.level >= 4
+            };
+        }
+
+        function isSkillExclusiveActive(p, skId, targetClassId) {
+            if (!p || !hasPlayerClassPassive(p, targetClassId)) return false;
+            const cfg = ALL_SKILLS[skId];
+            if (!cfg || !cfg.isPublic) return true;
+            return getPublicSkillProfInfo(skId).exclusiveUnlocked;
+        }
+
+        function addPublicSkillProficiency(skId, delta = 1) {
+            const cfg = ALL_SKILLS[skId];
+            if (!cfg || !cfg.isPublic) return;
+            if (!state.skillProficiency) state.skillProficiency = {};
+            const before = getPublicSkillProfInfo(skId);
+            state.skillProficiency[skId] = (state.skillProficiency[skId] || 0) + delta;
+            const after = getPublicSkillProfInfo(skId);
+            if (after.level > before.level) {
+                showToast(`📘 【${cfg.name}】熟练度晋升至【${after.label}】（数值+${Math.round((after.mult - 1) * 100)}%${after.exclusiveUnlocked ? '，解锁职业专属效果' : ''}）！`);
+                if (after.level >= 4) {
+                    grantMedalOnce(`skill_max_${skId}`, `技能【${cfg.name}】出神入化`);
+                }
+                savePersistedGameData(true);
+            }
+        }
+
+        function getClassProfInfo(classId) {
+            const cnt = (state.classProficiency && state.classProficiency[classId]) || 0;
+            let cur = CLASS_PROF_TIERS[0];
+            let nextMin = 1000;
+            for (let i = CLASS_PROF_TIERS.length - 1; i >= 0; i--) {
+                if (cnt >= CLASS_PROF_TIERS[i].min) {
+                    cur = CLASS_PROF_TIERS[i];
+                    nextMin = CLASS_PROF_TIERS[i + 1] ? CLASS_PROF_TIERS[i + 1].min : 50000;
+                    break;
+                }
+            }
+            return { count: cnt, stars: cur.stars, label: cur.label, nextMin };
+        }
+
+        function addClassProficiency(classId, delta = 1) {
+            if (!classId) return;
+            const cls = getClassConfig(classId);
+            if (!cls || cls.isHighTier) return;
+            if (!state.classProficiency) state.classProficiency = {};
+            const before = getClassProfInfo(classId);
+            state.classProficiency[classId] = (state.classProficiency[classId] || 0) + delta;
+            const after = getClassProfInfo(classId);
+            if (after.stars > before.stars) {
+                showToast(`⭐ 职业【${cls.name}】熟练度升至【${after.label}】！`);
+                if (after.stars >= 3) {
+                    grantMedalOnce(`class_max_${classId}`, `职业【${cls.name}】满3星`);
+                }
+                savePersistedGameData(true);
+            }
+        }
+
+        function getClassAllowedStartLevels(classId) {
+            const cls = getClassConfig(classId);
+            if (!cls) return [1];
+            if (cls.isHighTier) return [1, 10];
+            const stars = getClassProfInfo(classId).stars;
+            if (cls.isAdvanced) {
+                if (stars >= 3) return [1, 3, 5, 7, 10];
+                if (stars === 2) return [1, 3, 5, 7];
+                if (stars === 1) return [1, 3, 5];
+                return [1, 3];
+            }
+            if (stars >= 3) return [1, 3, 5];
+            if (stars === 2) return [1, 3];
+            return [1];
+        }
+
+        function getRoadCompletionInfo(road) {
+            const unlockedMap = (state.roadBestiaryStatus && state.roadBestiaryStatus[road.id]) || {};
+            const reqEvents = road.events || [];
+            const subAdvs = road.subAdventures || [];
+            const subDangs = road.subDangers || [];
+            const totalSlots = reqEvents.length + subAdvs.length + subDangs.length;
+            let doneSlots = 0;
+            reqEvents.forEach(e => { if (unlockedMap[e.key]) doneSlots += 1; });
+            subAdvs.forEach(k => { if (unlockedMap['sub_adv_' + k]) doneSlots += 1; });
+            subDangs.forEach(k => { if (unlockedMap['sub_dang_' + k]) doneSlots += 1; });
+            const isFull = totalSlots > 0 && doneSlots >= totalSlots;
+            const pct = totalSlots > 0 ? Math.floor((doneSlots / totalSlots) * 100) : 0;
+            return { totalSlots, doneSlots, isFull, pct, unlockedMap };
+        }
+
+        function syncAllMilestoneMedals(silent = false) {
+            let gained = 0;
+            // 1. 关卡 5 难度勋章补发
+            Object.entries(state.stageClearRecords || {}).forEach(([stgId, diffs]) => {
+                if (!diffs) return;
+                Object.entries(diffs).forEach(([diffId, cleared]) => {
+                    if (cleared && grantMedalOnce(`stage_${stgId}_${diffId}`, `通关${stgId}(${diffId})`, silent)) gained++;
+                });
+            });
+            // 2. 怪物图鉴每 10% 给 1 勋章
+            const killedCnt = MONSTER_BESTIARY.filter(m => state.bestiaryStatus && state.bestiaryStatus[m.id] === 'killed').length;
+            const monPct = Math.floor((killedCnt / Math.max(1, MONSTER_BESTIARY.length)) * 100);
+            for (let step = 10; step <= monPct; step += 10) {
+                if (grantMedalOnce(`monster_pct_${step}`, `怪物图鉴达到${step}%`, silent)) gained++;
+            }
+            // 3. 道路图鉴每 100% 解锁 1 条道路给 1 勋章
+            if (typeof ROAD_BESTIARY_CONFIG !== 'undefined') {
+                ROAD_BESTIARY_CONFIG.forEach(r => {
+                    if (getRoadCompletionInfo(r).isFull) {
+                        if (grantMedalOnce(`road_full_${r.id}`, `道路【${r.id}】100%解锁`, silent)) gained++;
+                    }
+                });
+            }
+            // 4. 技能出神入化 & 职业 3 星补发
+            Object.keys(PUBLIC_SKILLS).forEach(skId => {
+                if (getPublicSkillProfInfo(skId).level >= 4) {
+                    if (grantMedalOnce(`skill_max_${skId}`, `技能【${PUBLIC_SKILLS[skId].name}】出神入化`, silent)) gained++;
+                }
+            });
+            CLASSES.forEach(c => {
+                if (!c.isHighTier && getClassProfInfo(c.id).stars >= 3) {
+                    if (grantMedalOnce(`class_max_${c.id}`, `职业【${c.name}】满3星`, silent)) gained++;
+                }
+            });
+            updateHomeMedalBadge();
+            if (gained > 0 && !silent) savePersistedGameData(true);
+            return gained;
+        }
+
+        function recordSkillBestiary(skillId, silent = false) {
+            if (!skillId || !ALL_SKILLS[skillId]) return;
+            if (!state.skillBestiaryStatus) state.skillBestiaryStatus = {};
+            if (!state.skillBestiaryStatus[skillId]) {
+                state.skillBestiaryStatus[skillId] = true;
+                savePersistedGameData(true);
+                const sk = ALL_SKILLS[skillId];
+                if (sk && !silent) {
+                    showToast(`📘 解锁技能图鉴：【${sk.name}】！`);
+                }
+            }
+        }
+
+        function switchHomeTab(tab) {
+            state.homeTab = tab === 'shop' ? 'shop' : 'stages';
+            const stageList = document.getElementById('stage-scroll-list');
+            const shopPanel = document.getElementById('home-shop-panel');
+            const diffPanel = document.getElementById('home-difficulty-panel');
+            const btnStages = document.getElementById('btn-home-nav-stages');
+            const btnShop = document.getElementById('btn-home-nav-shop');
+            const titleH1 = document.querySelector('#view-home h1');
+            const titleP = titleH1 ? titleH1.nextElementSibling : null;
+
+            if (state.homeTab === 'shop') {
+                if (stageList) stageList.classList.add('hidden');
+                if (diffPanel) diffPanel.classList.add('hidden');
+                if (shopPanel) shopPanel.classList.remove('hidden');
+                if (titleH1) titleH1.textContent = '勋章商店';
+                if (titleP) titleP.textContent = '消耗局外勋章提升技能/职业熟练度，或定制专属称号';
+                if (btnStages) btnStages.className = 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-black text-xs transition flex items-center justify-center space-x-1.5';
+                if (btnShop) btnShop.className = 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5';
+                renderMedalShopPanel();
+            } else {
+                if (shopPanel) shopPanel.classList.add('hidden');
+                if (stageList) stageList.classList.remove('hidden');
+                if (titleH1) titleH1.textContent = '关卡选择';
+                if (titleP) titleP.textContent = '点击关卡展开难度并开战，每关 5 枚勋章对应 5 大难度';
+                if (btnStages) btnStages.className = 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5';
+                if (btnShop) btnShop.className = 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center space-x-1.5';
+                renderStageList();
+                renderDifficultySection();
+            }
+            updateHomeMedalBadge();
+        }
+
+        function renderMedalShopPanel() {
+            const box = document.getElementById('home-shop-panel');
+            if (!box) return;
+            syncAllMilestoneMedals(true);
+
+            const unlockedPubSkills = Object.values(PUBLIC_SKILLS).filter(sk => state.skillBestiaryStatus && state.skillBestiaryStatus[sk.id]);
+            const unlockedTrainableClasses = CLASSES.filter(c => !c.isHighTier && (c.unlockedDefault || (state.unlockedClasses && state.unlockedClasses[c.id])));
+            const customList = state.customTitles || [];
+            const selTier = state.shopCustomTitleTier || 'white';
+
+            box.innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/50 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-black text-amber-400">🏅 我的勋章余额</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">关卡首通 / 怪物图鉴每10% / 道路100% / 技能与职业满级获取</div>
+                    </div>
+                    <div class="text-2xl font-black text-amber-300">🏅 ${state.medals || 0}</div>
+                </div>
+
+                <!-- 1. 自定义专属称号 -->
+                <div class="p-3.5 rounded-2xl bg-slate-900 border border-pink-500/40 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-pink-300">✨ 定制专属称号（全服排行榜 & PvP 可见）</span>
+                    </div>
+                    <input id="input-custom-title" type="text" maxlength="20" placeholder="输入称号（中文限8字 / 英文限18字符）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${CUSTOM_TITLE_TIERS.map(t => {
+                            const st = getAchievementTierStyle(t.tier);
+                            const active = selTier === t.tier;
+                            return `<button type="button" data-ct-tier="${t.tier}" class="btn-pick-ct-tier py-1.5 px-2 rounded-xl border text-[11px] font-black transition ${active ? 'ring-2 ring-amber-400 ' + st.badgeClass : 'bg-slate-950 border-slate-800 text-slate-300'}"><span class="${st.textClass}">${t.name}</span> (${t.cost}🏅)</button>`;
+                        }).join('')}
+                    </div>
+                    <button id="btn-buy-custom-title" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-slate-950 font-black text-xs shadow">
+                        ✨ 消耗勋章定制并立即佩戴
+                    </button>
+                    ${customList.length > 0 ? `
+                        <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                            <div class="text-[11px] text-slate-400 font-bold">已定制的专属称号（点击切换佩戴）：</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${customList.map(ct => {
+                                    const key = `custom:${ct.tier}:${ct.text}`;
+                                    const isEq = state.equippedAchievementId === key;
+                                    const st = getAchievementTierStyle(ct.tier);
+                                    return `<button type="button" data-equip-ct="${key}" class="btn-equip-custom-title px-2.5 py-1 rounded-lg border text-[11px] ${st.badgeClass} ${isEq ? 'ring-2 ring-amber-400' : 'opacity-80'}"><span class="${st.textClass}">【${ct.text}】</span>${isEq ? ' ✓' : ''}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- 2. 10 勋章升级公共技能熟练度 -->
+                <div class="p-3.5 rounded-2xl bg-slate-900 border border-sky-500/40 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-sky-400">📘 公共技能熟练度直升（10 🏅 / 级）</span>
+                        <span class="text-[10px] text-slate-400">生疏→熟练→大成→出神入化</span>
+                    </div>
+                    ${unlockedPubSkills.length === 0 ? '<p class="text-[11px] text-slate-500">局内先通过技能书解锁公共技能后，即可在此直升熟练度。</p>' : `
+                        <div class="space-y-1.5 max-h-56 overflow-y-auto scroll-container pr-1">
+                            ${unlockedPubSkills.map(sk => {
+                                const info = getPublicSkillProfInfo(sk.id);
+                                const isMax = info.level >= 4;
+                                return `
+                                    <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center space-x-1.5">
+                                                <span class="font-black text-amber-300 truncate">【${sk.name}】</span>
+                                                <span class="text-[10px] px-1.5 py-0.2 rounded border ${info.badge}">${info.label}</span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-400 mt-0.5">熟练度：${info.count} / ${info.nextMin} · 加成 +${Math.round((info.mult - 1) * 100)}%</div>
+                                        </div>
+                                        <button type="button" data-shop-sk="${sk.id}" class="btn-shop-upg-skill px-2.5 py-1.5 rounded-lg text-[11px] font-black flex-shrink-0 ${isMax ? 'bg-slate-800 text-emerald-400 cursor-default' : 'bg-sky-500 hover:bg-sky-400 text-slate-950'}">
+                                            ${isMax ? '已满级 ✓' : '升1级 (10🏅)'}
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+
+                <!-- 3. 30 勋章升级职业熟练星级 -->
+                <div class="p-3.5 rounded-2xl bg-slate-900 border border-purple-500/40 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-purple-300">🎓 职业熟练度直升（30 🏅 / 星）</span>
+                        <span class="text-[10px] text-slate-400">1星 / 2星 / 3星满星特权</span>
+                    </div>
+                    <div class="space-y-1.5 max-h-56 overflow-y-auto scroll-container pr-1">
+                        ${unlockedTrainableClasses.map(cls => {
+                            const info = getClassProfInfo(cls.id);
+                            const isMax = info.stars >= 3;
+                            return `
+                                <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center space-x-1.5">
+                                            <span class="font-black text-amber-400">【${cls.name}】</span>
+                                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-500/40">${info.label}</span>
+                                        </div>
+                                        <div class="text-[10px] text-slate-400 mt-0.5">熟练度：${info.count} / ${info.nextMin}</div>
+                                    </div>
+                                    <button type="button" data-shop-cls="${cls.id}" class="btn-shop-upg-class px-2.5 py-1.5 rounded-lg text-[11px] font-black flex-shrink-0 ${isMax ? 'bg-slate-800 text-emerald-400 cursor-default' : 'bg-purple-500 hover:bg-purple-400 text-slate-950'}">
+                                        ${isMax ? '已3星 ✓' : '升1星 (30🏅)'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            box.querySelectorAll('.btn-pick-ct-tier').forEach(btn => {
+                btn.onclick = () => {
+                    playClickSfx();
+                    state.shopCustomTitleTier = btn.getAttribute('data-ct-tier');
+                    renderMedalShopPanel();
+                };
+            });
+
+            const buyCtBtn = document.getElementById('btn-buy-custom-title');
+            if (buyCtBtn) {
+                buyCtBtn.onclick = () => {
+                    const inp = document.getElementById('input-custom-title');
+                    const txt = (inp ? inp.value : '').trim().replace(/:/g, '');
+                    if (!txt) return showToast('请先输入你想定制的称号文字！');
+                    let weightLen = 0;
+                    for (const ch of txt) weightLen += /[一-龥]/.test(ch) ? 2 : 1;
+                    if (weightLen > 16) return showToast('称号太长啦！中文最多 8 个字（英文最多 16 字符）');
+
+                    const tierCfg = CUSTOM_TITLE_TIERS.find(t => t.tier === (state.shopCustomTitleTier || 'white')) || CUSTOM_TITLE_TIERS[0];
+                    if ((state.medals || 0) < tierCfg.cost) return showToast(`勋章不足！定制【${tierCfg.name}】称号需要 ${tierCfg.cost} 枚勋章`);
+
+                    playBattleSfx('levelup');
+                    state.medals -= tierCfg.cost;
+                    if (!Array.isArray(state.customTitles)) state.customTitles = [];
+                    if (!state.customTitles.some(x => x.tier === tierCfg.tier && x.text === txt)) {
+                        state.customTitles.push({ tier: tierCfg.tier, text: txt });
+                    }
+                    state.equippedAchievementId = `custom:${tierCfg.tier}:${txt}`;
+                    savePersistedGameData(false);
+                    renderAccountUI();
+                    renderMedalShopPanel();
+                    updateHomeMedalBadge();
+                    showToast(`✨ 成功定制并佩戴${tierCfg.name}专属称号【${txt}】！`);
+                };
+            }
+
+            box.querySelectorAll('.btn-equip-custom-title').forEach(btn => {
+                btn.onclick = () => {
+                    playClickSfx();
+                    const key = btn.getAttribute('data-equip-ct');
+                    state.equippedAchievementId = state.equippedAchievementId === key ? null : key;
+                    savePersistedGameData(false);
+                    renderAccountUI();
+                    renderMedalShopPanel();
+                };
+            });
+
+            box.querySelectorAll('.btn-shop-upg-skill').forEach(btn => {
+                btn.onclick = () => {
+                    const skId = btn.getAttribute('data-shop-sk');
+                    const info = getPublicSkillProfInfo(skId);
+                    if (info.level >= 4) return;
+                    if ((state.medals || 0) < 10) return showToast('勋章不足 10 枚！');
+                    playBattleSfx('levelup');
+                    state.medals -= 10;
+                    const nextTier = SKILL_PROF_TIERS[info.level + 1];
+                    if (!state.skillProficiency) state.skillProficiency = {};
+                    state.skillProficiency[skId] = Math.max(state.skillProficiency[skId] || 0, nextTier.min);
+                    if (nextTier.level >= 4) {
+                        grantMedalOnce(`skill_max_${skId}`, `技能【${PUBLIC_SKILLS[skId].name}】出神入化`);
+                    }
+                    savePersistedGameData(true);
+                    renderMedalShopPanel();
+                    updateHomeMedalBadge();
+                    showToast(`📘 【${PUBLIC_SKILLS[skId].name}】熟练度已直升至【${nextTier.label}】！`);
+                };
+            });
+
+            box.querySelectorAll('.btn-shop-upg-class').forEach(btn => {
+                btn.onclick = () => {
+                    const cid = btn.getAttribute('data-shop-cls');
+                    const info = getClassProfInfo(cid);
+                    if (info.stars >= 3) return;
+                    if ((state.medals || 0) < 30) return showToast('勋章不足 30 枚！');
+                    playBattleSfx('levelup');
+                    state.medals -= 30;
+                    const nextTier = CLASS_PROF_TIERS[info.stars + 1];
+                    if (!state.classProficiency) state.classProficiency = {};
+                    state.classProficiency[cid] = Math.max(state.classProficiency[cid] || 0, nextTier.min);
+                    if (nextTier.stars >= 3) {
+                        grantMedalOnce(`class_max_${cid}`, `职业【${getClassConfig(cid).name}】满3星`);
+                    }
+                    savePersistedGameData(true);
+                    renderMedalShopPanel();
+                    updateHomeMedalBadge();
+                    showToast(`⭐ 职业【${getClassConfig(cid).name}】熟练度已直升至【${nextTier.label}】！`);
+                };
+            });
+        }
+
         loadPersistedGameData();
+        setTimeout(() => syncAllMilestoneMedals(true), 200);
         
         let audioCtx = null;
         let masterGain = null;
@@ -4753,7 +5239,7 @@
                 uid: Math.random().toString(36).slice(2, 9),
                 id: monsterId,
                 name,
-                level: lvl,
+                level: monsterId === 'bronze_soldier' ? 1 : lvl,
                 extraScale,
                 isDeathTriggeredBoss: skipHellPromotion,
                 tier,
@@ -4853,9 +5339,7 @@
                 }
             }
 
-            // 影子抹除负闪避机制：敌方闪避每低于0满10点，额外减少20%闪避率（并入无视闪避减法池）
-            const negEvaIgnore = defenderEva < 0 ? Math.floor(Math.abs(defenderEva) / 10) * 20 : 0;
-            let ignorePool = Math.max(0, hitIgnoreDodge + (extraIgnoreDodge || 0) + negEvaIgnore);
+            let ignorePool = Math.max(0, hitIgnoreDodge + (extraIgnoreDodge || 0));
 
             // 组装独立闪避段（属性闪避 + 每个技能闪避独立判定，绝不叠加）
             const layers = [];
@@ -4950,6 +5434,8 @@
             const learnedSkills = [];
             const addedSkillIds = new Set();
             const tianzunBonusLv = cls.id === 'wanfa_tianzun' ? 5 : 0;
+            const profStars = getClassProfInfo(cls.id).stars;
+            const starSkillLvBonus = (!cls.isHighTier && profStars >= 3) ? 1 : 0;
 
             // 构建完整继承链（例如：法师 -> 大魔导师 -> 万法天尊）
             const routeChain = [];
@@ -4993,7 +5479,7 @@
                     learnedSkills.push({
                         id: sk.id,
                         name: sk.name,
-                        level: 1 + tianzunBonusLv,
+                        level: 1 + tianzunBonusLv + starSkillLvBonus,
                         maxCap: cap,
                         uses: 0,
                         maxUses: initMaxUses,
@@ -5006,7 +5492,8 @@
             });
 
             const isChallengeMode = state.selectedStageId === 'damage' || state.selectedStageId === 'survival';
-            const initLv = ((cls.isAdvanced || cls.isHighTier || isChallengeMode) && startLevel === 10) ? 10 : 1;
+            const allowedLvs = getClassAllowedStartLevels(cls.id);
+            const initLv = isChallengeMode ? 10 : (allowedLvs.includes(startLevel) ? startLevel : 1);
             const lvUps = initLv - 1;
             const dimPerLv = (cls.isHighTier || cls.isAdvanced) ? 2 : 1;
             const freePerLv = cls.isHighTier ? 10 : (cls.isAdvanced ? 7 : 5);
@@ -5296,6 +5783,18 @@
                 spd += msVal;
             }
 
+            // 进阶职业熟练度满 3 星：职业数值 +20%
+            if (cls && cls.isAdvanced && !p.ignoreAchievements && getClassProfInfo(cls.id).stars >= 3) {
+                maxHp = Math.round(maxHp * 1.2);
+                maxMp = Math.round(maxMp * 1.2);
+                atk = Math.round(atk * 1.2);
+                def = Math.round(def * 1.2);
+                spd = Math.round(spd * 1.2);
+                spi = Math.round(spi * 1.2);
+                hit = Math.round(hit * 1.2);
+                eva = Math.round(eva * 1.2);
+            }
+
             if (!p.ignoreAchievements && isInsiderBuffActive()) {
                 if (state.run) state.run.usedInsiderBuff = true;
                 maxHp *= 10;
@@ -5341,6 +5840,7 @@
                 p.ignoreSkillClassLimit = true;
             }
             state.unlockedClasses[newCls.id] = true;
+            (newCls.exclusiveSkills || []).forEach(skId => recordSkillBestiary(skId, true));
 
             if (newCls.isAdvanced) {
                 const newly = [];
@@ -5453,7 +5953,8 @@
             if (p.classId === 'freelancer' || p.unboundedLevel) return 9999;
             const cls = getClassConfig(p.classId);
             let baseCap = cls.isHighTier ? 15 : ((cfg && cfg.isAdvSkill) ? 6 : 3);
-            let finalCap = Math.max(baseCap, skill.maxCap || baseCap);
+            const starCapBonus = (!cls.isHighTier && skill.isExclusive) ? getClassProfInfo(p.classId).stars : 0;
+            let finalCap = Math.max(baseCap, skill.maxCap || baseCap) + starCapBonus;
             if (p.classId === 'wanfa_tianzun') {
                 finalCap += 5 + Math.floor((p.level || 1) / 10);
             }
@@ -5528,6 +6029,10 @@
         }
 
         function recordSkillUse(p, skill) {
+            if (skill && ALL_SKILLS[skill.id]) {
+                if (ALL_SKILLS[skill.id].isPublic) addPublicSkillProficiency(skill.id, 1);
+                else addClassProficiency(p.classId, 1);
+            }
             skill.uses = (skill.uses || 0) + 1;
             const needed = Math.max(1, skill.maxUses || (p.classId === 'wanfa_tianzun' ? 5 : 10));
             const cap = getSkillMaxLevelCap(p, skill);
@@ -6759,15 +7264,20 @@
             getAliveMonsters(battle).forEach(m => {
                 if (m.invincibleTurns && m.invincibleTurns > 0) return;
                 if (m.erosionTurns > 0 && m.erosionStacks > 0) {
-                    const sk = p.learnedSkills.find(s => s.id === 'mana_erosion');
-                    const lv = sk ? sk.level : 1;
-                    const isMageEro = hasPlayerClassPassive(p, 'mage');
-                    const singleLayerDmg = d.spi * (isMageEro ? (2 + (lv - 1) * 1.0) : (1.5 + (lv - 1) * 0.5));
-                    const dotDmg = Math.round(singleLayerDmg * m.erosionStacks);
+                    const valM = m.erosionValMult || 1;
+                    const dotDmg = Math.max(1, Math.round(d.spi * 1 * valM * m.erosionStacks));
                     inflictDirectDamageToMonster(battle, m, dotDmg);
                     m.erosionTurns -= 1;
-                    addBattleLog(battle, `🟣 【${m.name}】受到【魔力侵蚀(${m.erosionStacks}层)】无视防御伤害 -${dotDmg}！`);
+                    if (m.erosionTurns <= 0) m.erosionStacks = 0;
+                    addBattleLog(battle, `🟣 【${m.name}】受到【魔力侵蚀】固定真伤 -${dotDmg}！`);
                     checkMonsterDeathOrPhase(battle, m);
+                }
+                if (m.chainLinkTurns > 0) {
+                    m.chainLinkTurns -= 1;
+                    if (m.chainLinkTurns <= 0) m.chainLinked = false;
+                }
+                if (m.shadowEraseTurns > 0) {
+                    m.shadowEraseTurns -= 1;
                 }
                 if (m.bleedStacks > 0 && m.bleedDmg > 0) {
                     const bDmg = Math.max(1, Math.round(m.bleedDmg * m.bleedStacks));
@@ -7044,7 +7554,7 @@
                 const d = getCombatPlayerStats(battle);
                 const hitRes = (target.id === 'world_consciousness' || p.classId === 'mind_controller')
                     ? { isDodged: false, dmgMult: 1.0, tag: '' }
-                    : resolveHitAndEvade(d.hit, target.eva - (p.classId === 'ballista' ? 20 : 0), 0);
+                    : resolveHitAndEvade(d.hit, Math.max(0, target.eva - (p.classId === 'ballista' ? 20 : 0)), [], target.shadowEraseTurns > 0 ? 100 : 0);
                 if (hitRes.isDodged) {
                     addBattleLog(battle, `💨 你的技能攻击被【${target.name}】闪避了！`);
                     return 0;
@@ -7403,13 +7913,14 @@
                 if (target.hp <= 0 || !state.run || state.run.phase === 'defeated') break;
                 const hitRes = (target.id === 'world_consciousness' || p.classId === 'mind_controller')
                     ? { isDodged: false, dmgMult: 1.0, tag: '' }
-                    : resolveHitAndEvade(d.hit, target.eva - (p.classId === 'ballista' ? 20 : 0), 0);
+                    : resolveHitAndEvade(d.hit, Math.max(0, target.eva - (p.classId === 'ballista' ? 20 : 0)), [], target.shadowEraseTurns > 0 ? 100 : 0);
                 if (hitRes.isDodged) {
                     hitDmgs.push('闪避');
                     addBattleLog(battle, `💨 你对【${target.name}】发起普通攻击，但被对方闪避了！`);
                 } else {
                     let baseRaw = p.classId === 'ballista' ? d.atk * 4 : d.atk;
-                    if (hasPlayerClassPassive(p, 'mage')) baseRaw += d.spi;
+                    if (hasPlayerClassPassive(p, 'mage')) { baseRaw += d.spi; addClassProficiency(p.classId, 1); }
+                    if (hasPlayerClassPassive(p, 'archer') || p.classId === 'ballista') addClassProficiency(p.classId, 1);
                     if (battle.arrowRainTurns > 0) {
                         baseRaw = Math.round(baseRaw * (1.5 + (battle.arrowRainLv - 1) * 0.5));
                     }
@@ -7528,6 +8039,28 @@
                 showToast(`【无边剑气】需要消耗 3 次行动（当前仅剩 ${battle.playerActionsLeft} 次）！`);
                 return;
             }
+            if (sk.id === 'empower' && (battle.empowerStacks || 0) >= 3) {
+                showToast('【强化】已达到最高 3 层上限，不可继续叠加！');
+                return;
+            }
+            if (sk.id === 'enhance_summons') {
+                const aliveSums = getAliveSummons(battle);
+                if (aliveSums.length === 0) {
+                    showToast('当前场上没有存活的召唤物！');
+                    return;
+                }
+                if (aliveSums.every(s => (s.enhanceStacks || 0) >= 3)) {
+                    showToast('场上所有召唤物的【强化召唤物】均已达到最高 3 层上限！');
+                    return;
+                }
+            }
+            if (sk.id === 'chain_link' && !(isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked)) {
+                const aliveEn = getAliveMonsters(battle);
+                if (aliveEn.length > 0 && aliveEn.every(m => (m.chainLinkTurns || 0) > 0)) {
+                    showToast('敌方全体已处于【链接锁链】状态（不可叠加）！');
+                    return;
+                }
+            }
             const cost = getSkillMpCost(p, sk);
             if (p.mp < cost) {
                 const dispName = getFormattedSkillName(p, sk.id, sk.name);
@@ -7574,19 +8107,40 @@
                     addBattleLog(battle, `🌵 【反伤 Lv.${sk.level}】：防守姿态 1 回合（防御+${50 * sk.level}%），5回合内受击反伤 防御×${1 + sk.level}！`);
                 }
             } else if (sk.id === 'mana_erosion') {
-                const isMage = hasPlayerClassPassive(p, 'mage');
-                const isPriest = hasPlayerClassPassive(p, 'priest');
-                const maxStacks = uncapped ? 9999 : (4 + sk.level);
-                const applyCnt = (isMage || isPriest) ? 2 : (1 + bonusLayers);
-                target.erosionStacks = Math.min(maxStacks, (target.erosionStacks || 0) + applyCnt);
-                target.erosionTurns = 5;
-                if (isPriest) target.erosionSpdDebuff = true;
-                const multVal = isMage ? (2 + (sk.level - 1) * 1.0) : (1.5 + (sk.level - 1) * 0.5);
-                const immediateTick = Math.round(d.spi * multVal * condenseMult);
-                inflictDirectDamageToMonster(battle, target, immediateTick);
-                recalcMonstersDynamicStats(battle);
-                addBattleLog(battle, `🟣 【魔力侵蚀 Lv.${sk.level}】施加 ${applyCnt} 层（当前 ${target.erosionStacks} 层${isPriest ? '，每层减速5%' : ''}），造成 ${immediateTick} 点真伤！`);
-                checkMonsterDeathOrPhase(battle, target);
+                const profInfo = getPublicSkillProfInfo('mana_erosion');
+                const isMage = isSkillExclusiveActive(p, 'mana_erosion', 'mage');
+                const isPriest = isSkillExclusiveActive(p, 'mana_erosion', 'priest');
+                const durTurns = 3 + (sk.level - 1);
+                const applyCnt = (isMage ? 3 : 2) + bonusLayers;
+                const valMult = (isMage ? 2 : 1) * profInfo.mult * condenseMult;
+                target.erosionStacks = (target.erosionStacks || 0) + applyCnt;
+                target.erosionTurns = durTurns;
+                target.erosionValMult = valMult;
+
+                if (target.erosionStacks >= 6) {
+                    const burstDmg = Math.round(6 * target.erosionTurns * 2 * d.spi * valMult);
+                    target.erosionStacks = 0;
+                    target.erosionTurns = 0;
+                    inflictDirectDamageToMonster(battle, target, burstDmg);
+                    addBattleLog(battle, `💥 【魔力侵蚀 Lv.${sk.level}】叠满 6 层引爆（6×${durTurns}回×2×精神），对【${target.name}】造成 ${burstDmg} 点真伤！`);
+                    checkMonsterDeathOrPhase(battle, target);
+
+                    if (isPriest) {
+                        const healAmt = Math.max(1, Math.round(d.spi * 1 * profInfo.mult * condenseMult));
+                        p.hp = Math.min(d.maxHp, p.hp + healAmt);
+                        getAliveSummons(battle).forEach(s => { s.hp = Math.min(s.maxHp, s.hp + healAmt); });
+                        getAliveMonsters(battle).forEach(en => {
+                            if (!(en.invincibleTurns > 0)) {
+                                en.erosionStacks = Math.min(5, (en.erosionStacks || 0) + 1);
+                                en.erosionTurns = Math.max(en.erosionTurns || 0, durTurns);
+                                en.erosionValMult = valMult;
+                            }
+                        });
+                        addBattleLog(battle, `✨ 牧师【魔力侵蚀】出神入化引爆：全场敌方各叠 1 层侵蚀，回复我方 ${healAmt} 生命！`);
+                    }
+                } else {
+                    addBattleLog(battle, `🟣 【魔力侵蚀 Lv.${sk.level}】施加 ${applyCnt} 层（当前 ${target.erosionStacks}/6 层，持续 ${target.erosionTurns} 回合，每回造成 ${Math.round(d.spi * valMult * target.erosionStacks)} 真伤）！`);
+                }
             } else if (sk.id === 'heavy_strike') {
                 const isWar = hasPlayerClassPassive(p, 'warrior');
                 const isTank = hasPlayerClassPassive(p, 'tank');
@@ -7700,15 +8254,22 @@
                 const addStr = (sk.level * 4) * (1 + bonusLayers);
                 battle.playerStrBuff = (battle.playerStrBuff || 0) + addStr;
                 addBattleLog(battle, `💪 你释放【力量加强 Lv.${sk.level}】：本场战斗自身【力量】主属性提升 +${addStr}！`);
-       } else if (sk.id === 'chain_link') {
-           if (hasPlayerClassPassive(p, 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked) {
-               battle.allyChainLinked = true;
-               addBattleLog(battle, `⛓️ 牧师【链接锁链】对我方全体生效：所有友方平摊受到的伤害，且治疗共享！`);
-           } else {
-               const aliveEnemies = getAliveMonsters(battle);
-               aliveEnemies.forEach(m => { if (!(m.invincibleTurns > 0)) m.chainLinked = true; });
-               addBattleLog(battle, `⛓️ 【链接锁链 Lv.${sk.level}】：敌方全体 ${aliveEnemies.length} 个目标被锁链相连（单体2倍，法师附精神伤）！`);
-           }
+            } else if (sk.id === 'chain_link') {
+                if (isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked) {
+                    battle.allyChainLinked = true;
+                    addBattleLog(battle, `⛓️ 牧师【链接锁链】出神入化对我方生效：全体平摊伤害并共享治疗！`);
+                } else {
+                    const aliveEnemies = getAliveMonsters(battle);
+                    let cnt = 0;
+                    aliveEnemies.forEach(m => {
+                        if (!(m.invincibleTurns > 0) && !(m.chainLinkTurns > 0)) {
+                            m.chainLinked = true;
+                            m.chainLinkTurns = 5;
+                            cnt += 1;
+                        }
+                    });
+                    addBattleLog(battle, `⛓️ 【链接锁链 Lv.${sk.level}】：为 ${cnt} 名敌方施加 5 回合锁链（不可叠加）！`);
+                }
        } else if (sk.id === 'poison_arrow') {
            const addStacks = 3 + Math.floor(sk.level / 3);
            const baseMult = 0.5 + (sk.level - 1) * 0.2;
@@ -8142,8 +8703,9 @@
                 const t = target || getAliveMonsters(battle)[0];
 
                 if (t) {
-               t.eva = t.eva - 100;
-               addBattleLog(battle, `🌑 【影子抹除 Lv.${sk.level}】抹去【${t.name}】100 点闪避（当前闪避 ${t.eva}，每负10点额外减20%闪避率）！`);
+               const dur = 3 + (sk.level - 1);
+                    t.shadowEraseTurns = dur;
+                    addBattleLog(battle, `🌑 【影子抹除 Lv.${sk.level}】使【${t.name}】闪避率 -100%，持续 ${dur} 回合！`);
                 }
 
             } else if (sk.id === 'man_sword_unity') {
@@ -8158,38 +8720,36 @@
 
                 addBattleLog(battle, `⚔️ 【人剑合一 Lv.${sk.level}】：叠加 ${layers} 层抵消伤害，并获得 ${shBonus} 点剑气护盾！`);
 
-            } else if (sk.id === 'clear_conscience') {
-
-                battle.playerBleedStacks = 0;
-
-                battle.playerPoisonStacks = 0;
-
-                battle.playerMiasmaStacks = 0;
-
-                battle.kingWeakenPct = 0;
-
-                battle.playerSpdDebuffPct = 0;
-
-                battle.playerGayDebuff = null;
-
-                getAliveMonsters(battle).forEach(m => {
-
-                    m.invincibleTurns = 0;
-
-                    m.shield = 0;
-
-                    m.bearAngryTurns = 0;
-
-                    m.demonKingBiequTurns = 0;
-
-                });
-
-                const boost = 50 * sk.level;
-
-                battle.conscienceAllStatPct = (battle.conscienceAllStatPct || 0) + boost;
-
-                addBattleLog(battle, `✨ 【无愧于心 Lv.${sk.level}】（消耗${cost}剑气）：净化自身负面、驱散敌方增益护盾，全属性提升 +${boost}%！`);
-
+            } else if (sk.id === 'clear_conscience') {
+                battle.playerBleedStacks = 0;
+                battle.playerPoisonStacks = 0;
+                battle.playerMiasmaStacks = 0;
+                battle.kingWeakenPct = 0;
+                battle.playerSpdDebuffPct = 0;
+                battle.playerGayDebuff = null;
+                battle.playerDimPenalty = null;
+                battle.enemyManaMarkStacks = 0;
+                battle.enemyManaFlushStacks = 0;
+                battle.enemyManaFlushTurns = 0;
+                battle.forcedTurnBasedTurns = 0;
+                getAliveMonsters(battle).forEach(m => {
+                    m.invincibleTurns = 0;
+                    m.shield = 0;
+                    m.bearAngryTurns = 0;
+                    m.demonKingBiequTurns = 0;
+                    m.demonKingAtkPct = 0;
+                    m.critRateBonus = 0;
+                    m.critDmgBonus = 0;
+                    m.contBasicTurns = 0;
+                    m.unityShared = false;
+                    m.boneDomainStacks = 0;
+                    m.strBuffStacks = 0;
+                    m.enemyMindSyncBonus = 0;
+                });
+                recalcMonstersDynamicStats(battle);
+                const boost = 50 * sk.level;
+                battle.conscienceAllStatPct = (battle.conscienceAllStatPct || 0) + boost;
+                addBattleLog(battle, `✨ 【无愧于心 Lv.${sk.level}】：彻底净化自身全部负面、驱散敌方全部增益护盾，全属性 +${boost}%！`);
             } else if (sk.id === 'boundless_sword_qi') {
 
                 const t = target || getAliveMonsters(battle)[0];
@@ -8271,20 +8831,20 @@
                 addBattleLog(battle, `🔥 【燃烧本源 Lv.${sk.level}】：扣除10%真气上限，获得 ${fakeQi} 点虚假真气护盾！`);
 
             } else if (sk.id === 'enhance_summons') {
-                const addMult = sk.level; // Lv.1 每次 +1倍（1→2→3→4→5倍）；Lv.2 每次 +2倍（1→3→5倍）
-                let latestMult = 1 + addMult;
+                const addMult = sk.level;
+                let latestMult = 1;
+                let latestStacks = 0;
                 getAliveSummons(battle).forEach(s => {
+                    if ((s.enhanceStacks || 0) >= 3) return;
                     if (!s.baseEnhanceStats) {
-                        s.baseEnhanceStats = {
-                            maxHp: s.maxHp,
-                            atk: s.atk,
-                            def: s.def
-                        };
+                        s.baseEnhanceStats = { maxHp: s.maxHp, atk: s.atk, def: s.def };
                         s.enhanceMult = 1;
+                        s.enhanceStacks = 0;
                     }
+                    s.enhanceStacks += 1;
                     s.enhanceMult = (s.enhanceMult || 1) + addMult;
                     latestMult = s.enhanceMult;
-
+                    latestStacks = s.enhanceStacks;
                     const addHp = Math.round(s.baseEnhanceStats.maxHp * addMult);
                     const addAtk = Math.round(s.baseEnhanceStats.atk * addMult);
                     const addDef = Math.round(s.baseEnhanceStats.def * addMult);
@@ -8293,8 +8853,7 @@
                     s.atk += addAtk;
                     s.def += addDef;
                 });
-                addBattleLog(battle, `📯 【强化召唤物 Lv.${sk.level}】：己方所有召唤物全属性线性强化 +${addMult} 倍（当前已强化至初始属性的 ×${latestMult} 倍）！`);
-
+                addBattleLog(battle, `📯 【强化召唤物 Lv.${sk.level}】（第 ${latestStacks}/3 层）：召唤物全属性线性强化 +${addMult} 倍（当前 ×${latestMult} 倍）！`);
             } else if (sk.id === 'summon_fire_spirit') {
 
                 const fsLv = sk.level * 2;
@@ -8360,7 +8919,7 @@
                     addBattleLog(battle, `🌑 你对【${t.name}】释放【绝望吞噬 Lv.${sk.level}】：削弱其 ${Math.round(weakenPct * 100)}% ${pick.name}（-${lossVal}），自身获取 ${Math.round(gainPct * 100)}% 转化为对应主属性 +${addDim}！`);
                 }
             } else if (sk.id === 'purify_soundwave') {
-                const debuffKeys = ['playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks', 'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff', 'playerDimPenalty'];
+                const debuffKeys = ['playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks', 'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff', 'playerDimPenalty', 'enemyManaMarkStacks', 'enemyManaFlushStacks', 'forcedTurnBasedTurns'];
                 const activeDebuffs = debuffKeys.filter(k => {
                     if (k === 'playerDimPenalty') return battle.playerDimPenalty && Object.keys(battle.playerDimPenalty).length > 0;
                     return !!battle[k];
@@ -8370,18 +8929,21 @@
                     const pickIdx = Math.floor(Math.random() * activeDebuffs.length);
                     const k = activeDebuffs.splice(pickIdx, 1)[0];
                     if (k === 'playerDimPenalty' || k === 'playerGayDebuff') battle[k] = null;
-                    else battle[k] = 0;
+                    else {
+                        battle[k] = 0;
+                        if (k === 'enemyManaFlushStacks') battle.enemyManaFlushTurns = 0;
+                    }
                     purifiedSelf += 1;
                 }
                 const dispelCnt = 1 + (sk.level - 1);
                 let dispelledEnemy = 0;
                 const t = target || getAliveMonsters(battle)[0];
                 if (t) {
-                    const enemyBuffs = ['shield', 'invincibleTurns', 'bearAngryTurns', 'demonKingBiequTurns', 'strBuffStacks', 'boneDomainStacks', 'enemyMindSyncBonus'].filter(k => (t[k] || 0) > 0);
+                    const enemyBuffs = ['shield', 'invincibleTurns', 'bearAngryTurns', 'demonKingBiequTurns', 'demonKingAtkPct', 'critRateBonus', 'contBasicTurns', 'unityShared', 'strBuffStacks', 'boneDomainStacks', 'enemyMindSyncBonus'].filter(k => !!t[k]);
                     for (let i = 0; i < dispelCnt && enemyBuffs.length > 0; i++) {
                         const pickIdx = Math.floor(Math.random() * enemyBuffs.length);
                         const k = enemyBuffs.splice(pickIdx, 1)[0];
-                        t[k] = 0;
+                        t[k] = k === 'unityShared' ? false : 0;
                         dispelledEnemy += 1;
                     }
                     recalcMonstersDynamicStats(battle);
@@ -9487,7 +10049,7 @@
         function playerAttemptEscape() {
             const run = state.run;
             const battle = run && run.battle;
-            if (!battle || battle.isEnemyTurnAnimating || battle.playerActionsLeft <= 0) return;
+            if (!battle || battle.isEnemyTurnAnimating || getTotalFriendlyActionsLeft(battle) <= 0) return;
 
             playBattleSfx('buff_heal');
             triggerPlayerBuffVisual();
@@ -9497,8 +10059,9 @@
             const healMp = Math.max(1, Math.round(d.maxMp * 0.30));
             p.hp = Math.min(d.maxHp, p.hp + healHp);
             p.mp = Math.min(d.maxMp, p.mp + healMp);
-            addBattleLog(battle, `💤 你选择【休息】，跳过本回合剩余行动，回复了 ${healHp} 点生命（30%）与 ${healMp} 点${p.energyName || '精力'}（30%）！`);
             battle.playerActionsLeft = 0;
+            getAliveSummons(battle).forEach(s => { s.actionsLeft = 0; });
+            addBattleLog(battle, `💤 你选择【休息】，一键结束我方全队本回合剩余行动，回复了 ${healHp} 点生命（30%）与 ${healMp} 点${p.energyName || '精力'}（30%）！`);
             consumeFriendlyAction();
         }
 
@@ -9563,6 +10126,7 @@
         }
 
         function addArchmageManaMarkOnPlayer(battle, m) {
+            if (battle.superArmorTurns > 0) return;
             const gain = (battle.enemyManaFlushTurns > 0 && battle.enemyManaFlushStacks > 0)
                 ? Math.min(4, Math.pow(2, battle.enemyManaFlushStacks))
                 : 1;
@@ -9861,6 +10425,7 @@
                     }
                 }
                 if (m.id === 'end_wanderer' && m.intentType === 'debuff') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【绝望吞噬】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('ghost_wail');
                     playSingleImpactVfx(pRect, 'shadow_blade', '🌑 绝望吞噬!');
                     const rawPct = 0.20 + (skillLv - 1) * 0.05;
@@ -10000,6 +10565,7 @@
                     await combatSleep(240); continue;
                 }
                 if (m.id === 'ten_thousand_curses' && m.intentType === 'debuff') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【万咒】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('poison_splash');
                     playSingleImpactVfx(pRect, 'poison', '☠️ 万咒降临!');
                     const cnt = 10 + (skillLv - 1) * 3;
@@ -10042,7 +10608,7 @@
                     playSingleImpactVfx(mRect, 'sonic', '🔊 净化声波');
                     playSingleImpactVfx(pRect, 'sonic', '🔊 驱散!');
                     m.erosionStacks = 0; m.bleedStacks = 0; m.poisonStacks = 0; m.miasmaStacks = 0;
-                    const pBuffKeys = ['playerShield', 'empowerTurns', 'frenzyTurns', 'bloodthirstTurns', 'piercingTurns', 'arrowRainTurns', 'playerStrBuff'].filter(k => (battle[k] || 0) > 0);
+                    const pBuffKeys = ['playerShield', 'superArmorTurns', 'empowerTurns', 'frenzyTurns', 'bloodthirstTurns', 'piercingTurns', 'arrowRainTurns', 'playerStrBuff', 'condenseTurns', 'swiftMotionTurns', 'battleSenseTurns', 'slipperyFootTurns'].filter(k => (battle[k] || 0) > 0);
                     const dispelCnt = Math.min(3, 1 + (skillLv - 1));
                     let dispelled = 0;
                     for (let i = 0; i < dispelCnt && pBuffKeys.length > 0; i++) {
@@ -10056,6 +10622,7 @@
                     renderRunView(); await combatSleep(240); continue;
                 }
                 if (m.id === 'end_soundwave' && m.intentType === 'debuff') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【诡异波动】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('sonic_wave');
                     playSingleImpactVfx(pRect, 'sonic', '〰️ 诡异波动!');
                     const layers = (Math.floor(Math.random() * 3) + 3) + (skillLv - 1) * 2;
@@ -10126,6 +10693,7 @@
                     await combatSleep(320); continue;
                 }
                 if (m.id === 'esper_elite' && m.intentType === 'debuff') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【强制回合】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('sonic_wave');
                     playSingleImpactVfx(pRect, 'sonic', '⚖️ 强制回合!');
                     battle.forcedTurnBasedTurns = 3;
@@ -10134,6 +10702,7 @@
                     renderRunView(); await combatSleep(240); continue;
                 }
                 if (m.id === 'esper_elite' && m.intentType === 'atk_skill') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【动的是gay】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('ghost_wail');
                     playSingleImpactVfx(pRect, 'arcane_beam', '🌈 动的是gay!');
                     battle.playerGayDebuff = {
@@ -10285,7 +10854,7 @@
                         ally.critRateBonus = (ally.critRateBonus || 0) + 30;
                         ally.critDmgBonus = (ally.critDmgBonus || 0) + 50;
                     });
-                    battle.playerSpdDebuffPct = 20;
+                    if (!(battle.superArmorTurns > 0)) battle.playerSpdDebuffPct = 20;
                     addBattleLog(battle, `🐺 【${m.name}】释放【狼王咆哮】：敌方全体暴击率+30%、暴击伤害+50%，我方速度固定 -20%！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView(); await combatSleep(240); continue;
@@ -10347,6 +10916,7 @@
                     continue;
                 }
                 if (m.id === 'skeleton_king' && m.intentType === 'debuff' && !m.kingPressureUsed) {
+                    if (battle.superArmorTurns > 0) { m.kingPressureUsed = true; addBattleLog(battle, '🛡️ 【霸体】免疫了【王之威压】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('taunt_roar');
                     playSingleImpactVfx(pRect, 'sonic', '👑 王之威压 -20%!');
                     m.kingPressureUsed = true;
@@ -10366,6 +10936,7 @@
                     renderRunView(); await combatSleep(240); continue;
                 }
                 if (m.id === 'soul_manipulator' && m.intentType === 'debuff') {
+                    if (battle.superArmorTurns > 0) { addBattleLog(battle, '🛡️ 【霸体】免疫了【鬼气蔓延】！'); renderRunView(); await combatSleep(200); continue; }
                     playSignatureSfx('ghost_wail');
                     playSingleImpactVfx(pRect, 'poison', '👻 鬼气蔓延!');
                     const pct = 0.02 + (skillLv - 1) * 0.01;
@@ -10535,8 +11106,10 @@
                         const actual = applyIncomingDamageToPlayer(battle, dmg, m);
                         if (actual > 0) {
                             const maxB = isDebuffCapRemoved(battle) ? 9999 : 3;
-                            battle.playerBleedStacks = Math.min(maxB, battle.playerBleedStacks + 1 + bonusLayers);
-                            battle.playerBleedDmg = Math.max(1, Math.round(actual * bleedPct));
+                            if (!(battle.superArmorTurns > 0)) {
+                                battle.playerBleedStacks = Math.min(maxB, battle.playerBleedStacks + 1 + bonusLayers);
+                                battle.playerBleedDmg = Math.max(1, Math.round(actual * bleedPct));
+                            }
                             addBattleLog(battle, `🐺 【${m.name}】使用【撕咬 Lv.${skillLv}】造成 ${actual} 点伤害${critTag}，并施加【流血(${battle.playerBleedStacks}层，每回${battle.playerBleedDmg}点)】！`);
                         } else {
                             addBattleLog(battle, `🛡️ 【${m.name}】使用【撕咬 Lv.${skillLv}】未破防（造成 0 点伤害）！`);
@@ -11085,7 +11658,8 @@
 
             if (state.prepStep === 1) {
                 const curCls = getClassConfig(state.selectedClassId);
-                const startLv = isChallenge ? 10 : (((curCls.isAdvanced || curCls.isHighTier) && state.selectedStartLevel === 10) ? 10 : 1);
+                const _alvs = getClassAllowedStartLevels(curCls.id);
+                const startLv = isChallenge ? 10 : (_alvs.includes(state.selectedStartLevel) ? state.selectedStartLevel : 1);
                 const routeNames = [...getPrepInheritedChain().map(id => getClassConfig(id).name), curCls.name].join(' → ');
 
                 titleEl.textContent = isChallenge
@@ -11165,20 +11739,25 @@
                     classStep.appendChild(keepCard);
                 }
 
-                // 若当前选中的是进阶/高级职业（非挑战模式），显示 Lv.1 / Lv.10 开局切换栏
-                if (!isChallenge && (curCls.isAdvanced || curCls.isHighTier)) {
-                    const freePts10 = curCls.isHighTier ? 90 : 63;
+                // 根据当前职业星级显示可选开局等级（初阶 0-3星:1/3/5；进阶 0-3星:1/3/5/7/10；高级:1/10）
+                const allowedStartLvs = getClassAllowedStartLevels(curCls.id);
+                if (!isChallenge && allowedStartLvs.length > 1) {
+                    if (!allowedStartLvs.includes(state.selectedStartLevel)) {
+                        state.selectedStartLevel = allowedStartLvs[allowedStartLvs.length - 1];
+                    }
+                    const clsProf = getClassProfInfo(curCls.id);
                     const lvBox = document.createElement('div');
-                    lvBox.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-between';
+                    lvBox.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2';
                     lvBox.innerHTML = `
-                        <span class="text-xs text-amber-300 font-bold">⚡ ${curCls.isHighTier ? '高级职业' : '进阶职业'}开局等级：</span>
-                        <div class="flex items-center space-x-2">
-                            <button type="button" data-start-lv="1" class="btn-pick-start-lv px-2.5 py-1 rounded-lg text-xs font-black transition ${
-                                state.selectedStartLevel !== 10 ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'
-                            }">Lv.1 开局</button>
-                            <button type="button" data-start-lv="10" class="btn-pick-start-lv px-2.5 py-1 rounded-lg text-xs font-black transition ${
-                                state.selectedStartLevel === 10 ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'
-                            }">Lv.10 开局 (+${freePts10}自由点)</button>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-amber-300 font-bold">⚡ 选择开局入场等级（${curCls.name} · ${curCls.isHighTier ? '高级' : clsProf.label}）：</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${allowedStartLvs.map(lv => `
+                                <button type="button" data-start-lv="${lv}" class="btn-pick-start-lv px-2.5 py-1 rounded-lg text-xs font-black transition ${
+                                    state.selectedStartLevel === lv ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'
+                                }">Lv.${lv} 入场</button>
+                            `).join('')}
                         </div>
                     `;
                     classStep.appendChild(lvBox);
@@ -11276,7 +11855,8 @@
                 classStep.classList.add('hidden');
                 talentStep.classList.remove('hidden');
                 const cls = getClassConfig(state.selectedClassId);
-                const startLv = (cls && (cls.isAdvanced || cls.isHighTier) && state.selectedStartLevel === 10) ? 10 : 1;
+                const _alvs2 = getClassAllowedStartLevels(cls.id);
+                const startLv = _alvs2.includes(state.selectedStartLevel) ? state.selectedStartLevel : 1;
                 nextBtn.textContent = `以【${cls.name} Lv.${startLv}】进入第 1 关`;
 
                 const listEl = document.getElementById('talent-cards-list');
@@ -11332,7 +11912,8 @@
 
             const chosenClass = state.selectedClassId || 'freelancer';
             const cls = getClassConfig(chosenClass);
-            const startLv = isChallenge ? 10 : (((cls && (cls.isAdvanced || cls.isHighTier)) && state.selectedStartLevel === 10) ? 10 : 1);
+            const allowedInitLvs = getClassAllowedStartLevels(chosenClass);
+            const startLv = isChallenge ? 10 : (allowedInitLvs.includes(state.selectedStartLevel) ? state.selectedStartLevel : 1);
 
             let chosenTalent = isChallenge ? null : state.selectedTalentId;
             let chosenTalentIds = chosenTalent ? [chosenTalent] : [];
@@ -11869,7 +12450,8 @@
                 if (forceMonster || Math.random() < 0.75) {
                     let list = [createMonsterInstance('disturbed_bear', eliteLv)];
                     if (Math.random() < 0.35) list.push(createMonsterInstance('bear_cub', lvl));
-                    if (Math.random() < 0.35) list.push(createMonsterInstance('bear_cub', lvl));
+                    if (Math.random() < 0.35) list.push(createMonsterInstance
+('bear_cub', lvl));
                     list = adjustMonstersForDailyCap(list, 'bear_cub', lvl);
                     const cubCnt = list.length - 1;
                     return {
@@ -12511,7 +13093,7 @@
 
                 const monstersList = run.battle ? run.battle.monsters : ev.monsters;
                 monstersList.forEach(m => {
-                    if (m.escaped) return;
+                    if (m.escaped || m.id === 'bronze_soldier') return;
                     if (m.tier === '英雄') {
                         for (let i = 0; i < 2; i++) {
                             const needed = Math.ceil(p.maxExp / (1 + (p.expMultBonus || 0) / 100));
@@ -12569,6 +13151,7 @@
 
                     state.bestiaryStatus[m.id] = 'killed';
                 });
+                syncAllMilestoneMedals(false);
                 unit = {
                     exp: Math.round(totalExp * blessingMult),
                     coins: Math.round(totalCoins * blessingMult),
@@ -12714,6 +13297,7 @@
             // 记录本章节对应难度的通关状态
             if (!state.stageClearRecords[stageId]) state.stageClearRecords[stageId] = {};
             state.stageClearRecords[stageId][diffId] = true;
+            grantMedalOnce(`stage_${stageId}_${diffId}`, `首通关卡`);
 
             // 1. 新手关卡成就
             if (stageId === 'tutorial') {
@@ -14281,7 +14865,8 @@
             if (m.miasmaStacks > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/50">🌊蔓延×${m.miasmaStacks}</span>`);
             if (m.heavyWoundTurns > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-500/50">🔨重伤(${m.heavyWoundTurns}回)</span>`);
             if (m.silencedActions > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-rose-300 border border-rose-500/50">🤐沉默(${m.silencedActions}次)</span>`);
-            if (m.chainLinked) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-400 font-black">⛓️锁链</span>`);
+            if (m.chainLinked && (m.chainLinkTurns || 0) > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-400 font-black">⛓️锁链(${m.chainLinkTurns}回)</span>`);
+            if (m.shadowEraseTurns > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-950 text-purple-200 border border-purple-400 font-black">🌑闪避-100%(${m.shadowEraseTurns}回)</span>`);
             if (m.wxFrozenTurns > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-400 font-black">❄️冻结(${m.wxFrozenTurns}回)</span>`);
             if (m.wx) {
                 if (m.wx.cycleActive) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-950 text-amber-300 border border-amber-400 font-black">☯️五行轮回</span>`);
@@ -15122,57 +15707,100 @@
                     }
                 }, 0);
             }
-            STAGES.forEach(stage => {
+            const renderStageMedalsHtml = (stageId) => {
+                const rec = (state.stageClearRecords && state.stageClearRecords[stageId]) || {};
+                const order = ['easy', 'normal', 'hard', 'challenge', 'hell'];
+                const names = { easy: '简', normal: '普', hard: '困', challenge: '挑', hell: '狱' };
+                return `<div class="flex items-center space-x-1 mt-1.5">${order.map(dKey => {
+                    const got = !!rec[dKey];
+                    return `<span title="${names[dKey]}" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-black border ${got ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-sm' : 'bg-slate-950 border-slate-800 text-slate-600'}">${got ? '🏅' : '○'}${names[dKey]}</span>`;
+                }).join('')}</div>`;
+            };
+
+            const buildSingleStageCard = (stage, isNested = false) => {
                 const unlocked = isStageUnlocked(stage);
                 const isSelected = state.selectedStageId === stage.id;
                 const card = document.createElement('div');
-
                 if (unlocked) {
-                    card.className = `p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
+                    card.className = `${isNested ? 'p-3 rounded-xl' : 'p-4 rounded-2xl'} border transition cursor-pointer flex items-center justify-between ${
                         isSelected ? 'stage-card-active' : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
                     }`;
-                    card.onclick = () => {
+                    card.onclick = (e) => {
+                        e.stopPropagation();
                         playClickSfx();
-                        state.selectedStageId = stage.id;
-                        if (stage.id === 'tutorial') state.selectedDifficultyId = 'easy';
-                        else state.selectedDifficultyId = 'normal';
+                        if (state.selectedStageId === stage.id) {
+                            state.selectedStageId = null;
+                        } else {
+                            state.selectedStageId = stage.id;
+                            state.selectedDifficultyId = stage.id === 'tutorial' ? 'easy' : 'normal';
+                        }
                         renderStageList();
                         renderDifficultySection();
                     };
                 } else {
-                    card.className = 'p-4 rounded-2xl border border-slate-800/60 bg-slate-950/60 opacity-60 cursor-not-allowed flex items-center justify-between';
-                    card.onclick = () => {
+                    card.className = `${isNested ? 'p-3 rounded-xl' : 'p-4 rounded-2xl'} border border-slate-800/60 bg-slate-950/60 opacity-60 cursor-not-allowed flex items-center justify-between`;
+                    card.onclick = (e) => {
+                        e.stopPropagation();
                         playClickSfx();
-                        if (stage.reqStage === 'story_1') {
-                            showToast('🔒 需先通关【剧情～1（任意难度）】后解锁【剧情～2】！');
-                        } else if (stage.reqStage === 'story_2') {
-                            showToast('🔒 需先通关【剧情～2（任意难度）】后解锁【剧情～3】！');
-                        } else if (stage.reqStage === 'story_3') {
-                            showToast('🔒 需先通关【剧情～3（任意难度）】后解锁【剧情～4】！');
-                        } else if (stage.reqStage === 'story_4') {
-                            showToast('🔒 需先通关【剧情～4（任意难度）】后解锁【剧情～5】！');
-                        } else {
-                            showToast(`【${stage.name}】当前为未开放展示关卡`);
-                        }
+                        showToast(`🔒 请先通关前置剧情章节解锁【${stage.name}】！`);
                     };
                 }
-
                 const badgeText = unlocked ? '已开放' : (stage.reqStage ? stage.tag : '未开放');
                 card.innerHTML = `
-                    <div class="space-y-1 pr-3">
-                        <div class="flex items-center space-x-2">
+                    <div class="space-y-1 pr-3 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-sm font-bold ${unlocked ? (isSelected ? 'text-amber-400' : 'text-slate-100') : 'text-slate-400'}">${stage.name}</span>
-                            <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${
-                                unlocked ? 'bg-emerald-950/90 text-emerald-400 border border-emerald-700/50' : 'bg-slate-800 text-slate-500 border border-slate-700/50'
-                            }">${badgeText}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${unlocked ? 'bg-emerald-950/90 text-emerald-400 border border-emerald-700/50' : 'bg-slate-800 text-slate-500 border border-slate-700/50'}">${badgeText}</span>
                         </div>
-                        <p class="text-xs text-slate-400">${stage.subText}</p>
+                        <p class="text-[11px] text-slate-400">${stage.subText}</p>
+                        ${renderStageMedalsHtml(stage.id)}
                     </div>
                     <div class="flex-shrink-0 text-xs font-bold ${isSelected ? 'text-amber-400' : 'text-slate-500'}">
-                        ${unlocked ? (isSelected ? '已选 ✓' : '可选') : '🔒'}
+                        ${unlocked ? (isSelected ? '已选 ✓' : '点击选') : '🔒'}
                     </div>
                 `;
-                container.appendChild(card);
+                return card;
+            };
+
+            const tutStage = STAGES.find(s => s.id === 'tutorial');
+            if (tutStage) container.appendChild(buildSingleStageCard(tutStage));
+
+            const storyStages = STAGES.filter(s => s.id.startsWith('story_'));
+            let storyMedalTotal = 0;
+            storyStages.forEach(s => {
+                const rec = (state.stageClearRecords && state.stageClearRecords[s.id]) || {};
+                storyMedalTotal += Object.values(rec).filter(Boolean).length;
+            });
+            const storyWrapper = document.createElement('div');
+            storyWrapper.className = 'rounded-2xl border border-amber-500/40 bg-slate-900/90 overflow-hidden';
+            const storyHeader = document.createElement('div');
+            storyHeader.className = 'p-4 cursor-pointer flex items-center justify-between hover:bg-slate-800/60 transition';
+            storyHeader.onclick = () => {
+                playClickSfx();
+                state.storyExpanded = !state.storyExpanded;
+                renderStageList();
+            };
+            storyHeader.innerHTML = `
+                <div class="space-y-1 pr-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm font-black text-amber-400">📖 剧情模式（第 1～5 章）</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🏅 ${storyMedalTotal} / 25</span>
+                    </div>
+                    <p class="text-xs text-slate-400">已合并收纳剧情～1至剧情～5 · 点击${state.storyExpanded ? '收起' : '展开选择章节'}</p>
+                </div>
+                <span class="text-xs font-black text-amber-400 flex-shrink-0">${state.storyExpanded ? '收起 ▴' : '展开 ▾'}</span>
+            `;
+            storyWrapper.appendChild(storyHeader);
+            if (state.storyExpanded) {
+                const subList = document.createElement('div');
+                subList.className = 'px-3 pb-3 space-y-2 border-t border-slate-800/80 pt-2.5 bg-slate-950/50';
+                storyStages.forEach(st => subList.appendChild(buildSingleStageCard(st, true)));
+                storyWrapper.appendChild(subList);
+            }
+            container.appendChild(storyWrapper);
+
+            STAGES.filter(s => s.id !== 'tutorial' && !s.id.startsWith('story_')).forEach(stage => {
+                container.appendChild(buildSingleStageCard(stage));
             });
 
             // 首页关卡最下方：实时 PvP【切磋邀请】入口卡片
@@ -15850,6 +16478,7 @@
                 playClickSfx();
                 const sk = ALL_SKILLS[skillKey];
                 if (!sk) return false;
+                recordSkillBestiary(sk.id);
                 const tierCap = bookTier === 3 ? 9 : (bookTier === 2 ? 6 : 3);
                 const existing = p.learnedSkills.find(s => s.id === sk.id);
                 if (existing) {
@@ -16003,6 +16632,13 @@
         }
 
         function renderDifficultySection() {
+            const diffPanel = document.getElementById('home-difficulty-panel');
+            if (!state.selectedStageId || state.homeTab === 'shop') {
+                if (diffPanel) diffPanel.classList.add('hidden');
+                return;
+            }
+            if (diffPanel) diffPanel.classList.remove('hidden');
+
             const btnContainer = document.getElementById('difficulty-buttons');
             const diffTitle = document.getElementById('diff-title');
             const diffDesc = document.getElementById('diff-desc');
@@ -16010,7 +16646,11 @@
             const tutorialHint = document.getElementById('tutorial-diff-hint');
 
             const currentStage = STAGES.find(s => s.id === state.selectedStageId);
-            const currentDiff = DIFFICULTIES.find(d => d.id === state.selectedDifficultyId);
+            const currentDiff = DIFFICULTIES.find(d => d.id === state.selectedDifficultyId) || DIFFICULTIES[0];
+            if (!currentStage) {
+                if (diffPanel) diffPanel.classList.add('hidden');
+                return;
+            }
 
             if (state.selectedStageId === 'tutorial') tutorialHint.classList.remove('hidden');
             else tutorialHint.classList.add('hidden');
@@ -16149,6 +16789,8 @@
             },
             {
                 id: '小路', name: '🛤️ 小路', unlockHint: '第 1 关起开放',
+                subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal'],
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
                     { key: 'bandit', pct: 40, label: '普通战【山贼】（1~3只，有几率偷钱）' },
                     { key: 'elite', pct: 20, label: '精英战【强盗】（逃跑后每层+1级并必遇追击）' },
@@ -16159,6 +16801,8 @@
             },
             {
                 id: '废墟', name: '🏚️ 废墟', unlockHint: '第 11 关起开放',
+                subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal'],
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
                     { key: 'monster', pct: 80, label: '废墟怪物（30% 精英骷髅召唤师 / 70% 满队3骷髅）' },
                     { key: 'adventure', pct: 10, label: '通用【奇遇事件】' },
@@ -16167,6 +16811,7 @@
             },
             {
                 id: '沼泽', name: '🐸 沼泽', unlockHint: '第 11 关起开放',
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
                     { key: 'frog', pct: 50, label: '普通战【毒蛙】' },
                     { key: 'dart_frog', pct: 20, label: '精英战【喷箭毒蛙】' },
@@ -16176,6 +16821,7 @@
             },
             {
                 id: '墓地', name: '🪦 墓地', unlockHint: '第 21 关起开放',
+                subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal'],
                 events: [
                     { key: 'ghost', pct: 50, label: '普通战【游魂】（鬼身）' },
                     { key: 'soul_ctrl', pct: 20, label: '精英战【灵魂操控者】' },
@@ -16186,6 +16832,8 @@
             },
             {
                 id: '异界', name: '🌌 异界', unlockHint: '第 31 关起开放',
+                subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'],
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
                     { key: 'esper', pct: 30, label: '精英战【异能者】' },
                     { key: 'shop', pct: 20, label: '野外【普通商店】' },
@@ -16198,7 +16846,8 @@
                 ]
             },
             {
-                id: '末地', name: '?? 末地', unlockHint: '第 41 关起开放',
+                id: '末地', name: '🌑 末地', unlockHint: '第 41 关起开放',
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
                     { key: 'wanderer', pct: 60, label: '精英战【终末徘徊者】' },
                     { key: 'soundwave', pct: 15, label: '首领战【末地声波】' },
@@ -16275,6 +16924,10 @@
             if (!evKey) return;
             if (!state.roadBestiaryStatus) state.roadBestiaryStatus = {};
             if (!state.roadBestiaryStatus[roadType]) state.roadBestiaryStatus[roadType] = {};
+            const subAdvTypes = ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'];
+            const subDangTypes = ['ruins_danger', 'swamp_danger', 'robbery_danger'];
+            if (ev && subAdvTypes.includes(ev.type)) state.roadBestiaryStatus[roadType]['sub_adv_' + ev.type] = true;
+            if (ev && subDangTypes.includes(ev.type)) state.roadBestiaryStatus[roadType]['sub_dang_' + ev.type] = true;
             if (!state.roadBestiaryStatus[roadType][evKey]) {
                 state.roadBestiaryStatus[roadType][evKey] = true;
                 savePersistedGameData(true);
@@ -16282,6 +16935,10 @@
                 if (evMeta) {
                     showToast(`🗺️ 解锁道路图鉴：${cfg.name}（${evMeta.pct}% ${evMeta.label.split('（')[0]}）！`);
                 }
+            }
+            if (getRoadCompletionInfo(cfg).isFull) {
+                grantMedalOnce(`road_full_${cfg.id}`, `道路【${cfg.id}】100%解锁`);
+                savePersistedGameData(true);
             }
         }
 
@@ -16307,36 +16964,100 @@
             if (state.bestiaryTab === 'skill') {
                 detailEl.classList.add('hidden');
                 detailEl.innerHTML = '';
-                const pubList = Object.values(PUBLIC_SKILLS);
-                progressEl.textContent = `公共与稀有技能总览（共 ${pubList.length} 个）· 含双职业专属效果与掉落出处`;
+
+                const allSkillsList = [...Object.values(PUBLIC_SKILLS), ...Object.values(CLASS_SKILLS)];
+                const unlockedMap = state.skillBestiaryStatus || {};
+                const isSkillUnlocked = (sk) => !!unlockedMap[sk.id] || (!sk.isPublic && sk.classId && !!state.unlockedClasses[sk.classId]);
+                const totalUnlocked = allSkillsList.filter(isSkillUnlocked).length;
+                progressEl.textContent = `已解锁技能 ${totalUnlocked} / ${allSkillsList.length} · 公共技能达【出神入化】解锁职业专属并获1勋章`;
+
+                const curFilter = state.skillBestiaryFilter || 'all';
+                const filteredList = allSkillsList.filter(sk => {
+                    if (curFilter === 'public') return !!sk.isPublic;
+                    if (curFilter === 'basic') return !sk.isPublic && !sk.isAdvSkill && !sk.isHighSkill;
+                    if (curFilter === 'adv') return !sk.isPublic && (!!sk.isAdvSkill || !!sk.isHighSkill);
+                    return true;
+                });
+
+                const filterTabsHtml = `
+                    <div class="grid grid-cols-4 gap-1.5 mb-2.5">
+                        ${[
+                            { id: 'all', label: `全部(${allSkillsList.length})` },
+                            { id: 'public', label: `公共(${Object.keys(PUBLIC_SKILLS).length})` },
+                            { id: 'basic', label: `初阶(${Object.values(CLASS_SKILLS).filter(s => !s.isAdvSkill && !s.isHighSkill).length})` },
+                            { id: 'adv', label: `进阶/高(${Object.values(CLASS_SKILLS).filter(s => s.isAdvSkill || s.isHighSkill).length})` }
+                        ].map(tab => `
+                            <button type="button" data-sk-filter="${tab.id}" class="btn-skill-bestiary-filter py-1.5 rounded-lg text-[10px] font-black border transition ${
+                                curFilter === tab.id ? 'bg-sky-500 text-slate-950 border-sky-400 shadow' : 'bg-slate-950 text-slate-300 border-slate-800'
+                            }">${tab.label}</button>
+                        `).join('')}
+                    </div>
+                `;
+
                 const clsNameMap = { tank: '坦克', warrior: '战士', mage: '法师', priest: '牧师', archer: '射手', assassin: '刺客', swordsman: '剑客', qigong: '气功师' };
 
-                listEl.innerHTML = pubList.map(sk => {
-                    const clsTags = sk.allowedClasses
-                        ? sk.allowedClasses.map(c => clsNameMap[c] || c).join(' / ')
-                        : '全职业通用';
-                    const typeBadge = sk.isPassive
-                        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">被动${sk.toggleable ? '·可开关' : ''}</span>`
-                        : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/40">主动</span>`;
-                    const rareBadge = sk.highSelectOnly
-                        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50">仅三级自选</span>`
-                        : '';
-                    return `
-                        <div class="p-3.5 rounded-2xl border border-slate-800 bg-slate-900/95 space-y-1.5 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
-                                    ${typeBadge}
-                                    ${rareBadge}
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${clsTags}</span>
+                const cardsHtml = filteredList.map((sk, idx) => {
+                    if (!isSkillUnlocked(sk)) {
+                        return `
+                            <div class="p-3.5 rounded-xl border border-slate-800/60 bg-slate-950/60 flex items-center justify-between opacity-60">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-xs font-bold text-slate-600">${idx + 1}</span>
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-500">???</p>
+                                        <p class="text-[11px] text-slate-600">${sk.isPublic ? '局内通过技能书习得后解锁' : '转职对应职业后解锁'}</p>
+                                    </div>
                                 </div>
+                                <span class="text-xs text-slate-600 font-bold">🔒 未获得</span>
                             </div>
-                            <p class="text-slate-200 leading-relaxed">${sk.desc}</p>
-                            ${sk.exclusiveDesc ? `<div class="p-2 rounded-xl bg-amber-950/35 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed">✨ <b>职业专属效果：</b>${sk.exclusiveDesc}</div>` : ''}
-                            ${sk.dropSource ? `<p class="text-[10px] text-slate-400">📦 获取 / 掉落来源：<span class="text-emerald-300">${sk.dropSource}</span></p>` : ''}
-                        </div>
-                    `;
+                        `;
+                    }
+
+                    if (sk.isPublic) {
+                        const prof = getPublicSkillProfInfo(sk.id);
+                        const clsTags = sk.allowedClasses ? sk.allowedClasses.map(c => clsNameMap[c] || c).join(' / ') : '全职业通用';
+                        const pct = Math.min(100, Math.round((prof.count / prof.nextMin) * 100));
+                        return `
+                            <div class="p-3.5 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-1.5 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded border ${prof.badge}">${prof.label} (+${Math.round((prof.mult - 1) * 100)}%)</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${clsTags}</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400">熟练：${prof.count}/${prof.nextMin}</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${pct}%"></div></div>
+                                <p class="text-slate-200 leading-relaxed">${sk.desc}</p>
+                                ${sk.exclusiveDesc ? `<div class="p-2 rounded-xl border text-[11px] leading-relaxed ${prof.exclusiveUnlocked ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-slate-950/70 border-slate-800 text-slate-500'}">${prof.exclusiveUnlocked ? '✨ <b>职业专属效果（已解锁）：</b>' : '🔒 <b>职业专属效果（出神入化解锁）：</b>'}${sk.exclusiveDesc}</div>` : ''}
+                                ${sk.dropSource ? `<p class="text-[10px] text-slate-400">📦 来源：<span class="text-emerald-300">${sk.dropSource}</span></p>` : ''}
+                            </div>
+                        `;
+                    } else {
+                        const ownerCls = getClassConfig(sk.classId);
+                        const ownerName = ownerCls ? ownerCls.name : sk.classId;
+                        return `
+                            <div class="p-3.5 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/40">${ownerName}专属</span>
+                                    </div>
+                                    <span class="text-[10px] text-emerald-400">已解锁</span>
+                                </div>
+                                <p class="text-slate-200 leading-relaxed">${sk.desc}</p>
+                            </div>
+                        `;
+                    }
                 }).join('');
+
+                listEl.innerHTML = filterTabsHtml + `<div class="space-y-2.5">${cardsHtml}</div>`;
+                listEl.querySelectorAll('.btn-skill-bestiary-filter').forEach(btn => {
+                    btn.onclick = () => {
+                        playClickSfx();
+                        state.skillBestiaryFilter = btn.getAttribute('data-sk-filter') || 'all';
+                        renderBestiaryModal();
+                    };
+                });
                 return;
             }
 
@@ -16349,7 +17070,8 @@
                 listEl.innerHTML = ROAD_BESTIARY_CONFIG.map(road => {
                     const unlockedMap = (state.roadBestiaryStatus && state.roadBestiaryStatus[road.id]) || {};
                     const unlockedEvents = road.events.filter(e => !!unlockedMap[e.key]);
-                    const knownPct = unlockedEvents.reduce((sum, e) => sum + e.pct, 0);
+                    const comp = getRoadCompletionInfo(road);
+                    const knownPct = comp.pct;
                     const unknownPct = Math.max(0, 100 - knownPct);
                     const isRoadOpened = unlockedEvents.length > 0;
 
@@ -16523,6 +17245,11 @@
             renderStageList();
             renderDifficultySection();
             renderAccountUI();
+            updateHomeMedalBadge();
+            const navStagesBtn = document.getElementById('btn-home-nav-stages');
+            const navShopBtn = document.getElementById('btn-home-nav-shop');
+            if (navStagesBtn) navStagesBtn.onclick = () => { playClickSfx(); switchHomeTab('stages'); };
+            if (navShopBtn) navShopBtn.onclick = () => { playClickSfx(); switchHomeTab('shop'); };
 
             // 首页 -> 进入关卡准备界面（开放新手教程与剧情～1）
             document.getElementById('btn-start-stage').onclick = () => {
@@ -16800,6 +17527,13 @@
 
         function buildPlayerEquippedBadgeHtml(achId) {
             if (!achId) return '';
+            if (String(achId).startsWith('custom:')) {
+                const parts = String(achId).split(':');
+                const tier = parts[1] || 'white';
+                const txt = parts.slice(2).join(':');
+                const st = getAchievementTierStyle(tier);
+                return `<span class="inline-block whitespace-nowrap text-[10px] px-1.5 py-0.5 rounded border ${st.badgeClass}"><span class="${st.textClass}">【${txt}】</span></span>`;
+            }
             const ach = ACHIEVEMENTS.find(a => a.id === achId);
             if (!ach) return '';
             const st = getAchievementTierStyle(ach.tier);
