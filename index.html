@@ -4495,13 +4495,54 @@
             const rects = (targetRects && targetRects.length > 0) ? targetRects : [playerRect];
             const spdMult = state.battleSpeed === 2 ? 2 : 1;
 
+            // 【五行】专属：5 道金木水火土分色元素连击特效！
+            if (skillId === 'five_elements') {
+                const gap = Math.max(48, Math.round(105 / spdMult));
+                const wxStyles = [
+                    { vfx: 'cannon_beam', sfx: 'arcane_beam', lbl: '🔥火行' },
+                    { vfx: 'qigong_wave', sfx: 'sonic_wave',  lbl: '💧水行' },
+                    { vfx: 'fist_smash',  sfx: 'punch_heavy', lbl: '🪨土行' },
+                    { vfx: 'sword_qi',    sfx: 'sword_chime', lbl: '⚔️金行' },
+                    { vfx: 'heal',        sfx: 'heal_chime',  lbl: '🌿木行' }
+                ];
+                for (let i = 0; i < 5; i++) {
+                    const st = wxStyles[i];
+                    setTimeout(() => {
+                        playSignatureSfx(st.sfx);
+                        playSingleImpactVfx(rects[0], st.vfx, st.lbl);
+                        if (i === 4) playSingleImpactVfx(playerRect, 'heal', '🌿木行回春');
+                    }, i * gap);
+                }
+                return;
+            }
+            // 【暗杀】专属：高速连斩/连射演出
+            if (skillId === 'assassinate') {
+                const totalHits = Math.min(12, Math.max(2, hitCount || 3));
+                const gap = Math.max(32, Math.round(70 / spdMult));
+                for (let i = 0; i < totalHits; i++) {
+                    setTimeout(() => {
+                        playSignatureSfx('shadow_slice');
+                        playSingleImpactVfx(rects[0], i % 2 === 0 ? 'shadow_blade' : 'heavy_slash', i === 0 ? '🗡️ 暗杀!' : '');
+                    }, i * gap);
+                }
+                return;
+            }
+            // 【霸体】专属：鎏金护体金钟罩 + 屏闪
+            if (skillId === 'super_armor') {
+                playSignatureSfx('shield_up');
+                triggerPlayerBuffVisual();
+                playSingleImpactVfx(playerRect, 'buff', '🛡️ 霸体金身!');
+                playSingleImpactVfx(playerRect, 'shield', '');
+                spawnScreenFlash('radial-gradient(circle, rgba(251,191,36,0.38), transparent 70%)', 0.42, 0.30);
+                return;
+            }
             if (skillId === 'boundless_sword_qi') {
                 const totalHits = Math.max(10, hitCount || 20);
                 const gap = Math.max(22, Math.round(48 / spdMult));
                 for (let i = 0; i < totalHits; i++) {
                     setTimeout(() => {
                         playSignatureSfx('sword_chime');
-                        playSingleImpactVfx(rects[0], 'sword_qi', i % 4 === 0 ? `⚔️ 剑气#${i + 1}` : '');
+                        playSingleImpactVfx(rects[0], 'sword_qi', i % 4 === 0 ? ('⚔️ 剑气#' + (i + 1)) : '');
                     }, i * gap);
                 }
                 return;
@@ -4512,7 +4553,7 @@
                 for (let i = 0; i < totalHits; i++) {
                     setTimeout(() => {
                         playSignatureSfx('shadow_slice');
-                        playSingleImpactVfx(rects[0], 'shadow_blade', i % 3 === 0 ? `🌑 影斩#${i + 1}` : '');
+                        playSingleImpactVfx(rects[0], 'shadow_blade', i % 3 === 0 ? ('🌑 影斩#' + (i + 1)) : '');
                     }, i * gap);
                 }
                 return;
@@ -4524,7 +4565,7 @@
                     setTimeout(() => {
                         const r = rects[i % rects.length];
                         playSignatureSfx('axe_chop');
-                        playSingleImpactVfx(r, 'axe_cleave', `🪓 乱劈#${i + 1}`);
+                        playSingleImpactVfx(r, 'axe_cleave', '🪓 乱劈#' + (i + 1));
                     }, i * gap);
                 }
                 return;
@@ -4535,55 +4576,71 @@
                 for (let i = 0; i < totalHits; i++) {
                     setTimeout(() => {
                         playSignatureSfx('sword_chime');
-                        playSingleImpactVfx(rects[0], 'sword_qi', `⚔️ 万剑#${i + 1}`);
+                        playSingleImpactVfx(rects[0], 'sword_qi', '⚔️ 万剑#' + (i + 1));
                     }, i * gap);
                 }
                 return;
             }
 
             const profileMap = {
-                all_methods:          { sfx: 'all_methods_cosmic', vfx: 'cosmic_all', target: 'enemy' },
-                contemplate_all:      { sfx: 'heal_chime',         vfx: 'heal',       target: 'player' },
+                all_methods:          { sfx: 'all_methods_cosmic', vfx: 'cosmic_all',     target: 'enemy' },
+                contemplate_all:      { sfx: 'heal_chime',         vfx: 'heal',           target: 'player' },
                 dimension_slash:      { sfx: 'dimension_slash',    vfx: 'dimension_rift', target: 'enemy' },
-                mana_impact:          { sfx: 'doomsday_laser',     vfx: 'doomsday',   target: 'enemy' },
-                charged_shot:         { sfx: 'cannon_shot',        vfx: 'cannon_beam', target: 'enemy' },
-                heavy_strike:         { sfx: 'punch_heavy',        vfx: 'fist_smash', target: 'enemy' },
-                raging_strike:        { sfx: 'axe_chop',           vfx: 'axe_cleave', target: 'enemy' },
-                cleave_sweep:         { sfx: 'axe_chop',           vfx: 'axe_cleave', target: 'enemy' },
-                assault:              { sfx: 'dimension_slash',    vfx: 'shadow_blade', target: 'enemy' },
-                mana_bomb:            { sfx: 'arcane_beam',        vfx: 'arcane_beam', target: 'enemy' },
-                mind_blast:           { sfx: 'sonic_wave',         vfx: 'sonic',      target: 'enemy' },
-                mind_trauma:          { sfx: 'ghost_wail',         vfx: 'arcane_beam', target: 'enemy' },
-                chaos_field:          { sfx: 'sonic_wave',         vfx: 'sonic',      target: 'enemy' },
-                chain_link:           { sfx: 'chain_rattle',       vfx: 'arcane_beam', target: 'enemy' },
-                ghost_spike:          { sfx: 'ghost_wail',         vfx: 'shadow_blade', target: 'enemy' },
-                ghost_miasma:         { sfx: 'ghost_wail',         vfx: 'poison',     target: 'enemy' },
-                qigong_wave:          { sfx: 'qigong_blast',       vfx: 'qigong_wave', target: 'enemy' },
-                micro_control:        { sfx: 'qigong_blast',       vfx: 'qigong_wave', target: 'enemy' },
-                compressed_qi:        { sfx: 'buff_power',         vfx: 'buff',       target: 'player' },
-                poison_arrow:         { sfx: 'poison_splash',      vfx: 'poison',     target: 'enemy' },
-                mana_erosion:         { sfx: 'poison_splash',      vfx: 'poison',     target: 'enemy' },
-                wolf_bite:            { sfx: 'bite_chomp',         vfx: 'bite',       target: 'enemy' },
-                despair_devour:       { sfx: 'ghost_wail',         vfx: 'shadow_blade', target: 'enemy' },
-                purify_soundwave:     { sfx: 'sonic_wave',         vfx: 'sonic',      target: 'both' },
-                shadow_erase:         { sfx: 'stealth_vanish',     vfx: 'shadow_blade', target: 'enemy' },
-                thorns:               { sfx: 'shield_up',          vfx: 'shield',     target: 'player' },
-                mana_shield:          { sfx: 'shield_up',          vfx: 'shield',     target: 'player' },
-                group_shield:         { sfx: 'shield_up',          vfx: 'shield',     target: 'player' },
-                blood_shield:         { sfx: 'shield_up',          vfx: 'shield',     target: 'player' },
-                burn_origin:          { sfx: 'qigong_blast',       vfx: 'shield',     target: 'player' },
-                man_sword_unity:      { sfx: 'sword_chime',        vfx: 'shield',     target: 'player' },
-                skillful_force:       { sfx: 'shield_up',          vfx: 'shield',     target: 'player' },
-                shadow_blessing:      { sfx: 'stealth_vanish',     vfx: 'shield',     target: 'player' },
-                holy_heal:            { sfx: 'heal_chime',         vfx: 'heal',       target: 'player' },
-                group_heal:           { sfx: 'heal_chime',         vfx: 'heal',       target: 'player' },
-                taunt:                { sfx: 'taunt_roar',         vfx: 'sonic',      target: 'enemy' },
-                stealth:              { sfx: 'stealth_vanish',     vfx: 'shadow_blade', target: 'player' },
-                wolf_king_call:       { sfx: 'summon_portal',      vfx: 'summon',     target: 'player' },
-                wolf_king_call_mutant:{ sfx: 'summon_portal',      vfx: 'summon',     target: 'player' },
-                summon_fire_spirit:   { sfx: 'summon_portal',      vfx: 'arcane_beam', target: 'both' },
-                summon_stone_spirit:  { sfx: 'summon_portal',      vfx: 'shield',     target: 'player' },
-                enhance_summons:      { sfx: 'buff_power',         vfx: 'summon',     target: 'player' }
+                mana_impact:          { sfx: 'doomsday_laser',     vfx: 'doomsday',       target: 'enemy' },
+                charged_shot:         { sfx: 'cannon_shot',        vfx: 'cannon_beam',    target: 'enemy' },
+                heavy_strike:         { sfx: 'punch_heavy',        vfx: 'fist_smash',     target: 'enemy' },
+                raging_strike:        { sfx: 'axe_chop',           vfx: 'axe_cleave',     target: 'enemy' },
+                cleave_sweep:         { sfx: 'axe_chop',           vfx: 'axe_cleave',     target: 'enemy' },
+                assault:              { sfx: 'dimension_slash',    vfx: 'shadow_blade',   target: 'enemy' },
+                mana_bomb:            { sfx: 'arcane_beam',        vfx: 'arcane_beam',    target: 'enemy' },
+                mind_blast:           { sfx: 'sonic_wave',         vfx: 'sonic',          target: 'enemy' },
+                mind_trauma:          { sfx: 'ghost_wail',         vfx: 'arcane_beam',    target: 'enemy' },
+                chaos_field:          { sfx: 'sonic_wave',         vfx: 'sonic',          target: 'enemy' },
+                chain_link:           { sfx: 'chain_rattle',       vfx: 'arcane_beam',    target: 'enemy' },
+                ghost_spike:          { sfx: 'ghost_wail',         vfx: 'shadow_blade',   target: 'enemy' },
+                ghost_miasma:         { sfx: 'ghost_wail',         vfx: 'poison',         target: 'enemy' },
+                qigong_wave:          { sfx: 'qigong_blast',       vfx: 'qigong_wave',    target: 'enemy' },
+                micro_control:        { sfx: 'qigong_blast',       vfx: 'qigong_wave',    target: 'enemy' },
+                compressed_qi:        { sfx: 'qigong_blast',       vfx: 'sonic',          target: 'player' },
+                poison_arrow:         { sfx: 'poison_splash',      vfx: 'poison',         target: 'enemy' },
+                mana_erosion:         { sfx: 'poison_splash',      vfx: 'poison',         target: 'enemy' },
+                wolf_bite:            { sfx: 'bite_chomp',         vfx: 'bite',           target: 'enemy' },
+                despair_devour:       { sfx: 'ghost_wail',         vfx: 'shadow_blade',   target: 'enemy' },
+                purify_soundwave:     { sfx: 'sonic_wave',         vfx: 'sonic',          target: 'both' },
+                shadow_erase:         { sfx: 'stealth_vanish',     vfx: 'shadow_blade',   target: 'enemy' },
+                thorns:               { sfx: 'shield_up',          vfx: 'shield',         target: 'player' },
+                mana_shield:          { sfx: 'shield_up',          vfx: 'shield',         target: 'player' },
+                group_shield:         { sfx: 'shield_up',          vfx: 'shield',         target: 'player' },
+                blood_shield:         { sfx: 'shield_up',          vfx: 'shield',         target: 'player' },
+                burn_origin:          { sfx: 'qigong_blast',       vfx: 'shield',         target: 'player' },
+                man_sword_unity:      { sfx: 'sword_chime',        vfx: 'shield',         target: 'player' },
+                skillful_force:       { sfx: 'shield_up',          vfx: 'shield',         target: 'player' },
+                shadow_blessing:      { sfx: 'stealth_vanish',     vfx: 'shield',         target: 'player' },
+                holy_heal:            { sfx: 'heal_chime',         vfx: 'heal',           target: 'player' },
+                group_heal:           { sfx: 'heal_chime',         vfx: 'heal',           target: 'player' },
+                taunt:                { sfx: 'taunt_roar',         vfx: 'sonic',          target: 'enemy' },
+                stealth:              { sfx: 'stealth_vanish',     vfx: 'shadow_blade',   target: 'player' },
+                swift_motion:         { sfx: 'arrow_shot',         vfx: 'sword_qi',       target: 'player' },
+                battle_sense:         { sfx: 'sonic_wave',         vfx: 'sonic',          target: 'player' },
+                condense:             { sfx: 'qigong_blast',       vfx: 'arcane_beam',    target: 'player' },
+                frenzy:               { sfx: 'taunt_roar',         vfx: 'axe_cleave',     target: 'player' },
+                khorne_rage:          { sfx: 'taunt_roar',         vfx: 'doomsday',       target: 'player' },
+                blood_aura:           { sfx: 'doomsday_laser',     vfx: 'poison',         target: 'player' },
+                infinite_vitality:    { sfx: 'heal_chime',         vfx: 'buff',           target: 'player' },
+                slippery_foot:        { sfx: 'stealth_vanish',     vfx: 'sonic',          target: 'player' },
+                rapid_reload:         { sfx: 'arrow_shot',         vfx: 'buff',           target: 'player' },
+                piercing_arrow:       { sfx: 'arrow_shot',         vfx: 'arrow',          target: 'player' },
+                arrow_rain:           { sfx: 'arrow_shot',         vfx: 'arrow',          target: 'player' },
+                sword_heart:          { sfx: 'sword_chime',        vfx: 'sword_qi',       target: 'player' },
+                meditation:           { sfx: 'arcane_beam',        vfx: 'arcane_beam',    target: 'player' },
+                clear_conscience:     { sfx: 'all_methods_cosmic', vfx: 'cosmic_all',     target: 'both' },
+                empower:              { sfx: 'heal_chime',         vfx: 'buff',           target: 'player' },
+                strength_boost:       { sfx: 'buff_power',         vfx: 'buff',           target: 'player' },
+                wolf_king_call:       { sfx: 'summon_portal',      vfx: 'summon',         target: 'player' },
+                wolf_king_call_mutant:{ sfx: 'summon_portal',      vfx: 'summon',         target: 'player' },
+                summon_fire_spirit:   { sfx: 'summon_portal',      vfx: 'arcane_beam',    target: 'both' },
+                summon_stone_spirit:  { sfx: 'summon_portal',      vfx: 'shield',         target: 'player' },
+                enhance_summons:      { sfx: 'buff_power',         vfx: 'summon',         target: 'player' }
             };
 
             const prof = profileMap[skillId] || { sfx: 'buff_power', vfx: 'buff', target: 'player' };
@@ -4591,11 +4648,11 @@
 
             if (prof.target === 'player' || prof.target === 'both') {
                 triggerPlayerBuffVisual();
-                playSingleImpactVfx(playerRect, prof.vfx, dispName ? `✨ ${dispName}` : '');
+                playSingleImpactVfx(playerRect, prof.vfx, dispName ? ('✨ ' + dispName) : '');
             }
             if (prof.target === 'enemy' || prof.target === 'both') {
                 rects.forEach((r, idx) => {
-                    setTimeout(() => playSingleImpactVfx(r, prof.vfx, idx === 0 && dispName ? `💥 ${dispName}` : ''), idx * 45);
+                    setTimeout(() => playSingleImpactVfx(r, prof.vfx, idx === 0 && dispName ? ('💥 ' + dispName) : ''), idx * 45);
                 });
             }
         }
@@ -9234,7 +9291,26 @@
             else if (sk.id === 'shadow_flurry') exactHitCount = 10 + (sk.level - 1) * 2;
             else if (sk.id === 'boundless_sword_qi') exactHitCount = 20;
 
+            if (sk.id === 'assassinate') exactHitCount = Math.max(2, (battle.playerActionsLeft || 1) + 2 * (sk.level - 1));
             playPlayerSkillVfxAndSfx(sk.id, capturedTargetRects, exactHitCount, dispName);
+
+            // 触发受击怪物卡片专属物理动作（多段残影 / 重创压扁 / 奥术脉冲 / 毒蚀震颤）
+            const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'shadow_flurry', 'boundless_sword_qi', 'assassinate', 'five_elements'];
+            const heavyAnimSkills = ['heavy_strike', 'raging_strike', 'cleave_sweep', 'charged_shot', 'dimension_slash', 'assault', 'all_methods'];
+            const magicAnimSkills = ['mana_bomb', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit'];
+            const debuffAnimSkills = ['mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'chain_link', 'shadow_erase', 'despair_devour', 'taunt'];
+            let hitAnimCls = '';
+            if (multiAnimSkills.includes(sk.id)) hitAnimCls = 'monster-multihit-anim';
+            else if (heavyAnimSkills.includes(sk.id)) hitAnimCls = 'monster-heavy-anim';
+            else if (magicAnimSkills.includes(sk.id)) hitAnimCls = 'monster-magic-anim';
+            else if (debuffAnimSkills.includes(sk.id)) hitAnimCls = 'monster-debuff-anim';
+            if (hitAnimCls && vfxTargetMonsters.length > 0) {
+                setTimeout(() => {
+                    vfxTargetMonsters.forEach(tm => {
+                        triggerMonsterCardVisual(tm.uid, hitAnimCls, '<span class="bg-indigo-950 text-amber-300 border-amber-400">✨ ' + dispName + '</span>');
+                    });
+                }, 35);
+            }
         }
         function getEffectivePlayerDef(battle, baseDef) {
             const p = state.run && state.run.player;
@@ -18940,14 +19016,14 @@
                     if (defender.chainLinked && !inChainLink) {
                         const linkedEnemies = Object.values(players).filter(x => x.team === defender.team && x.hp > 0 && x.chainLinked);
                         if (linkedEnemies.length <= 1) {
-                            finalDmg = dmg * 3;
-                            addLog(`⛓️ 【链接锁链】单体爆发！对【${defender.name}】直接造成 3 倍伤害（${finalDmg}）！`);
+                            finalDmg = dmg * 2;
+                            addLog(`⛓️ 【链接锁链】单体爆发！对【${defender.name}】直接造成 2 倍伤害（${finalDmg}）！`);
                         } else {
                             chainOthers = linkedEnemies.filter(x => x.id !== defender.id);
                         }
                     }
 
-                    let rem = finalDmg;
+                    let rem = defender.superArmorTurns > 0 ? Math.max(1, Math.round(finalDmg * 0.70)) : finalDmg;
                     if (defender.shield > 0) {
                         if (defender.shieldDef > 0) rem = Math.max(0, rem - defender.shieldDef);
                         const abs = Math.min(defender.shield, rem);
@@ -19006,10 +19082,15 @@
                     }
                     myEff = getPvpEffStats(me);
                     const defEff = getPvpEffStats(defender);
-                    const bonusEvaPct = defender.slipperyFootTurns > 0 ? (defender.slipperyFootEvaPct || 30) : 0;
+                    const pvpDodgeLayers = [];
+                    if (defender.slipperyFootTurns > 0) pvpDodgeLayers.push({ name: '脚滑', pct: 90 });
+                    if (defender.battleSenseTurns > 0 && defender.battleSenseEvaPct > 0) pvpDodgeLayers.push({ name: '战斗意识', pct: defender.battleSenseEvaPct });
                     const hitRes = (me.classId === 'mind_controller')
                         ? { isDodged: false, dmgMult: 1.0 }
-                        : resolveHitAndEvade(myEff.hit, Math.max(0, defEff.eva - (me.classId === 'ballista' ? 20 : 0)), bonusEvaPct);
+                        : resolveHitAndEvade(myEff.hit, Math.max(0, defEff.eva - (me.classId === 'ballista' ? 20 : 0)), pvpDodgeLayers, defender.shadowEraseTurns > 0 ? 100 : 0);
+                    if (hitRes.isDodged && defender.battleSenseTurns > 0) {
+                        defender.battleSenseBonusActs = (defender.battleSenseBonusActs || 0) + 1;
+                    }
                     if (hitRes.isDodged) {
                         addLog(`💨 【${defender.name}】闪避了【${me.name}】的攻击！`);
                         return 0;
@@ -19245,9 +19326,9 @@
                         vfxPayload.label = `🌑庇佑×${me.dodgeCharges}`;
                         addLog(`🌑 【${me.name}】开启【影子庇佑 Lv.${sk.level}】，可无视接下来 ${me.dodgeCharges} 次攻击！`);
                     } else if (sk.id === 'shadow_erase') {
-                        curTarget.eva = Math.max(0, curTarget.eva - 100);
-                        vfxPayload.label = '🌑闪避-100';
-                        addLog(`🌑 【${me.name}】对【${curTarget.name}】释放【影子抹除 Lv.${sk.level}】，使其闪避 -100！`);
+                        curTarget.shadowEraseTurns = 3 + (sk.level - 1);
+                        vfxPayload.label = '🌑闪避-100%';
+                        addLog(`🌑 【${me.name}】对【${curTarget.name}】释放【影子抹除 Lv.${sk.level}】，使其闪避率 -100% 持续 ${curTarget.shadowEraseTurns} 回合！`);
                     } else if (sk.id === 'clear_conscience') {
                         me.bleedStacks = 0; me.erosionStacks = 0; me.erosionTurns = 0; me.chainLinked = false;
                         curEnemies.forEach(en => { en.shield = 0; en.shieldDef = 0; en.empowerPct = 0; en.dodgeCharges = 0; });
@@ -19281,7 +19362,7 @@
                         vfxPayload.label = '🔊净化驱散';
                         addLog(`🔊 【${me.name}】释放【净化声波 Lv.${sk.level}】，净化自身负面并驱散【${curTarget.name}】增益！`);
                     } else if (sk.id === 'chain_link') {
-                        curEnemies.forEach(en => { en.chainLinked = true; });
+                        curEnemies.forEach(en => { en.chainLinked = true; en.chainLinkTurns = 5; });
                         vfxPayload.targetIds = curEnemies.map(e => e.id);
                         vfxPayload.label = '⛓️链接锁链';
                         addLog(`⛓️ 【${me.name}】释放【链接锁链 Lv.${sk.level}】：敌方全体被锁链相连（2v2等额传导，单体受击3倍伤害）！`);
@@ -19311,6 +19392,41 @@
                         vfxPayload.targetIds = [me.id];
                         vfxPayload.label = `✨${sk.name}`;
                         addLog(`✨ 【${me.name}】施展【${sk.name} Lv.${sk.level}】，自身全属性提升 +${addP}%！`);
+                    } else if (sk.id === 'super_armor') {
+                        me.superArmorTurns = 3;
+                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = '🛡️霸体(3回)';
+                        addLog(`🛡️ 【${me.name}】开启【霸体 Lv.${sk.level}】：3回合免疫负面且受伤-30%！`);
+                    } else if (sk.id === 'condense') {
+                        me.condenseTurns = 3; me.condenseLv = sk.level;
+                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = '🌀凝聚';
+                        addLog(`🌀 【${me.name}】开启【凝聚 Lv.${sk.level}】：3回合内蓝耗大幅降低且技能威力提升！`);
+                    } else if (sk.id === 'swift_motion') {
+                        me.swiftMotionTurns = 1 + Math.floor(sk.level / 3); me.swiftMotionLv = sk.level;
+                        const sDmg = dealPvpDmg(curTarget, Math.round(myEff.spd * (2 * sk.level)), false);
+                        vfxPayload.tookDmg = sDmg > 0; vfxPayload.label = `💨速动-${sDmg}`;
+                        addLog(`💨 【${me.name}】施展【速动 Lv.${sk.level}】高速突袭【${curTarget.name}】，造成 ${sDmg} 点伤害！`);
+                    } else if (sk.id === 'battle_sense') {
+                        me.battleSenseTurns = 5 + Math.max(0, sk.level - 5);
+                        me.battleSenseEvaPct = Math.min(50, 30 + (sk.level - 1) * 5);
+                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = `⚡战意+${me.battleSenseEvaPct}%`;
+                        addLog(`⚡ 【${me.name}】开启【战斗意识 Lv.${sk.level}】：独立闪避 +${me.battleSenseEvaPct}%，闪避后下回合行动+1！`);
+                    } else if (sk.id === 'assassinate') {
+                        const remA = Math.max(1, (me.actionsLeft || 1) - 1) + 2 * (sk.level - 1);
+                        const savedSt = me.stealthTurns;
+                        const aDmg = dealPvpDmg(curTarget, Math.round(remA * myEff.spd), false);
+                        if (hasPlayerClassPassive(me, 'assassin') && savedSt > 0) me.stealthTurns = savedSt;
+                        vfxPayload.hitCount = Math.min(8, remA); vfxPayload.tookDmg = aDmg > 0; vfxPayload.label = `🗡️暗杀-${aDmg}`;
+                        addLog(`🗡️ 【${me.name}】施展【暗杀 Lv.${sk.level}】命中【${curTarget.name}】，造成 ${aDmg} 点高速斩杀伤害！`);
+                    } else if (sk.id === 'five_elements') {
+                        let wxTotal = 0;
+                        for (let wi = 0; wi < 5; wi++) {
+                            if (curTarget.hp <= 0) break;
+                            wxTotal += dealPvpDmg(curTarget, Math.round(myEff.spi * (1.2 + (sk.level - 1) * 0.4)), wi === 3);
+                        }
+                        const wxHeal = Math.round(myEff.spi * sk.level);
+                        me.hp = Math.min(me.maxHp, me.hp + wxHeal);
+                        vfxPayload.hitCount = 5; vfxPayload.tookDmg = wxTotal > 0; vfxPayload.label = `☯️五行-${wxTotal}`;
+                        addLog(`☯️ 【${me.name}】施展【五行 Lv.${sk.level}】5道元素连击【${curTarget.name}】共造伤 ${wxTotal} 并回血 +${wxHeal}！`);
                     } else if (sk.id === 'all_methods' && !isFromAllMethods) {
                         me.mp = 0;
                         const others = (me.learnedSkills || []).filter(s => s.id !== 'all_methods' && s.id !== 'contemplate_all' && !(ALL_SKILLS[s.id] && ALL_SKILLS[s.id].isPassive));
@@ -19510,6 +19626,14 @@
                     addLog(`🛡️ 【${me.name}】进入基础防御姿态（防御力 +100%）！`);
                     vfxPayload.isSelfOrAlly = true;
                     vfxPayload.targetIds = [me.id];
+                } else if (actionType === 'rest') {
+                    const rHp = Math.max(1, Math.round(me.maxHp * 0.30));
+                    const rMp = Math.max(1, Math.round(me.maxMp * 0.30));
+                    me.hp = Math.min(me.maxHp, me.hp + rHp);
+                    me.mp = Math.min(me.maxMp, me.mp + rMp);
+                    actionCost = Math.max(1, me.actionsLeft || 1);
+                    addLog(`💤 【${me.name}】选择【休息】，跳过剩余行动回复 +${rHp} 生命与 +${rMp} 能量！`);
+                    vfxPayload.actionType = 'defend'; vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = '💤休息回30%';
                 } else if (actionType === 'skill' && skillId) {
                     const sk = (me.learnedSkills || []).find(s => s.id === skillId);
                     if (!sk) return;
@@ -19576,6 +19700,12 @@
                             if (pl.tauntDefTurns > 0) pl.tauntDefTurns -= 1;
                             if (pl.stealthTurns > 0) pl.stealthTurns -= 1;
                             if (pl.heavyWoundTurns > 0) pl.heavyWoundTurns -= 1;
+                            if (pl.superArmorTurns > 0) pl.superArmorTurns -= 1;
+                            if (pl.condenseTurns > 0) pl.condenseTurns -= 1;
+                            if (pl.swiftMotionTurns > 0) pl.swiftMotionTurns -= 1;
+                            if (pl.battleSenseTurns > 0) pl.battleSenseTurns -= 1;
+                            if (pl.shadowEraseTurns > 0) pl.shadowEraseTurns -= 1;
+                            if (pl.chainLinkTurns > 0) { pl.chainLinkTurns -= 1; if (pl.chainLinkTurns <= 0) pl.chainLinked = false; }
                         });
                         const rInfo = startPvpNewRound(players, nextRound + 1, newLogs);
                         nextRound = rInfo.round;
@@ -20004,6 +20134,18 @@
                     const shPct = shVal > 0 ? Math.min(100, Math.max(8, Math.round((shVal / f.maxHp) * 100))) : 0;
                     const isTarget = isEnemy && f.id === pvpState.selectedTargetId && f.hp > 0;
                     const isActing = room.turnPlayerId === f.id && room.phase === 'battle';
+                    const pvpBadges = [];
+                    if (f.superArmorTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-amber-950 text-amber-300 border border-amber-400 text-[9px]">🛡️霸体(' + f.superArmorTurns + ')</span>');
+                    if (f.stealthTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-purple-950 text-purple-300 border border-purple-400 text-[9px]">🌑隐身</span>');
+                    if (f.thornsTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50 text-[9px]">🌵反伤</span>');
+                    if (f.battleSenseTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-sky-950 text-sky-300 border border-sky-400 text-[9px]">⚡战意</span>');
+                    if (f.slipperyFootTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-sky-950 text-sky-300 border border-sky-400 text-[9px]">💨脚滑90%</span>');
+                    if (f.empowerPct > 0) pvpBadges.push('<span class="px-1 rounded bg-amber-950 text-amber-300 border border-amber-500/50 text-[9px]">⬆️强化+' + f.empowerPct + '%</span>');
+                    if (f.chainLinked) pvpBadges.push('<span class="px-1 rounded bg-indigo-950 text-indigo-300 border border-indigo-400 text-[9px]">⛓️锁链</span>');
+                    if (f.shadowEraseTurns > 0) pvpBadges.push('<span class="px-1 rounded bg-purple-950 text-purple-200 border border-purple-400 text-[9px]">🌑闪避-100%</span>');
+                    if (f.bleedStacks > 0) pvpBadges.push('<span class="px-1 rounded bg-rose-950 text-rose-300 border border-rose-500/50 text-[9px]">🩸流血×' + f.bleedStacks + '</span>');
+                    if (f.erosionStacks > 0) pvpBadges.push('<span class="px-1 rounded bg-purple-950 text-purple-300 border border-purple-500/50 text-[9px]">🟣侵蚀×' + f.erosionStacks + '</span>');
+                    const pvpBadgesHtml = pvpBadges.length > 0 ? '<div class="flex flex-wrap gap-1 mt-1">' + pvpBadges.join('') + '</div>' : '';
                     return `
                         <div id="pvp-fighter-${f.id}" data-pvp-target="${f.id}" class="${isEnemy ? 'pvp-enemy-card cursor-pointer' : ''} relative p-2.5 rounded-xl border transition ${
                             f.hp <= 0 ? 'bg-slate-950/50 border-slate-800 opacity-45'
@@ -20022,6 +20164,7 @@
                                 <span class="truncate">HP:${f.hp}/${f.maxHp}${shVal > 0 ? ` <span class="px-1 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-400/60 font-black">🛡️+${shVal}</span>` : ''}</span>
                                 <span class="flex-shrink-0">${f.energyName || '蓝'}:${f.mp}/${f.maxMp}</span>
                             </div>
+                            ${pvpBadgesHtml}
                         </div>
                     `;
                 };
@@ -20049,7 +20192,7 @@
 
                     <!-- 我方阵营 -->
                     <div class="space-y-1.5">
-                        <div class="text-[11px] font-bold text-sky-400">🔵 我方阵营</div>
+                        <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-sky-400">🔵 我方阵营</span>${room.phase === 'battle' ? '<button id="btn-pvp-surrender" type="button" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 font-bold">🏳️ 认输/结束</button>' : ''}</div>
                         <div class="grid ${allies.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
                             ${allies.map(a => renderFighterCard(a, false)).join('')}
                         </div>
@@ -20062,9 +20205,10 @@
                         </button>
                     ` : `
                         <div class="space-y-2 ${!isMyTurn ? 'opacity-50 pointer-events-none' : ''}">
-                            <div class="grid grid-cols-2 gap-2">
-                                <button id="btn-pvp-atk" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🗡️ 普通攻击</button>
-                                <button id="btn-pvp-def" class="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🛡️ 基础防御</button>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button id="btn-pvp-atk" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🗡️ 攻击</button>
+                                <button id="btn-pvp-def" class="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🛡️ 防御</button>
+                                <button id="btn-pvp-rest" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs">💤 休息</button>
                             </div>
                             <div class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto scroll-container">
                                 ${activeSkills.map(sk => {
@@ -20106,6 +20250,18 @@
                 if (atkBtn) atkBtn.onclick = () => submitPvpAction('attack');
                 const defBtn = document.getElementById('btn-pvp-def');
                 if (defBtn) defBtn.onclick = () => submitPvpAction('defend');
+                const restBtn = document.getElementById('btn-pvp-rest');
+                if (restBtn) restBtn.onclick = () => submitPvpAction('rest');
+                const surrBtn = document.getElementById('btn-pvp-surrender');
+                if (surrBtn) surrBtn.onclick = async () => {
+                    playClickSfx();
+                    const oppTeam = me.team === 'A' ? 'B' : 'A';
+                    await setDoc(doc(db, 'pvp_rooms', room.roomId), {
+                        phase: 'finished', winnerTeam: oppTeam,
+                        logs: [...(room.logs || []), '🏳️ 【' + me.name + '】主动认输，【' + oppTeam + ' 队】获胜！'].slice(-24),
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                };
                 body.querySelectorAll('.btn-pvp-cast-sk').forEach(btn => {
                     btn.onclick = () => submitPvpAction('skill', btn.getAttribute('data-pvp-cast'));
                 });
@@ -20360,7 +20516,100 @@
                     ['生存榜', 'Survival'],
                     ['上传并刷新排名', 'Sync & Refresh'],
                     ['全部', 'All'],
-                    ['铜币', 'Coins']
+                    ['铜币', 'Coins'],
+                    ['📖 剧情模式（第 1～5 章）', '📖 Story Mode (Ch. 1-5)'],
+                    ['点击关卡展开难度并开战，每关 5 枚勋章对应 5 大难度', 'Tap a stage to choose difficulty. 5 medals per stage!'],
+                    ['已合并收纳剧情～1至剧情～5 · 点击', 'Chapters 1-5 grouped · Tap to '],
+                    ['展开选择章节', 'expand'],
+                    ['展开 ▾', 'Expand ▾'],
+                    ['收起 ▴', 'Hide ▴'],
+                    ['点击选', 'Select'],
+                    ['🗺️ 关卡选择', '🗺️ Stages'],
+                    ['🏪 商店', '🏪 Shop'],
+                    ['勋章商店', 'Medal Shop'],
+                    ['消耗局外勋章提升技能/职业熟练度，或定制专属称号', 'Spend Medals on Mastery or Custom Titles'],
+                    ['🏅 我的勋章余额', '🏅 My Medals'],
+                    ['✨ 定制专属称号（全服排行榜 & PvP 可见）', '✨ Custom Title (Visible in Ranks & PvP)'],
+                    ['输入称号（中文限8字 / 英文限18字符）', 'Enter custom title (max 18 chars)'],
+                    ['✨ 消耗勋章定制并立即佩戴', '✨ Craft & Equip Custom Title'],
+                    ['已定制的专属称号（点击切换佩戴）：', 'Your Custom Titles (Tap to equip):'],
+                    ['📘 公共技能熟练度直升（10 🏅 / 级）', '📘 Skill Mastery Boost (10 🏅 / Tier)'],
+                    ['🎓 职业熟练度直升（30 🏅 / 星）', '🎓 Class Mastery Boost (30 🏅 / Star)'],
+                    ['升1级 (10🏅)', '+1 Tier (10🏅)'],
+                    ['升1星 (30🏅)', '+1 Star (30🏅)'],
+                    ['已满级 ✓', 'MAX ✓'],
+                    ['已3星 ✓', '3★ MAX ✓'],
+                    ['白色', 'White'], ['绿色', 'Green'], ['蓝色', 'Blue'], ['紫色', 'Purple'], ['金色', 'Gold'], ['炫彩', 'Rainbow'],
+                    ['📘 技能熟练榜', '📘 Skill Rank'],
+                    ['🎓 职业熟练榜', '🎓 Class Rank'],
+                    ['最高技能：', 'Top Skill: '],
+                    ['最高职业：', 'Top Class: '],
+                    ['暂未提升公共技能熟练度', 'No skill mastery yet'],
+                    ['暂未提升职业熟练度', 'No class mastery yet'],
+                    ['未入门', 'Novice'], ['生疏', 'Basic'], ['熟练', 'Skilled'], ['大成', 'Master'], ['出神入化', 'Grandmaster'],
+                    ['👾 怪物图鉴', '👾 Monsters'],
+                    ['🗺️ 道路图鉴', '🗺️ Roads'],
+                    ['📘 技能图鉴', '📘 Skills'],
+                    ['探索度 ', 'Explored '],
+                    ['✨ 100% 探索完毕', '✨ 100% Explored'],
+                    ['🔒 未探索', '🔒 Unexplored'],
+                    ['🔒 未获得', '🔒 Locked'],
+                    ['🎁 福利兑换码', '🎁 Redeem Code'],
+                    ['请输入兑换码', 'Enter redeem code'],
+                    ['兑换', 'Redeem'],
+                    ['✏️ 改名', '✏️ Rename'],
+                    ['✏️ 设置你的游戏昵称', '✏️ Set Game Nickname'],
+                    ['请输入 2~16 字游戏昵称', 'Enter 2-16 char nickname'],
+                    ['暂不修改', 'Cancel'],
+                    ['确认保存', 'Save'],
+                    ['💤 休息', '💤 Rest'],
+                    ['🏳️ 认输/结束', '🏳️ Surrender'],
+                    ['📖 属性介绍', '📖 Stat Guide'],
+                    ['收起介绍', 'Hide Guide'],
+                    ['⚔️ 切磋邀请（1v1 / 2v2）', '⚔️ Live PvP Duel (1v1 / 2v2)'],
+                    ['实时联机', 'LIVE PvP'],
+                    ['⚔️ 好友切磋 · 实时联机 PvP', '⚔️ Live PvP Duel Arena'],
+                    ['🟢 在线玩家与邀请', '🟢 Online & Invite'],
+                    ['🏆 切磋排行榜', '🏆 PvP Ranks'],
+                    ['⚔️ 创建 1v1 房间', '⚔️ Create 1v1 Room'],
+                    ['🔥 创建 2v2 房间', '🔥 Create 2v2 Room'],
+                    ['输入 4 位房间号加入', 'Enter 4-digit Room ID'],
+                    ['加入房间', 'Join'],
+                    ['🔄 刷新在线', '🔄 Refresh'],
+                    ['🟢 当前在线玩家', '🟢 Online Players'],
+                    ['🟢 空闲在线', '🟢 Idle Online'],
+                    ['⚔️ 切磋中', '⚔️ In Duel'],
+                    ['⏳ 房间准备中', '⏳ In Lobby'],
+                    ['邀1v1', '1v1'],
+                    ['邀2v2', '2v2'],
+                    ['📅 每日胜场榜', '📅 Daily Wins'],
+                    ['🗓️ 每月胜场榜', '🗓️ Monthly Wins'],
+                    ['今日胜场', 'Today'],
+                    ['本月胜场', 'Month'],
+                    ['历史总胜场：', 'Total Wins: '],
+                    ['🔄 换队', '🔄 Team'],
+                    ['退出房间', 'Leave'],
+                    ['✅ 配置完毕，点击准备！', '✅ Ready for Battle!'],
+                    ['🔴 敌方阵营（点击切换目标）', '🔴 Enemy Team (Tap to target)'],
+                    ['🔵 我方阵营', '🔵 Your Team'],
+                    ['⚡ 轮到你行动！请选择攻击、防御或技能', '⚡ Your Turn! Choose an action'],
+                    ['🗡️ 普通攻击', '🗡️ Attack'],
+                    ['🛡️ 基础防御', '🛡️ Defend'],
+                    ['🏆 返回切磋大厅查看排行榜', '🏆 Back to PvP Lobby'],
+                    ['⚔️ 收到好友切磋邀请！', '⚔️ PvP Duel Invitation!'],
+                    ['拒绝', 'Decline'],
+                    ['✅ 接受并进房', '✅ Accept & Join'],
+                    ['一级自选技能书', 'Lv.1 Select Book'],
+                    ['二级自选技能书', 'Lv.2 Select Book'],
+                    ['三级自选技能书', 'Lv.3 Select Book'],
+                    ['随机技能书', 'Random Book'],
+                    ['五行', 'Five Elements'],
+                    ['暗杀', 'Assassinate'],
+                    ['速动', 'Swift Strike'],
+                    ['战斗意识', 'Battle Sense'],
+                    ['凝聚', 'Condense'],
+                    ['霸体', 'Super Armor'],
+                    ['领域', 'Domain']
                 ],
                 ms: [
                     ['未登录（游客模式）', 'Mod Tetamu (Belum Log Masuk)'],
@@ -20535,7 +20784,39 @@
                     ['生存榜', 'Bertahan'],
                     ['上传并刷新排名', 'Muat Naik & Muat Semula'],
                     ['全部', 'Semua'],
-                    ['铜币', 'Syiling']
+                    ['铜币', 'Syiling'],
+                    ['📖 剧情模式（第 1～5 章）', '📖 Mod Cerita (Bab 1-5)'],
+                    ['🗺️ 关卡选择', '🗺️ Peringkat'],
+                    ['🏪 商店', '🏪 Kedai'],
+                    ['勋章商店', 'Kedai Pingat'],
+                    ['🏅 我的勋章余额', '🏅 Baki Pingat Saya'],
+                    ['✨ 定制专属称号（全服排行榜 & PvP 可见）', '✨ Gelaran Khas (Carta & PvP)'],
+                    ['✨ 消耗勋章定制并立即佩戴', '✨ Cipta & Pakai Gelaran'],
+                    ['📘 公共技能熟练度直升（10 🏅 / 级）', '📘 Naik Taraf Kemahiran (10 🏅)'],
+                    ['🎓 职业熟练度直升（30 🏅 / 星）', '🎓 Naik Taraf Kelas (30 🏅)'],
+                    ['📘 技能熟练榜', '📘 Carta Kemahiran'],
+                    ['🎓 职业熟练榜', '🎓 Carta Kelas'],
+                    ['👾 怪物图鉴', '👾 Raksasa'],
+                    ['🗺️ 道路图鉴', '🗺️ Laluan'],
+                    ['📘 技能图鉴', '📘 Kemahiran'],
+                    ['🎁 福利兑换码', '🎁 Kod Tebus'],
+                    ['请输入兑换码', 'Masukkan kod tebus'],
+                    ['兑换', 'Tebus'],
+                    ['✏️ 改名', '✏️ Tukar Nama'],
+                    ['💤 休息', '💤 Rehat'],
+                    ['🏳️ 认输/结束', '🏳️ Mengalah'],
+                    ['⚔️ 切磋邀请（1v1 / 2v2）', '⚔️ Pertarungan PvP (1v1 / 2v2)'],
+                    ['实时联机', 'PvP LANGSUNG'],
+                    ['🟢 在线玩家与邀请', '🟢 Dalam Talian'],
+                    ['🏆 切磋排行榜', '🏆 Carta PvP'],
+                    ['⚔️ 创建 1v1 房间', '⚔️ Cipta Bilik 1v1'],
+                    ['🔥 创建 2v2 房间', '🔥 Cipta Bilik 2v2'],
+                    ['加入房间', 'Sertai'],
+                    ['🔄 刷新在线', '🔄 Muat Semula'],
+                    ['退出房间', 'Keluar'],
+                    ['✅ 配置完毕，点击准备！', '✅ Sedia Bertarung!'],
+                    ['拒绝', 'Tolak'],
+                    ['✅ 接受并进房', '✅ Terima & Masuk']
                 ]
             };
 
