@@ -888,7 +888,7 @@
 
                 <!-- 五榜切换栏 + 挑战难度筛选栏 + 刷新上传按钮 -->
                 <div class="p-3 bg-slate-950/90 border-b border-slate-800 space-y-2">
-                    <div class="grid grid-cols-5 gap-1">
+                    <div class="grid grid-cols-4 gap-1">
                         <button id="tab-rank-stage" class="py-2 rounded-xl text-[10px] font-black transition bg-amber-500 text-slate-950 shadow">
                             🏰 关卡榜
                         </button>
@@ -901,8 +901,16 @@
                         <button id="tab-rank-damage" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
                             💥 伤害榜
                         </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
                         <button id="tab-rank-survival" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
                             🛡️ 生存榜
+                        </button>
+                        <button id="tab-rank-skill" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
+                            📘 技能熟练榜
+                        </button>
+                        <button id="tab-rank-class" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
+                            🎓 职业熟练榜
                         </button>
                     </div>
 
@@ -1647,9 +1655,10 @@
                 name: '万毒',
                 isPublic: true,
                 isPassive: true,
+                maxLevelBase: 1,
                 allowedClasses: null,
                 dropSource: '万毒金蟾（首领 20%）/ 万咒概念（英雄 50%）',
-                desc: '（全职业通用被动）我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）解除叠层上限。'
+                desc: '（全职业通用被动·不可升级）我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）解除叠层上限。'
             },
             strength_boost: {
                 id: 'strength_boost',
@@ -3141,7 +3150,7 @@
 
         function getClassAllowedStartLevels(classId) {
             const cls = getClassConfig(classId);
-            if (!cls) return [1];
+            if (!cls || cls.id === 'freelancer') return [1];
             if (cls.isHighTier) return [1, 10];
             const stars = getClassProfInfo(classId).stars;
             if (cls.isAdvanced) {
@@ -5550,7 +5559,7 @@
                     tutorialSkillBook: 0,
                     randomSkillBook: 0,
                     selectSkillBook: 0,
-                    selectSkillBook1: (!isChallengeMode && cls.id === 'freelancer') ? 1 : 0,
+                    selectSkillBook1: (!isChallengeMode && cls.id === 'freelancer') ? (profStars >= 3 ? 5 : (profStars === 2 ? 3 : (profStars === 1 ? 2 : 1))) : 0,
                     selectSkillBook2: 0,
                     selectSkillBook3: 0,
                     eliteBooks: {}
@@ -5784,7 +5793,7 @@
             }
 
             // 进阶职业熟练度满 3 星：职业数值 +20%
-            if (cls && cls.isAdvanced && !p.ignoreAchievements && getClassProfInfo(cls.id).stars >= 3) {
+            if (cls && (cls.isAdvanced || cls.id === 'freelancer') && !p.ignoreAchievements && getClassProfInfo(cls.id).stars >= 3) {
                 maxHp = Math.round(maxHp * 1.2);
                 maxMp = Math.round(maxMp * 1.2);
                 atk = Math.round(atk * 1.2);
@@ -5945,7 +5954,7 @@
         function getSkillMaxLevelCap(p, skill) {
             const cfg = ALL_SKILLS[skill.id];
             // 【守护】固定 1 级不可升级
-            if (skill.id === 'guardian_passive') return 1;
+            if (skill.id === 'guardian_passive' || skill.id === 'ten_thousand_poisons') return 1;
             // 【链接锁链】【精神同步】基础不可升级，仅【法师】（含进阶/继承法师）可以升级
             if ((skill.id === 'chain_link' || skill.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage')) {
                 return 1;
@@ -6081,6 +6090,7 @@
             const p = state.run && state.run.player;
             const isSummoner = !!(p && p.classId === 'summoner');
             const bonusLv = isSummoner ? 5 : 0;
+            if (isSummoner) addClassProficiency(p.classId, 1);
             const finalLv = Math.max(1, level + bonusLv);
             const g = Math.max(0, finalLv - 1);
             // 召唤物技能等级：初始1级，每5级+1级，召唤师被动额外+2级
@@ -6341,6 +6351,7 @@
                     s.maxHp += msAdd * 10; s.hp += msAdd * 10;
                     s.atk += msAdd; s.def += msAdd; s.spd += msAdd; s.hit += msAdd; s.eva += msAdd;
                 });
+                addPublicSkillProficiency('mind_sync', 1);
                 addBattleLog(run.battle, `🧠 被动【精神同步】生效：友方召唤物全属性 +${msAdd}（生命 +${msAdd * 10}）！`);
             }
             triggerBossIntroBanner(monsters);
@@ -7064,6 +7075,7 @@
                     extraSwordActs = battle.swordHeartBonusActions;
                 } else if (battle.round > 1 && state.run.player.classId === 'sword_grandmaster') {
                     extraSwordActs = 1;
+                    addClassProficiency(state.run.player.classId, 1);
                 }
                 if (battle.round === 1 && battle.forcePlayerFirst && battle.playerSpeedAcc < refSpd) {
                     battle.playerSpeedAcc = refSpd;
@@ -7164,16 +7176,19 @@
             if (hasPlayerClassPassive(p, 'qigong')) {
                 const qiRec = Math.round(d.maxMp * 0.10);
                 p.mp = Math.min(d.maxMp, p.mp + qiRec);
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `☯️ 被动【血气相连】自动回复了 ${qiRec} 点真气（10%）。`);
             }
             if (p.classId === 'archmage') {
                 const manaRec = Math.round(d.maxMp * 0.10);
                 p.mp = Math.min(d.maxMp, p.mp + manaRec);
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `🔮 被动【魔力源泉】自动回复了 ${manaRec} 点魔力（10%）。`);
             }
             if (p.classId === 'knight') {
                 const hpRec = Math.round(d.maxHp * 0.05);
                 p.hp = Math.min(d.maxHp, p.hp + hpRec);
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `🛡️ 骑士被动【气血冲天】自动回复了 ${hpRec} 点生命值（5%）。`);
             }
             if (p.classId === 'qi_refining') {
@@ -7181,6 +7196,7 @@
                 const shDef = Math.round(d.maxMp * 0.20);
                 battle.playerShield = (battle.playerShield || 0) + shAdd;
                 battle.playerShieldDef = Math.max(battle.playerShieldDef || 0, shDef);
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `☯️ 练气期被动【气道通神】：自动生成 ${shAdd} 点护盾（护盾防御 ${shDef}）！`);
             }
             if (battle.compressedQiPendingDmg && battle.compressedQiPendingDmg > 0) {
@@ -7218,6 +7234,7 @@
                 if (paladin.reviveTimer >= 2) {
                     paladin.hp = paladin.maxHp;
                     paladin.reviveTimer = 0;
+                    addClassProficiency(p.classId, 1);
                     addBattleLog(battle, `✨ 【同生共死】触发：圣骑士满血（${paladin.maxHp}）复活！`);
                 }
             }
@@ -7245,6 +7262,7 @@
                     inflictDirectDamageToMonster(battle, m, domDmg);
                     checkMonsterDeathOrPhase(battle, m);
                 });
+                addPublicSkillProficiency('domain_passive', 1);
                 addBattleLog(battle, `🌐 被动【领域】生效：对敌方全体造成 ${domDmg} 点伤害！`);
             }
 
@@ -7343,6 +7361,7 @@
             if (battle.round === 1) {
                 if (playerHasAbsFirst && !enemyHasAbsFirst) {
                     playerGoesFirst = true;
+                    addPublicSkillProficiency('absolute_first', 1);
                     addBattleLog(battle, `⚡ 被动【绝对先手】生效：我方获得第 1 回合绝对先手！`);
                 } else if (enemyHasAbsFirst && !playerHasAbsFirst) {
                     playerGoesFirst = false;
@@ -7421,6 +7440,7 @@
             p.hp = Math.min(d.maxHp, p.hp + heal);
             if (hasPlayerClassPassive(p, 'warrior') && overflow > 0) {
                 battle.playerShield += overflow;
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `🩸 攻击吸血回复 ${heal} 生命，被动【超限】将溢出 ${overflow} 点转换为护盾（当前护盾 ${battle.playerShield}）！`);
             } else {
                 addBattleLog(battle, `🩸 攻击吸血回复了 ${heal} 点生命值！`);
@@ -7573,6 +7593,7 @@
 
                 battle.stealthTurns = 0;
                 battle._justBrokeStealth = true;
+                addClassProficiency(p.classId, 1);
                 const stealthBonus = 1.0 + (battle.stealthLv - 1) * 0.5;
 
                 mult += stealthBonus;
@@ -7603,19 +7624,19 @@
 
             if (hasPlayerClassPassive(p, 'warrior') && battle.playerShield > 0) {
 
-                finalRaw += Math.round(battle.playerShield * 0.20);
+                finalRaw += Math.round(battle.playerShield * 0.20); addClassProficiency(p.classId, 1);
 
             }
 
             if (p.classId === 'knight') {
 
-                finalRaw += Math.round(p.hp * 0.10);
+                finalRaw += Math.round(p.hp * 0.10); addClassProficiency(p.classId, 1);
 
             }
 
             if (p.classId === 'mind_controller') {
 
-                finalRaw += Math.max(0, target.eva * 5);
+                finalRaw += Math.max(0, target.eva * 5); addClassProficiency(p.classId, 1);
 
             }
 
@@ -7667,7 +7688,8 @@
             if (dmg > 0) {
                 dmg = inflictDirectDamageToMonster(battle, target, dmg);
                 battle.roundAttackCount += 1;
-                if (hasPlayerClassPassive(p, 'swordsman')) battle.swordMarkStacks += 1;
+                if (hasPlayerClassPassive(p, 'swordsman')) { battle.swordMarkStacks += 1; addClassProficiency(p.classId, 1); }
+                if (p.classId === 'berserker' && p.hp < dNow.maxHp) addClassProficiency(p.classId, 1);
 
                 // 五行【木行】Debuff：每次对敌方造成伤害回复 精神×1 生命（溢出转护盾；牧师全体友方）
                 if (target.wx && target.wx.wood && target.wx.wood.stacks > 0) {
@@ -7727,6 +7749,7 @@
                         battle._inGreatSword = true;
                         const extraSingle = Math.max(1, Math.round(rawDamage * 0.30 * gsSk.level * aliveNow.length));
                         inflictDirectDamageToMonster(battle, target, extraSingle);
+                        addPublicSkillProficiency('great_sword_passive', 1);
                         addBattleLog(battle, `🗡️ 刺客【大剑 Lv.${gsSk.level}】单体聚焦（敌数${aliveNow.length}）：额外造成 ${extraSingle} 点伤害！`);
                         checkMonsterDeathOrPhase(battle, target);
                         battle._inGreatSword = false;
@@ -7736,6 +7759,7 @@
                             if (o.uid !== target.uid && o.hp > 0) {
                                 const cDmg = dealPlayerDamageToMonster(battle, o, Math.round(rawDamage * gsMult), false, 1.0);
                                 if (cDmg > 0) {
+                                    addPublicSkillProficiency('great_sword_passive', 1);
                                     addBattleLog(battle, `🗡️ 战士【大剑 Lv.${gsSk.level}】技能顺劈【${o.name}】造成 ${cDmg} 点伤害！`);
                                     checkMonsterDeathOrPhase(battle, o);
                                 }
@@ -7758,7 +7782,7 @@
 
                     p.mp -= shadowCost;
 
-                    const sDmg = Math.max(1, d.spi * 2);
+                    const sDmg = Math.max(1, d.spi * 2); addClassProficiency(p.classId, 1);
 
                     inflictDirectDamageToMonster(battle, target, sDmg);
 
@@ -7940,6 +7964,7 @@
                                 if (other.uid !== target.uid) {
                                     const cDmg = dealPlayerDamageToMonster(battle, other, Math.round(baseRaw * cleaveMult), false, 1.0);
                                     if (cDmg > 0) {
+                                        addPublicSkillProficiency('great_sword_passive', 1);
                                         addBattleLog(battle, `🗡️ 被动【大剑 Lv.${greatSwordSk.level}】顺劈【${other.name}】造成 ${cDmg} 点伤害！`);
                                         checkMonsterDeathOrPhase(battle, other);
                                     }
@@ -8088,6 +8113,9 @@
        const condenseMult = getCondensePowerMult(p, battle, sk.id);
        battle._castingActiveSkill = true;
             const uncapped = isDebuffCapRemoved(battle);
+            if (uncapped && p.learnedSkills.some(s => s.id === 'ten_thousand_poisons') && ['mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'five_elements', 'blood_aura'].includes(sk.id)) {
+                addPublicSkillProficiency('ten_thousand_poisons', 1);
+            }
 
             if (sk.id === 'thorns') {
                 const isWar = hasPlayerClassPassive(p, 'warrior');
@@ -9242,6 +9270,7 @@
                     const d = getCombatPlayerStats(battle);
                     const effDef = getEffectivePlayerDef(battle, d.def);
                     if (hasPlayerClassPassive(p, 'tank')) {
+                        addClassProficiency(p.classId, 1);
                         const rawCounter = Math.max(1, effDef * 3);
                         const counterDmg = calcDamageWithDefense(rawCounter, attackerMonster.def, false, 1.0);
                         if (counterDmg > 0) {
@@ -9262,6 +9291,7 @@
                         const gDmg = calcDamageWithDefense(effDef * guardianSk.level, attackerMonster.def, false, 1.0);
                         if (gDmg > 0) {
                             inflictDirectDamageToMonster(battle, attackerMonster, gDmg);
+                            addPublicSkillProficiency('guardian_passive', 1);
                             addBattleLog(battle, `🛡️ 被动【守护 Lv.${guardianSk.level}】反震【${attackerMonster.name}】造成 ${gDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, attackerMonster);
                             if (battle.pendingCounterVisuals) {
@@ -9306,6 +9336,7 @@
                 const reduced = Math.max(0, rem - defDiff);
                 const actualPalDmg = paladin.defStance ? Math.round(reduced * 0.5) : reduced;
                 paladin.hp = Math.max(0, paladin.hp - actualPalDmg);
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `🛡️ 【圣骑士】(防御${palDef})替你承受了 ${actualPalDmg} 点伤害（剩余生命 ${paladin.hp}/${paladin.maxHp}）！`);
                 return actualPalDmg;
             }
@@ -9347,6 +9378,7 @@
                 const mpAbsorb = Math.min(p.mp, fatalPart);
                 p.mp -= mpAbsorb;
                 rem -= mpAbsorb;
+                addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `☯️ 被动【血气相连】触发！扣除 ${mpAbsorb} 点真气抵消致命伤害！`);
             }
             const hasBaseDomain = p.learnedSkills.some(s => s.id === 'domain_passive') && !hasPlayerClassPassive(p, 'qigong') && !hasPlayerClassPassive(p, 'swordsman');
@@ -9354,6 +9386,7 @@
                 const domAbs = Math.min(p.mp, rem);
                 p.mp -= domAbs;
                 rem -= domAbs;
+                addPublicSkillProficiency('domain_passive', 1);
                 addBattleLog(battle, `🌐 被动【领域】自动消耗 ${domAbs} 点蓝量抵消伤害！`);
             }
 
@@ -9773,6 +9806,7 @@
                     inflictDirectDamageToMonster(battle, m, swDomDmg);
                     checkMonsterDeathOrPhase(battle, m);
                 });
+                addPublicSkillProficiency('domain_passive', 1);
                 addBattleLog(battle, `⚔️ 剑客【领域】触发：对敌方全体造成 ${swDomDmg} 点伤害！`);
             }
             // 2. 剑客专属【鬼气蔓延】：每次行动触发一次蔓延伤害
@@ -9808,6 +9842,7 @@
                 const lHeal = Math.max(1, Math.round(dAct.spi * lawSk.level));
                 pAct.hp = Math.min(dAct.maxHp, pAct.hp + lHeal);
                 getAliveSummons(battle).forEach(s => { s.hp = Math.min(s.maxHp, s.hp + lHeal); });
+                addPublicSkillProficiency('law_passive', 1);
                 addBattleLog(battle, `⚖️ 牧师【规律 Lv.${lawSk.level}】生效：为我方全体回复 ${lHeal} 点生命！`);
             }
 
@@ -10340,6 +10375,7 @@
                    inflictDirectDamageToMonster(battle, m, lawDmg);
                    playSignatureSfx('magic_bolt');
                    playSingleImpactVfx(mRect, 'magic_bolt', `⚖️ -${lawDmg}`);
+                   addPublicSkillProficiency('law_passive', 1);
                    addBattleLog(battle, `⚖️ 被动【规律 Lv.${lawSk.level}】触发：对【${m.name}】造成 ${lawDmg} 点无视防御伤害！`);
                    checkMonsterDeathOrPhase(battle, m);
                }
@@ -12903,6 +12939,7 @@
             p.blessings.forEach(b => { healPct += b.healPct; });
             const healVal = Math.round(derived.maxHp * (healPct / 100));
             p.hp = Math.min(derived.maxHp, p.hp + healVal);
+            if (p.classId === 'freelancer') addClassProficiency('freelancer', 1);
         }
 
         const ELITE_SKILL_BOOK_MAP = {
@@ -14529,6 +14566,7 @@
                     const skId = btn.getAttribute('data-town-lb');
                     const sk = p.learnedSkills.find(s => s.id === skId);
                     if (!sk) return;
+                    if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
                     playClickSfx();
                     p.coins -= 2000;
                     const baseCap = getClassConfig(p.classId).isHighTier ? 15 : ((ALL_SKILLS[sk.id] && ALL_SKILLS[sk.id].isAdvSkill) ? 6 : 3);
@@ -14785,6 +14823,7 @@
                     const skId = btn.getAttribute('data-sanc-lb');
                     const sk = p.learnedSkills.find(s => s.id === skId);
                     if (!sk) return;
+                    if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
                     playClickSfx();
                     p.coins -= 2000;
                     const curCap = getSkillMaxLevelCap(p, sk);
@@ -16209,7 +16248,7 @@
             const getUpgradableForTier = (bookTier) => {
                 const tierCap = bookTier === 3 ? 9 : (bookTier === 2 ? 6 : 3);
                 return p.learnedSkills.filter(s => {
-                    const effectiveCap = Math.max(getSkillMaxLevelCap(p, s), Math.min(tierCap, s.id === 'guardian_passive' ? 1 : (((s.id === 'chain_link' || s.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage')) ? 1 : tierCap)));
+                    const effectiveCap = Math.max(getSkillMaxLevelCap(p, s), Math.min(tierCap, (s.id === 'guardian_passive' || s.id === 'ten_thousand_poisons') ? 1 : (((s.id === 'chain_link' || s.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage')) ? 1 : tierCap)));
                     return s.level < effectiveCap;
                 });
             };
@@ -16289,7 +16328,7 @@
                 const canClassLearn = canLearnPublicSkill(sk, tier);
                 const existing = p.learnedSkills.find(s => s.id === skId);
                 const effCap = existing ? Math.max(getSkillMaxLevelCap(p, existing), capNum) : capNum;
-                const canDirectUse = canClassLearn && (!existing || (existing.level < effCap && !(sk.id === 'guardian_passive') && !((sk.id === 'chain_link' || sk.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage'))));
+                const canDirectUse = canClassLearn && (!existing || (existing.level < effCap && !(sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') && !((sk.id === 'chain_link' || sk.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage'))));
                 const isPickingUpg = state.bagSelectBookMode === `elite_upg_${bKey}`;
                 const isExpanded = state.expandedEliteBookId === bKey || isPickingUpg;
                 const upgradableForBook = getUpgradableForTier(tier);
@@ -16482,7 +16521,7 @@
                 const tierCap = bookTier === 3 ? 9 : (bookTier === 2 ? 6 : 3);
                 const existing = p.learnedSkills.find(s => s.id === sk.id);
                 if (existing) {
-                    if (existing.id === 'guardian_passive' || ((existing.id === 'chain_link' || existing.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage'))) {
+                    if (existing.id === 'guardian_passive' || existing.id === 'ten_thousand_poisons' || ((existing.id === 'chain_link' || existing.id === 'mind_sync') && !hasPlayerClassPassive(p, 'mage'))) {
                         showToast(`【${sk.name}】在当前职业下不可升级！`);
                         return false;
                     }
@@ -17479,6 +17518,29 @@
             hell: '地狱'
         };
 
+        function getTopSkillProfSummary(skillProfMap) {
+            let bestId = null, bestName = '', bestCount = 0;
+            Object.entries(skillProfMap || {}).forEach(([skId, val]) => {
+                const cnt = Number(val) || 0;
+                if (cnt > bestCount && PUBLIC_SKILLS[skId]) {
+                    bestCount = cnt; bestId = skId; bestName = PUBLIC_SKILLS[skId].name;
+                }
+            });
+            return { id: bestId, name: bestName, count: bestCount };
+        }
+
+        function getTopClassProfSummary(classProfMap) {
+            let bestId = null, bestName = '', bestCount = 0;
+            Object.entries(classProfMap || {}).forEach(([cid, val]) => {
+                const cnt = Number(val) || 0;
+                const cls = CLASSES.find(c => c.id === cid);
+                if (cnt > bestCount && cls && !cls.isHighTier) {
+                    bestCount = cnt; bestId = cid; bestName = cls.name;
+                }
+            });
+            return { id: bestId, name: bestName, count: bestCount };
+        }
+
         function computeStageProgressSummary(stageClearRecords) {
             const rec = stageClearRecords || {};
             const stageOrder = [
@@ -17709,6 +17771,8 @@
 
                     const achCount = Object.keys(payload.unlockedAchievements || {}).filter(k => payload.unlockedAchievements[k]).length;
                     const stageSummary = computeStageProgressSummary(payload.stageClearRecords);
+                    const topSkill = getTopSkillProfSummary(payload.skillProficiency || state.skillProficiency);
+                    const topClass = getTopClassProfSummary(payload.classProficiency || state.classProficiency);
 
                     await setDoc(userDocRef, {
                         playerName,
@@ -17734,6 +17798,14 @@
                         highTierClassUnlocked: !!payload.highTierClassUnlocked,
                         endlessMaxFloor: mergedChal.endless?.maxFloor || 0,
                         endlessDiff: mergedChal.endless?.diffId || 'normal',
+                        skillProficiency: payload.skillProficiency || state.skillProficiency || {},
+                        classProficiency: payload.classProficiency || state.classProficiency || {},
+                        topSkillId: topSkill.id,
+                        topSkillName: topSkill.name,
+                        topSkillProf: topSkill.count,
+                        topClassId: topClass.id,
+                        topClassName: topClass.name,
+                        topClassProf: topClass.count,
                         updatedAt: Date.now()
                     }, { merge: true });
                 } catch (e) {}
@@ -17803,7 +17875,9 @@
                     endless: document.getElementById('tab-rank-endless'),
                     ach: document.getElementById('tab-rank-ach'),
                     damage: document.getElementById('tab-rank-damage'),
-                    survival: document.getElementById('tab-rank-survival')
+                    survival: document.getElementById('tab-rank-survival'),
+                    skill_prof: document.getElementById('tab-rank-skill'),
+                    class_prof: document.getElementById('tab-rank-class')
                 };
 
                 Object.entries(tabs).forEach(([k, btn]) => {
@@ -17859,6 +17933,12 @@
                         if ((statB.maxFloor || 0) <= 0) return -1;
                         if ((statA.maxFloor || 0) <= 0) return 1;
                         return isBetterEndlessRecord(statB, statA, currentLeaderboardDiff !== 'all') ? 1 : -1;
+                    } else if (currentLeaderboardTab === 'skill_prof') {
+                        if ((b.topSkillProf || 0) !== (a.topSkillProf || 0)) return (b.topSkillProf || 0) - (a.topSkillProf || 0);
+                        return (b.achievementCount || 0) - (a.achievementCount || 0);
+                    } else if (currentLeaderboardTab === 'class_prof') {
+                        if ((b.topClassProf || 0) !== (a.topClassProf || 0)) return (b.topClassProf || 0) - (a.topClassProf || 0);
+                        return (b.achievementCount || 0) - (a.achievementCount || 0);
                     } else if (currentLeaderboardTab === 'ach') {
                         if (b.achievementCount !== a.achievementCount) return b.achievementCount - a.achievementCount;
                         return b.stageScore - a.stageScore;
@@ -17917,6 +17997,26 @@
                             : `尚未参与${currentLeaderboardDiff === 'all' ? '' : `【${diffLabel}】`}无限挑战`;
                         rightHtml = `<div class="text-xs font-black text-purple-400 whitespace-nowrap">♾️ ${eStat.maxFloor > 0 ? `第 ${eStat.maxFloor} 层` : '无记录'}</div>
                                      <div class="text-[10px] text-slate-400 whitespace-nowrap">${eStat.maxFloor > 0 ? `${diffLabel}难度` : '—'}</div>`;
+                    } else if (currentLeaderboardTab === 'skill_prof') {
+                        const cnt = item.topSkillProf || 0;
+                        let tierLbl = '未入门';
+                        for (let ti = SKILL_PROF_TIERS.length - 1; ti >= 0; ti--) {
+                            if (cnt >= SKILL_PROF_TIERS[ti].min) { tierLbl = SKILL_PROF_TIERS[ti].label; break; }
+                        }
+                        subLine = cnt > 0
+                            ? '<span class="inline-block px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-500/40 text-[10px] mr-1">最高技能：【' + (item.topSkillName || '未知') + '】</span><span>' + tierLbl + '</span>'
+                            : '暂未提升公共技能熟练度';
+                        rightHtml = '<div class="text-xs font-black text-sky-400 whitespace-nowrap">📘 ' + (cnt > 0 ? cnt.toLocaleString() : '0') + ' 次</div><div class="text-[10px] text-amber-300 whitespace-nowrap">' + (cnt > 0 ? tierLbl : '—') + '</div>';
+                    } else if (currentLeaderboardTab === 'class_prof') {
+                        const cnt = item.topClassProf || 0;
+                        let starLbl = '0星';
+                        for (let ci = CLASS_PROF_TIERS.length - 1; ci >= 0; ci--) {
+                            if (cnt >= CLASS_PROF_TIERS[ci].min) { starLbl = CLASS_PROF_TIERS[ci].label; break; }
+                        }
+                        subLine = cnt > 0
+                            ? '<span class="inline-block px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-500/40 text-[10px] mr-1">最高职业：【' + (item.topClassName || '未知') + '】</span><span>' + starLbl + '</span>'
+                            : '暂未提升职业熟练度';
+                        rightHtml = '<div class="text-xs font-black text-purple-300 whitespace-nowrap">🎓 ' + (cnt > 0 ? cnt.toLocaleString() : '0') + ' 次</div><div class="text-[10px] text-amber-300 whitespace-nowrap">' + (cnt > 0 ? starLbl : '—') + '</div>';
                     } else if (currentLeaderboardTab === 'ach') {
                         subLine = item.stageProgressLabel || '冒险探索中';
                         rightHtml = `<div class="text-xs font-black text-amber-400 whitespace-nowrap">🏆 ${item.achievementCount || 0} 项</div>
@@ -17970,6 +18070,8 @@
 
                 const myAchCount = ACHIEVEMENTS.filter(a => state.unlockedAchievements[a.id]).length;
                 const myStageSummary = computeStageProgressSummary(state.stageClearRecords);
+                const myTopSkill = getTopSkillProfSummary(state.skillProficiency);
+                const myTopClass = getTopClassProfSummary(state.classProficiency);
                 const myChal = state.challengeRecords || {
                     damage: { maxDamage: 0, bestRounds: 0, maxStage: 0, diffId: 'normal', byDiff: {} },
                     survival: { maxRounds: 0, totalDamageTaken: 0, maxStage: 0, diffId: 'normal', byDiff: {} },
@@ -17999,6 +18101,12 @@
                     endlessMaxFloor: myChal.endless?.maxFloor || 0,
                     endlessDiff: myChal.endless?.diffId || 'normal',
                     equippedAchievementId: state.equippedAchievementId,
+                    topSkillId: myTopSkill.id,
+                    topSkillName: myTopSkill.name,
+                    topSkillProf: myTopSkill.count,
+                    topClassId: myTopClass.id,
+                    topClassName: myTopClass.name,
+                    topClassProf: myTopClass.count,
                     isMe: true
                 });
 
@@ -18030,7 +18138,9 @@
                             endless: { maxFloor: eFl, diffId: eDiff, byDiff: {} }
                         };
 
-                        const isCurrentUser = (myCloudDocId && docSnap.id === myCloudDocId) || (state.userAccount && pName === myName);
+                        const cTopSk = d.topSkillProf ? { id: d.topSkillId, name: d.topSkillName, count: d.topSkillProf } : getTopSkillProfSummary(d.skillProficiency);
+                        const cTopCl = d.topClassProf ? { id: d.topClassId, name: d.topClassName, count: d.topClassProf } : getTopClassProfSummary(d.classProficiency);
+                        const isCurrentUser = !!(myCloudDocId && docSnap.id === myCloudDocId);
                         if (isCurrentUser) {
                             const bestMergedChal = mergeBestChallengeRecords(myChal, cloudChalObj);
                             state.challengeRecords = bestMergedChal;
@@ -18052,6 +18162,12 @@
                                 endlessMaxFloor: bestMergedChal.endless?.maxFloor || 0,
                                 endlessDiff: bestMergedChal.endless?.diffId || 'normal',
                                 equippedAchievementId: state.equippedAchievementId || d.equippedAchievementId,
+                                topSkillId: myTopSkill.count >= cTopSk.count ? myTopSkill.id : cTopSk.id,
+                                topSkillName: myTopSkill.count >= cTopSk.count ? myTopSkill.name : cTopSk.name,
+                                topSkillProf: Math.max(myTopSkill.count, cTopSk.count),
+                                topClassId: myTopClass.count >= cTopCl.count ? myTopClass.id : cTopCl.id,
+                                topClassName: myTopClass.count >= cTopCl.count ? myTopClass.name : cTopCl.name,
+                                topClassProf: Math.max(myTopClass.count, cTopCl.count),
                                 isMe: true
                             });
                         } else {
@@ -18073,6 +18189,12 @@
                                 endlessMaxFloor: eFl,
                                 endlessDiff: eDiff,
                                 equippedAchievementId: d.equippedAchievementId || null,
+                                topSkillId: cTopSk.id,
+                                topSkillName: cTopSk.name,
+                                topSkillProf: cTopSk.count,
+                                topClassId: cTopCl.id,
+                                topClassName: cTopCl.name,
+                                topClassProf: cTopCl.count,
                                 isMe: false
                             });
                         }
@@ -18107,6 +18229,14 @@
             const tabSurv = document.getElementById('tab-rank-survival');
             if (tabSurv) tabSurv.onclick = () => {
                 playClickSfx(); currentLeaderboardTab = 'survival'; renderLeaderboardList();
+            };
+            const tabSkRank = document.getElementById('tab-rank-skill');
+            if (tabSkRank) tabSkRank.onclick = () => {
+                playClickSfx(); currentLeaderboardTab = 'skill_prof'; renderLeaderboardList();
+            };
+            const tabClRank = document.getElementById('tab-rank-class');
+            if (tabClRank) tabClRank.onclick = () => {
+                playClickSfx(); currentLeaderboardTab = 'class_prof'; renderLeaderboardList();
             };
             document.querySelectorAll('.btn-lb-diff').forEach(btn => {
                 btn.onclick = () => {
