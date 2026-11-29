@@ -7443,6 +7443,7 @@
                     const rec = Math.round(s.maxHp * 0.10);
                     s.hp = Math.min(s.maxHp, s.hp + rec);
                 }
+                if (s.tauntTurns > 0) s.tauntTurns -= 1;
                 if (s.skillCooldowns) {
                     Object.keys(s.skillCooldowns).forEach(k => {
                         if (s.skillCooldowns[k] > 0) s.skillCooldowns[k] -= 1;
@@ -7450,6 +7451,18 @@
                 }
             });
 
+            const tauntingStone = getAliveSummons(battle).find(s => s.tauntTurns > 0);
+            if (tauntingStone && attackerMonster && !isAoeBoss && battle.tauntDefTurns <= 0) {
+                const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
+                const dNow = getCombatPlayerStats(battle);
+                const playerEffDef = getEffectivePlayerDef(battle, dNow.def);
+                const sumDef = Math.round((tauntingStone.def || 0) * empMult);
+                const reduced = Math.max(0, rem - Math.max(0, sumDef - playerEffDef));
+                const sumDmg = tauntingStone.defStance ? Math.round(reduced * 0.5) : reduced;
+                tauntingStone.hp = Math.max(0, tauntingStone.hp - sumDmg);
+                addBattleLog(battle, `📣 【${tauntingStone.name}】嘲讽生效（防御${sumDef}${tauntingStone.defStance ? '·防守减半' : ''}），替你硬扛了 ${sumDmg} 点伤害（剩余生命 ${tauntingStone.hp}/${tauntingStone.maxHp}）！`);
+                return sumDmg;
+            }
             const paladin = getActivePaladin(battle);
             if (paladin && paladin.hp <= 0 && p.hp > 0) {
                 paladin.reviveTimer += 1;
@@ -9853,7 +9866,7 @@
                         icon: '🛡️',
                         cd: 2,
                         singleTarget: false,
-                        desc: `进入防守姿态，为玩家施加 石灵防御×${(2.0 + (lv - 1) * 0.8).toFixed(1)} 护盾（冷却2回）`
+                        desc: `进入防守姿态并嘲讽敌方2回合（强制吸仇恨），为玩家施加 石灵防御×${(2.0 + (lv - 1) * 0.8).toFixed(1)} 护盾（冷却2回）`
                     }
                 ];
             } else if (sumUnit.type === 'paladin') {
@@ -10004,9 +10017,11 @@
                 const mult = 2.0 + (lv - 1) * 0.8;
                 const shVal = Math.max(10, Math.round(effDef * mult));
                 sumUnit.defStance = true;
-                battle.playerShield = (battle.playerShield || 0) + shVal;
-                addBattleLog(battle, `🛡️ 伙伴【${sumUnit.name}】释放【大地守护 Lv.${lv}】：进入防守姿态，并为你施加了 ${shVal} 点岩盾护盾！`);
-                playSignatureSfx('shield_up');
+                sumUnit.tauntTurns = 2;
+                const nextShield = (battle.playerShield || 0) + shVal;
+                battle.playerShield = typeof clampSafeCombatVal === 'function' ? clampSafeCombatVal(nextShield) : nextShield;
+                addBattleLog(battle, `🛡️ 伙伴【${sumUnit.name}】释放【大地守护 Lv.${lv}】：进入防守姿态并嘲讽敌方 2 回合，为你施加了 ${shVal} 点岩盾护盾！`);
+                playSignatureSfx('taunt_roar');
                 triggerPlayerBuffVisual();
                 playSingleImpactVfx(playerRect, 'shield', `🛡️ +${shVal}`);
             } else if (sk.id === 'paladin_smite') {
@@ -14531,28 +14546,31 @@
 
             const summonsBox = document.getElementById('hud-summons-box');
             if (summonsBox) {
-                if (run.battle && run.battle.summons && run.battle.summons.length > 0) {
+                const visibleSummons = (run.battle && run.battle.summons) ? run.battle.summons.filter(s => s.hp > 0 || s.type === 'paladin') : [];
+                if (visibleSummons.length > 0) {
+                    summonsBox.className = 'flex flex-nowrap overflow-x-auto gap-1.5 pb-1 scroll-container';
                     const sEmpMult = 1 + (run.battle.empowerTurns > 0 ? (run.battle.empowerPct || 0) / 100 : 0);
                     const combatSpd = getCombatPlayerStats(run.battle).spd;
-                    summonsBox.innerHTML = run.battle.summons.map(s => {
+                    summonsBox.innerHTML = visibleSummons.map(s => {
                         const isAlive = s.hp > 0;
                         const isControlling = run.battle.activeActorUid === s.uid && isAlive;
                         const dispAtk = Math.round(s.atk * sEmpMult);
                         const dispSpd = s.type === 'paladin' ? combatSpd : Math.round(s.spd * sEmpMult);
                         const empTag = sEmpMult > 1 ? ' text-emerald-300 font-bold' : '';
+                        const tauntBadge = s.tauntTurns > 0 ? ` <span class="text-amber-300">📣(${s.tauntTurns})</span>` : '';
                         return `
-                            <div data-sum-uid="${s.uid}" class="hud-summon-card p-1.5 rounded-lg border text-[10px] cursor-pointer transition ${
+                            <div data-sum-uid="${s.uid}" class="hud-summon-card flex-shrink-0 w-[148px] p-1.5 rounded-lg border text-[10px] cursor-pointer transition ${
                                 !isAlive
                                     ? 'bg-slate-950/60 border-slate-800 text-slate-600'
                                     : (isControlling ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow' : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-amber-500/50')
                             }">
-                                <div class="flex items-center justify-between font-bold">
-                                    <span class="truncate">${isControlling ? '🎮' : '🐾'}${s.name} Lv.${s.level}</span>
-                                    <span class="${s.actionsLeft > 0 ? 'text-amber-400 font-black' : 'text-slate-400'}">${isAlive ? `行:${s.actionsLeft}` : `复活:${2 - (s.reviveTimer || 0)}`}</span>
+                                <div class="flex items-center justify-between font-bold gap-1">
+                                    <span class="truncate">${isControlling ? '🎮' : '🐾'}${s.name} Lv.${s.level}${tauntBadge}</span>
+                                    <span class="flex-shrink-0 ${s.actionsLeft > 0 ? 'text-amber-400 font-black' : 'text-slate-400'}">${isAlive ? `行:${s.actionsLeft}` : `复活:${2 - (s.reviveTimer || 0)}`}</span>
                                 </div>
-                                <div class="flex items-center justify-between text-[9px] text-slate-400 mt-0.5">
-                                    <span>HP:${s.hp}/${s.maxHp}</span>
-                                    <span class="${empTag}">攻:${dispAtk} 速:${dispSpd}</span>
+                                <div class="flex items-center justify-between text-[9px] text-slate-400 mt-0.5 gap-1">
+                                    <span class="truncate">HP:${s.hp}/${s.maxHp}</span>
+                                    <span class="flex-shrink-0 ${empTag}">攻:${dispAtk} 速:${dispSpd}</span>
                                 </div>
                             </div>
                         `;
