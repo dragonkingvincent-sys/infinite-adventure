@@ -7451,18 +7451,6 @@
                 }
             });
 
-            const tauntingStone = getAliveSummons(battle).find(s => s.tauntTurns > 0);
-            if (tauntingStone && attackerMonster && !isAoeBoss && battle.tauntDefTurns <= 0) {
-                const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
-                const dNow = getCombatPlayerStats(battle);
-                const playerEffDef = getEffectivePlayerDef(battle, dNow.def);
-                const sumDef = Math.round((tauntingStone.def || 0) * empMult);
-                const reduced = Math.max(0, rem - Math.max(0, sumDef - playerEffDef));
-                const sumDmg = tauntingStone.defStance ? Math.round(reduced * 0.5) : reduced;
-                tauntingStone.hp = Math.max(0, tauntingStone.hp - sumDmg);
-                addBattleLog(battle, `📣 【${tauntingStone.name}】嘲讽生效（防御${sumDef}${tauntingStone.defStance ? '·防守减半' : ''}），替你硬扛了 ${sumDmg} 点伤害（剩余生命 ${tauntingStone.hp}/${tauntingStone.maxHp}）！`);
-                return sumDmg;
-            }
             const paladin = getActivePaladin(battle);
             if (paladin && paladin.hp <= 0 && p.hp > 0) {
                 paladin.reviveTimer += 1;
@@ -9702,6 +9690,18 @@
             let shieldAbsorbed = 0;
 
             const isAoeBoss = isAoeHit || (attackerMonster && (attackerMonster.id === 'skeleton_king' || attackerMonster.id === 'bandit_chief' || attackerMonster.id === 'visiting_demon_king' || attackerMonster.id === 'bone_emperor'));
+            const tauntingStone = getAliveSummons(battle).find(s => s.tauntTurns > 0);
+            if (tauntingStone && attackerMonster && !isAoeBoss && battle.tauntDefTurns <= 0) {
+                const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
+                const dNow = getCombatPlayerStats(battle);
+                const playerEffDef = getEffectivePlayerDef(battle, dNow.def);
+                const sumDef = Math.round((tauntingStone.def || 0) * empMult);
+                const reduced = Math.max(0, rem - Math.max(0, sumDef - playerEffDef));
+                const sumDmg = tauntingStone.defStance ? Math.round(reduced * 0.5) : reduced;
+                tauntingStone.hp = Math.max(0, tauntingStone.hp - sumDmg);
+                addBattleLog(battle, `📣 【${tauntingStone.name}】嘲讽生效（防御${sumDef}${tauntingStone.defStance ? '·防守减半' : ''}），替你硬扛了 ${sumDmg} 点伤害（剩余生命 ${tauntingStone.hp}/${tauntingStone.maxHp}）！`);
+                return sumDmg;
+            }
             const paladin = getActivePaladin(battle);
             if (paladin && paladin.hp > 0 && !isAoeBoss) {
                 const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
