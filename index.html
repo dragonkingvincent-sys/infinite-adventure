@@ -1003,6 +1003,23 @@
             </div>
         </div>
 
+        <!-- 独立大窗战报弹窗（战斗中 & 战后回看共用） -->
+        <div id="battle-log-modal" class="fixed inset-0 bg-black/85 z-[62] hidden flex items-center justify-center p-3">
+            <div class="w-full max-w-md h-[84vh] max-h-[820px] bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0 gap-2">
+                    <div class="min-w-0">
+                        <h2 id="battle-log-modal-title" class="text-sm font-black text-amber-400 truncate">📜 完整战斗战报</h2>
+                        <p id="battle-log-modal-sub" class="text-[11px] text-slate-400 mt-0.5">支持正序 / 倒序切换浏览全部伤害记录</p>
+                    </div>
+                    <div class="flex items-center space-x-1.5 flex-shrink-0">
+                        <button id="btn-toggle-log-order" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold">⇅ 最新在上</button>
+                        <button id="btn-close-battle-log-modal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                    </div>
+                </div>
+                <div id="battle-log-modal-body" class="scroll-container flex-1 overflow-y-auto p-3.5 space-y-1.5 bg-slate-950/70"></div>
+            </div>
+        </div>
+
         <!-- 轻提示弹窗 -->
         <div id="message-toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800/95 border border-amber-500/50 text-xs text-amber-200 font-medium shadow-2xl whitespace-nowrap">
             <span id="message-toast-text">提示信息</span>
@@ -6597,9 +6614,51 @@
             }
         }
 
+        let _battleLogModalCache = [];
+        let _battleLogModalReverse = true;
+
+        function renderBattleLogModalContent() {
+            const body = document.getElementById('battle-log-modal-body');
+            const orderBtn = document.getElementById('btn-toggle-log-order');
+            if (!body) return;
+            if (orderBtn) orderBtn.textContent = _battleLogModalReverse ? '⇅ 最新在上' : '⇅ 从头正序';
+            const list = _battleLogModalReverse ? [..._battleLogModalCache].reverse() : [..._battleLogModalCache];
+            if (list.length === 0) {
+                body.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">暂无战报记录</div>';
+                return;
+            }
+            body.innerHTML = list.map((line, i) => {
+                const stepNo = _battleLogModalReverse ? (list.length - i) : (i + 1);
+                let lineCls = 'bg-slate-900/90 border-slate-800 text-slate-200';
+                if (/反伤|反击|暴击|斩杀|爆发|引爆|五连击|魂力|咒力/.test(line)) {
+                    lineCls = 'bg-amber-950/35 border-amber-500/40 text-amber-200';
+                } else if (/倒下|阵亡|击败|复活|二阶段|三阶段/.test(line)) {
+                    lineCls = 'bg-rose-950/40 border-rose-500/40 text-rose-200';
+                } else if (/回复|护盾|治疗|圣愈|强化|闪避|霸体/.test(line)) {
+                    lineCls = 'bg-emerald-950/30 border-emerald-500/35 text-emerald-200';
+                }
+                return `<div class="p-2.5 rounded-xl border text-xs leading-relaxed ${lineCls}"><span class="text-[10px] text-slate-500 font-mono mr-1.5">#${stepNo}</span>${line}</div>`;
+            }).join('');
+        }
+
+        function openBattleLogModal(logsArr, titleText = '📜 完整战斗战报') {
+            _battleLogModalCache = Array.isArray(logsArr) ? [...logsArr] : [];
+            const modal = document.getElementById('battle-log-modal');
+            const titleEl = document.getElementById('battle-log-modal-title');
+            const subEl = document.getElementById('battle-log-modal-sub');
+            if (titleEl) titleEl.textContent = titleText;
+            if (subEl) subEl.textContent = `共 ${_battleLogModalCache.length} 条记录 · 点击右上角可切换正序 / 倒序`;
+            renderBattleLogModalContent();
+            if (modal) modal.classList.remove('hidden');
+            const closeBtn = document.getElementById('btn-close-battle-log-modal');
+            if (closeBtn) closeBtn.onclick = () => { playClickSfx(); modal.classList.add('hidden'); };
+            const ordBtn = document.getElementById('btn-toggle-log-order');
+            if (ordBtn) ordBtn.onclick = () => { playClickSfx(); _battleLogModalReverse = !_battleLogModalReverse; renderBattleLogModalContent(); };
+        }
+
         function addBattleLog(battle, text) {
             battle.logs.push(text);
-            if (battle.logs.length > 35) battle.logs.shift();
+            if (battle.logs.length > 150) battle.logs.shift();
         }
 
         function getAliveMonsters(battle) {
@@ -9647,6 +9706,26 @@
                             }
                         }
                     }
+                    /* THORNS_IN_INCOMING_V35 */
+                    if (battle.playerThornsTurns > 0 && attackerMonster.hp > 0) {
+                        const _thD = getCombatPlayerStats(battle);
+                        const _thDef = getEffectivePlayerDef(battle, _thD.def);
+                        const _thWar = typeof isSkillExclusiveActive === 'function' ? isSkillExclusiveActive(p, 'thorns', 'warrior') : hasPlayerClassPassive(p, 'warrior');
+                        const _thProfM = typeof getPublicSkillProfInfo === 'function' ? getPublicSkillProfInfo('thorns').mult : 1;
+                        const _thBase = _thWar ? _thD.atk : _thDef;
+                        const _thLv = battle.playerThornsLevel || 1;
+                        const _thDmg = typeof clampSafeCombatVal === 'function'
+                            ? clampSafeCombatVal(_thBase * (1 + _thLv) * _thProfM)
+                            : Math.round(_thBase * (1 + _thLv) * _thProfM);
+                        if (_thDmg > 0) {
+                            inflictDirectDamageToMonster(battle, attackerMonster, _thDmg);
+                            addBattleLog(battle, `🌵 【反伤 Lv.${_thLv}】触发！对【${attackerMonster.name}】造成 ${_thDmg} 点无视防御反伤！`);
+                            checkMonsterDeathOrPhase(battle, attackerMonster);
+                            if (battle.pendingCounterVisuals) {
+                                battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🌵 反伤 -${_thDmg}` });
+                            }
+                        }
+                    }
                 } finally {
                     battle._inCounterAttack = false;
                 }
@@ -10453,7 +10532,8 @@
                 const fullD = computePlayerDerived(p);
                 p.hp = fullD.maxHp;
                 p.mp = (p.classId === 'sniper' || p.classId === 'gunslinger' || p.classId === 'destiny_master') ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
-                run.battle = null;
+                if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+            run.battle = null;
                 if (run.floor >= 4) {
                     finishChallengeRun(`🎉 伤害挑战全部 4 关完成！`);
                 } else {
@@ -11636,14 +11716,7 @@
                         }
                     }
 
-                    if (battle.playerThornsTurns > 0 && m.hp > 0) {
-                   const thornsBase = isSkillExclusiveActive(p, 'thorns', 'warrior') ? combatD.atk : effDef;
-                   const thornsDmg = Math.round(thornsBase * (1 + battle.playerThornsLevel) * getPublicSkillProfInfo('thorns').mult);
-                        inflictDirectDamageToMonster(battle, m, thornsDmg);
-                        addBattleLog(battle, `🌵 【反伤】触发！对攻击者【${m.name}】造成 ${thornsDmg} 点无视防御反伤！`);
-                        checkMonsterDeathOrPhase(battle, m);
-                        battle.pendingCounterVisuals.push({ uid: m.uid, label: `🌵 反伤 -${thornsDmg}` });
-                    }
+                    // 旧反伤判定已迁移至 applyIncomingDamageToPlayer
                 }
 
                 applyPlayerLawPassiveToMonster();
@@ -11738,7 +11811,8 @@
 
             if (run.mode === 'damage' && battle.round >= 10) {
                 run.challengeTotalRounds = (run.challengeTotalRounds || 0) + 10;
-                run.battle = null;
+                if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+            run.battle = null;
                 finishChallengeRun('伤害挑战限时 10 回合已到！');
                 return;
             }
@@ -11770,7 +11844,8 @@
                     const fullD = computePlayerDerived(p);
                     p.hp = fullD.maxHp;
                     p.mp = (p.classId === 'sniper' || p.classId === 'gunslinger' || p.classId === 'destiny_master') ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
-                    run.battle = null;
+                    if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+            run.battle = null;
                     run.phase = 'stage_settled';
                     run.currentEvent.settleSummary = `🎉 成功撑过第 ${run.floor} 关 100 回合！已为您自动回满生命与能量！当前累计撑过 ${run.survivalTotalRounds} 回合，累计承伤 ${run.survivalTotalDamageTaken || 0} 点。`;
                     renderRunView();
@@ -11961,6 +12036,7 @@
         function finishChallengeRun(reasonText = '') {
             const run = state.run;
             if (!run) return;
+            if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
             run.challengeEndReason = reasonText;
             run.phase = 'challenge_finished';
@@ -12478,7 +12554,8 @@
                 run.phase = 'road_select';
                 run.currentStageMultiplier = 1;
                 run.currentEvent = null;
-                run.battle = null;
+                if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+            run.battle = null;
                 const diffObj = DIFFICULTIES.find(d => d.id === state.selectedDifficultyId) || DIFFICULTIES[0];
                 if (run.mode === 'damage') {
                     const hpText = floor === 1 ? '10 万基准HP' : (floor === 2 ? '100 万基准HP' : (floor === 3 ? '1000 万基准HP' : '无限生命'));
@@ -12514,6 +12591,7 @@
             run.phase = 'road_select';
             run.currentStageMultiplier = 1;
             run.currentEvent = null;
+            if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
 
             if (floor === 1) {
@@ -12571,6 +12649,7 @@
             run.phase = 'road_select';
             run.currentStageMultiplier = 1;
             run.currentEvent = null;
+            if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
 
             const isS2 = run.mode === 'story_2';
@@ -13671,6 +13750,7 @@
             grantRewardUnits(p, unit, mult);
             savePersistedGameData();
 
+            if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
             run.phase = 'stage_settled';
             ev.settleSummary = buildSettleSummaryText(ev, mult);
@@ -15661,9 +15741,16 @@
                 `;
             }
 
+
             const logDrawerHtml = isLogOpen
-                ? `<div class="p-2 rounded-xl bg-slate-950 border border-slate-700 max-h-36 overflow-y-auto scroll-container space-y-1 text-[10px] text-slate-300">
-                       ${battle.logs.slice().reverse().map(l => `<div class="leading-relaxed border-b border-slate-900 pb-0.5">${l}</div>`).join('')}
+                ? `<div class="p-2 rounded-xl bg-slate-950 border border-slate-700 space-y-1.5">
+                       <div class="flex items-center justify-between text-[10px]">
+                           <span class="font-bold text-slate-400">📜 最近战报（共 ${battle.logs.length} 条）</span>
+                           <button id="btn-expand-battle-log" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-black transition">🔍 放大全屏战报</button>
+                       </div>
+                       <div class="max-h-32 overflow-y-auto scroll-container space-y-1 text-[10px] text-slate-300">
+                           ${battle.logs.slice().reverse().map(l => `<div class="leading-relaxed border-b border-slate-900 pb-0.5">${l}</div>`).join('')}
+                       </div>
                    </div>`
                 : '';
 
@@ -15694,6 +15781,14 @@
                 ${outerShortcutsHtml}
             `;
 
+            const expLogBtn = document.getElementById('btn-expand-battle-log');
+            if (expLogBtn) {
+                expLogBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    playClickSfx();
+                    openBattleLogModal(battle.logs, `📜 第 ${run.floor} 关 · 实时完整战报`);
+                };
+            }
             document.getElementById('btn-toggle-battle-log').onclick = () => {
                 playClickSfx();
                 state.battleLogDrawerOpen = !state.battleLogDrawerOpen;
@@ -15823,11 +15918,19 @@
                     </div>
                     <p class="text-slate-200 leading-relaxed">${ev.settleSummary || '本关奖励已发放。'}</p>
                     ${extraGuide}
+                    ${(run.lastBattleLogs && run.lastBattleLogs.length > 0) ? `<button id="btn-review-last-battle-log" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-black text-xs transition">📜 回看本场完整战报（共 ${run.lastBattleLogs.length} 条伤害记录）</button>` : ''}
                     <button id="btn-next-floor" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg">
                         ${run.pendingPortalFloor ? `进入【末地传送门】直达第 ${run.pendingPortalFloor} 关 ▸` : (run.mode !== 'tutorial' && run.floor === 10 ? '前往【村庄】休整与转职 ▸' : (run.mode !== 'tutorial' && run.floor === 40 && run.maxFloor > 40 ? '前往【中心城镇】进阶转职 ▸' : (run.mode === 'endless' && run.floor >= 100 && (run.floor - 100) % 50 === 0 ? '前往【永恒圣地】高级转职 ▸' : (run.mode !== 'endless' && run.floor >= run.maxFloor ? '完成最终章结算 ▸' : `前往第 ${run.floor + 1} 关 ▸`))))}
                     </button>
                 `;
                 upper.appendChild(card);
+                const revLogBtn = document.getElementById('btn-review-last-battle-log');
+                if (revLogBtn) {
+                    revLogBtn.onclick = () => {
+                        playClickSfx();
+                        openBattleLogModal(run.lastBattleLogs || [], `📜 第 ${run.floor} 关 · 战后完整战报回看`);
+                    };
+                }
                 document.getElementById('btn-next-floor').onclick = () => {
                     playClickSfx();
                     proceedToNextFloor();
