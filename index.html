@@ -729,7 +729,7 @@
         <!-- ========================================================= -->
         <!-- 弹窗 C：点击怪物查看【怪物属性面板】弹窗                     -->
         <!-- ========================================================= -->
-        <div id="monster-inspect-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+        <div id="monster-inspect-modal" class="fixed inset-0 bg-black/80 z-[56] hidden flex items-center justify-center p-4">
             <div class="w-full max-w-sm bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
                 <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950">
                     <h3 id="inspect-monster-title" class="text-sm font-black text-amber-400">怪物属性面板</h3>
@@ -5547,16 +5547,25 @@
             return arr;
         }
 
-        // 伤害计算（第三章第1节：不破防直接免伤 + 四舍五入）
+        // 全局战斗数值防溢出上限（10^15 = 1000万亿，彻底杜绝 Infinity / NaN）
+        const MAX_SAFE_COMBAT_VAL = 1e15;
+        function clampSafeCombatVal(val) {
+            const n = Number(val);
+            if (!Number.isFinite(n)) return n < 0 ? 0 : MAX_SAFE_COMBAT_VAL;
+            if (n <= 0) return 0;
+            return Math.min(MAX_SAFE_COMBAT_VAL, Math.round(n));
+        }
+
+        // 伤害计算（第三章第1节：不破防直接免伤 + 四舍五入 + 10^15 上限保护）
         function calcDamageWithDefense(rawAtk, targetDef, ignoreDef = false, dmgMult = 1.0) {
-            const scaledAtk = Math.round(rawAtk * dmgMult);
+            const scaledAtk = clampSafeCombatVal(rawAtk * dmgMult);
             if (ignoreDef) {
                 return Math.max(1, scaledAtk);
             }
             if (scaledAtk <= targetDef) {
                 return 0; // 不破防直接免疫伤害（造成 0 点伤害）
             }
-            return Math.round(scaledAtk - targetDef);
+            return clampSafeCombatVal(scaledAtk - targetDef);
         }
 
         // =========================================================================
@@ -7652,12 +7661,12 @@
             if (battle.frenzyTurns > 0) totalPct += battle.frenzyLifestealPct;
             if (totalPct <= 0) return;
 
-            const heal = Math.round(dmgDealt * (totalPct / 100));
+            const heal = clampSafeCombatVal(dmgDealt * (totalPct / 100));
             if (heal <= 0) return;
-            const overflow = (p.hp + heal) - d.maxHp;
+            const overflow = clampSafeCombatVal((p.hp + heal) - d.maxHp);
             p.hp = Math.min(d.maxHp, p.hp + heal);
             if (hasPlayerClassPassive(p, 'warrior') && overflow > 0) {
-                battle.playerShield += overflow;
+                battle.playerShield = clampSafeCombatVal((battle.playerShield || 0) + overflow);
                 addClassProficiency(p.classId, 1);
                 addBattleLog(battle, `🩸 攻击吸血回复 ${heal} 生命，被动【超限】将溢出 ${overflow} 点转换为护盾（当前护盾 ${battle.playerShield}）！`);
             } else {
@@ -7676,11 +7685,11 @@
                 addBattleLog(battle, `✨ 【${target.name}】处于【无敌】状态，免疫了本次伤害！`);
                 return 0;
             }
-            let rem = dmg;
-            if (hasDailyMod('monster_blessing')) rem = Math.max(1, Math.round(rem * 0.70));
-            if (hasDailyMod('hero_blessing')) rem = Math.round(rem * 1.50);
+            let rem = clampSafeCombatVal(dmg);
+            if (hasDailyMod('monster_blessing')) rem = Math.max(1, clampSafeCombatVal(rem * 0.70));
+            if (hasDailyMod('hero_blessing')) rem = clampSafeCombatVal(rem * 1.50);
             if (target.id === 'wolf_god') {
-                rem = Math.max(1, Math.round(rem * 0.70));
+                rem = Math.max(1, clampSafeCombatVal(rem * 0.70));
             }
             const effectiveLoss = rem;
             if (target.shield && target.shield > 0) {
@@ -7707,10 +7716,10 @@
                 addBattleLog(battle, `🐺 【教学保护】落单的狼顽强撑住（锁血 1 点），准备在下回合向你演示【防御】机制！`);
             }
             
-            // 伤害挑战：实时累加对傀儡造成的真实伤害
+            // 伤害挑战：实时累加对傀儡造成的真实伤害（封顶 10^15）
             if (state.run && state.run.mode === 'damage' && target.id === 'damage_dummy') {
-                state.run.challengeStageDamage = (state.run.challengeStageDamage || 0) + actualHpLost;
-                state.run.challengeTotalDamage = (state.run.challengeTotalDamage || 0) + actualHpLost;
+                state.run.challengeStageDamage = clampSafeCombatVal((state.run.challengeStageDamage || 0) + actualHpLost);
+                state.run.challengeTotalDamage = clampSafeCombatVal((state.run.challengeTotalDamage || 0) + actualHpLost);
             }
             return effectiveLoss;
         }
@@ -9660,7 +9669,7 @@
             }
             if (dmg <= 0) return 0;
                         if (state.run && state.run.mode === 'survival') {
-                state.run.survivalTotalDamageTaken = (state.run.survivalTotalDamageTaken || 0) + dmg;
+                state.run.survivalTotalDamageTaken = clampSafeCombatVal((state.run.survivalTotalDamageTaken || 0) + dmg);
             }
             let rem = dmg;
             if (battle.superArmorTurns > 0) {
@@ -11960,7 +11969,7 @@
             let isNewRecord = false;
             if (run.mode === 'damage') {
                 const newRec = {
-                    maxDamage: run.challengeTotalDamage || 0,
+                    maxDamage: clampSafeCombatVal(run.challengeTotalDamage || 0),
                     bestRounds: run.challengeTotalRounds || 1,
                     maxStage: run.floor || 1,
                     diffId
@@ -11981,7 +11990,7 @@
             } else if (run.mode === 'survival') {
                 const newRec = {
                     maxRounds: run.survivalTotalRounds || 0,
-                    totalDamageTaken: run.survivalTotalDamageTaken || 0,
+                    totalDamageTaken: clampSafeCombatVal(run.survivalTotalDamageTaken || 0),
                     maxStage: run.floor || 1,
                     diffId
                 };
@@ -14403,7 +14412,7 @@
 
             document.getElementById('hud-mp-label').textContent = p.energyName || '精力';
 
-            const curShield = (run.battle && run.battle.playerShield > 0) ? run.battle.playerShield : 0;
+            const curShield = (run.battle && run.battle.playerShield > 0) ? clampSafeCombatVal(run.battle.playerShield) : 0;
             const curShieldDef = (run.battle && run.battle.playerShieldDef > 0) ? run.battle.playerShieldDef : 0;
             document.getElementById('hud-hp-text').textContent = `${p.hp} / ${derived.maxHp}`;
             document.getElementById('hud-mp-text').textContent = `${p.mp} / ${derived.maxMp}`;
@@ -17513,6 +17522,11 @@
                         `;
                     }
 
+                    const isSumSk = ['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit'].includes(sk.id);
+                    const sumBtnHtml = isSumSk
+                        ? `<button type="button" data-bestiary-sum="${sk.id}" class="btn-bestiary-preview-summon mt-1 px-2.5 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50 text-[11px] font-black transition">🔍 查看召唤物属性与技能（Lv.1 基准）</button>`
+                        : '';
+
                     if (sk.isPublic) {
                         const prof = getPublicSkillProfInfo(sk.id);
                         const clsTags = sk.allowedClasses ? sk.allowedClasses.map(c => clsNameMap[c] || c).join(' / ') : '全职业通用';
@@ -17529,6 +17543,7 @@
                                 </div>
                                 <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${pct}%"></div></div>
                                 <p class="text-slate-200 leading-relaxed">${sk.desc}</p>
+                                ${sumBtnHtml}
                                 ${sk.exclusiveDesc ? `<div class="p-2 rounded-xl border text-[11px] leading-relaxed ${prof.exclusiveUnlocked ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-slate-950/70 border-slate-800 text-slate-500'}">${prof.exclusiveUnlocked ? '✨ <b>职业专属效果（已解锁）：</b>' : '🔒 <b>职业专属效果（出神入化解锁）：</b>'}${sk.exclusiveDesc}</div>` : ''}
                                 ${sk.dropSource ? `<p class="text-[10px] text-slate-400">📦 来源：<span class="text-emerald-300">${sk.dropSource}</span></p>` : ''}
                             </div>
@@ -17546,6 +17561,7 @@
                                     <span class="text-[10px] text-emerald-400">已解锁</span>
                                 </div>
                                 <p class="text-slate-200 leading-relaxed">${sk.desc}</p>
+                                ${sumBtnHtml}
                             </div>
                         `;
                     }
@@ -17557,6 +17573,13 @@
                         playClickSfx();
                         state.skillBestiaryFilter = btn.getAttribute('data-sk-filter') || 'all';
                         renderBestiaryModal();
+                    };
+                });
+                listEl.querySelectorAll('.btn-bestiary-preview-summon').forEach(btn => {
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        playClickSfx();
+                        openSummonPreviewModal(btn.getAttribute('data-bestiary-sum'), 1);
                     };
                 });
                 return;
@@ -18043,6 +18066,7 @@
 
         function formatCompactNumber(num) {
             const n = Number(num) || 0;
+            if (!Number.isFinite(n)) return '1000万亿';
             if (n < 1e8) return Math.round(n).toLocaleString();
             if (n < 1e12) return (n / 1e8).toFixed(2).replace(/\.00$/, '') + '亿';
             if (n < 1e16) return (n / 1e12).toFixed(2).replace(/\.00$/, '') + '万亿';
