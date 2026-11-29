@@ -2853,7 +2853,7 @@
             { id: 'ach_rank_damage', name: '爆星战力', tier: 'gold', cond: '输出挑战排名世界第一', bonusText: '输出榜首专属称号', stats: {} },
             { id: 'ach_rank_survival', name: '不死传说', tier: 'gold', cond: '生存挑战排名世界第一', bonusText: '生存榜首专属称号', stats: {} },
 
-            { id: 'ach_beyond_limit', name: '超越极限', tier: 'rainbow', cond: '在没通关后续关卡的情况下使用初阶职业通关剧情关卡～1地狱模式', bonusText: '速度+10，攻击力+20，防御力+5，生命+200', stats: { spd: 10, atk: 20, def: 5, hp: 200 } },
+            { id: 'ach_beyond_limit', name: '超越极限', tier: 'rainbow', cond: '在没通关后续关卡（或本局全程关闭成就属性）的情况下，使用初阶职业通关剧情关卡～1地狱模式', bonusText: '速度+10，攻击力+20，防御力+5，生命+200', stats: { spd: 10, atk: 20, def: 5, hp: 200 } },
             { id: 'ach_cheater', name: '开挂了不起啊？', tier: 'rainbow', cond: '使用散人通关地狱模式', bonusText: '散人地狱专属炫彩称号', stats: {} },
             { id: 'ach_genius', name: '难道你真的是天才？', tier: 'rainbow', cond: '使用初阶职业成功通关地狱模式', bonusText: '速度+5，攻击力+10，生命+100', stats: { spd: 5, atk: 10, hp: 100 } },
             { id: 'ach_insider', name: '内部玩家', tier: 'rainbow', hidden: true, isInsiderToggle: true, cond: '通过专属福利兑换码解锁', bonusText: '角色全属性 ×10（可随时开关；开启期间挑战/无限排行榜不记录成绩）', stats: {} }
@@ -12416,6 +12416,7 @@
                 forcedMonsterChoicesLeft: 0,
                 forcedOtherworldChoicesLeft: 0,
                 encounteredHero: false,
+                usedAchBonus: !!state.achievementStatsEnabled,
                 challengeStageDamage: 0,
                 challengeTotalDamage: 0,
                 challengeTotalRounds: 0,
@@ -13746,7 +13747,8 @@
             });
             const isBasicClass = BASIC_CLASS_IDS.includes(p.classId);
 
-            if (stageId === 'story_1' && diffId === 'hell' && isBasicClass && !clearedLaterStory) {
+            const noAchUsed = !state.achievementStatsEnabled && !run.usedAchBonus;
+            if (stageId === 'story_1' && diffId === 'hell' && isBasicClass && (!clearedLaterStory || noAchUsed)) {
                 unlockAchievement('ach_beyond_limit', newly);
             }
 
@@ -13856,6 +13858,7 @@
             document.getElementById('btn-toggle-ach-stats').onclick = () => {
                 playClickSfx();
                 state.achievementStatsEnabled = !state.achievementStatsEnabled;
+                if (state.achievementStatsEnabled && state.run) state.run.usedAchBonus = true;
                 if (state.run && state.run.player) {
                     const nd = computePlayerDerived(state.run.player);
                     state.run.player.hp = Math.min(state.run.player.hp, nd.maxHp);
