@@ -6585,6 +6585,13 @@
             return battle.summons.find(s => s.type === 'paladin') || null;
         }
 
+        function isPlayerTrulyDefeated(battle) {
+            const p = state.run && state.run.player;
+            if (!p || p.hp > 0) return false;
+            const pal = getActivePaladin(battle);
+            return !(pal && pal.hp > 0);
+        }
+
         function getAliveSummons(battle) {
             if (!battle || !battle.summons) return [];
             return battle.summons.filter(s => s.hp > 0);
@@ -7293,6 +7300,8 @@
         }
 
         function allocatePlayerActions(battle) {
+            const p = state.run && state.run.player;
+            if (!p) return;
             const d = getCombatPlayerStats(battle);
             const alive = getAliveMonsters(battle);
             if (alive.length === 0) return;
@@ -7334,7 +7343,7 @@
             }
 
             if (battle.forcedTurnBasedTurns && battle.forcedTurnBasedTurns > 0) {
-                battle.playerActionsLeft = battle.skipNextTurn ? 0 : 1;
+                battle.playerActionsLeft = (p.hp <= 0 || battle.skipNextTurn) ? 0 : 1;
                 battle.skipNextTurn = false;
                 addBattleLog(battle, `⚖️ 受【强制回合】影响（剩余 ${battle.forcedTurnBasedTurns} 回合），取消速度差距，本回合固定行动 1 次！`);
                 getAliveSummons(battle).forEach(s => {
@@ -7437,6 +7446,7 @@
             if (worldBoss) {
                 if (battle.round > 20) {
                     p.hp = 0;
+                    getAliveSummons(battle).forEach(s => { s.hp = 0; });
                     addBattleLog(battle, `🌌 【世界意识】触发终局被动【归纳】：已超过 20 回合未被击败，闯关失败！`);
                     handlePlayerDefeated('world_consciousness');
                     return;
@@ -7447,7 +7457,7 @@
                 applyIncomingDamageToPlayer(battle, repelDmg, null, true);
                 getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - repelDmg); });
                 addBattleLog(battle, `🌌 【世界意识】被动【异世界至高】回复 ${healW} 生命，被动【排斥异己】对全场敌方造成 ${repelDmg} 点（1%蓝量）伤害！`);
-                if (p.hp <= 0) {
+                if (isPlayerTrulyDefeated(battle)) {
                     handlePlayerDefeated('world_consciousness');
                     return;
                 }
@@ -7565,13 +7575,13 @@
                 const bleedTotal = Math.round(battle.playerBleedDmg * battle.playerBleedStacks);
                 applyIncomingDamageToPlayer(battle, bleedTotal, null);
                 addBattleLog(battle, `🩸 你受到【流血(${battle.playerBleedStacks}层)】无视防御伤害 -${bleedTotal}！`);
-                if (p.hp <= 0) { handlePlayerDefeated(); return; }
+                if (isPlayerTrulyDefeated(battle)) { handlePlayerDefeated(); return; }
             }
             if (battle.playerMiasmaStacks > 0) {
                 const miasmaTotal = Math.max(1, Math.round(battle.playerMiasmaDmg * battle.playerMiasmaStacks));
                 applyIncomingDamageToPlayer(battle, miasmaTotal, null);
                 addBattleLog(battle, `👻 你受到【鬼气蔓延(${battle.playerMiasmaStacks}层)】无视防御伤害 -${miasmaTotal}！`);
-                if (p.hp <= 0) { handlePlayerDefeated(); return; }
+                if (isPlayerTrulyDefeated(battle)) { handlePlayerDefeated(); return; }
             }
 
             getAliveMonsters(battle).forEach(m => {
@@ -9619,7 +9629,7 @@
                     }
                 }
             });
-            if (p.hp <= 0) {
+            if (isPlayerTrulyDefeated(battle)) {
                 handlePlayerDefeated('fallen_soul');
                 return;
             }
@@ -10321,7 +10331,7 @@
             }
 
             triggerEnemyLawAndGayOnPlayerAction(battle);
-            if (run.phase === 'defeated' || run.player.hp <= 0) {
+            if (run.phase === 'defeated' || isPlayerTrulyDefeated(battle)) {
                 if (run.phase !== 'defeated') handlePlayerDefeated();
                 return;
             }
@@ -10696,6 +10706,7 @@
             if (battle.isEnemyTurnAnimating) return;
 
             battle.isEnemyTurnAnimating = true;
+            try {
 
             if (!battle.monstersAllocatedThisRound) {
                 battle.monstersAllocatedThisRound = true;
@@ -11044,7 +11055,7 @@
                     addBattleLog(battle, `⚔️ 【${m.name}】释放【五连击 Lv.${skillLv}】（${hits}段普攻判定${m.contBasicTurns > 0 ? '+连续普攻固定追击' : ''}），共造成 ${totalFiveDmg} 点伤害！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(240); continue;
                 }
                 if (m.id === 'fallen_soul' && m.intentType === 'debuff') {
@@ -11059,7 +11070,7 @@
                     addBattleLog(battle, `👻 【${m.name}】释放【魂力剥夺 Lv.${skillLv}】：扣除你 ${actualDrain} 点蓝量（上限${Math.round(drainPct * 100)}%），并造成 ${actual} 点伤害！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(240); continue;
                 }
                 if (m.id === 'fallen_soul' && m.intentType === 'atk_skill') {
@@ -11071,7 +11082,7 @@
                         playSingleImpactVfx(pRect, 'doomsday', '💀 魂力摆渡·斩杀!');
                         addBattleLog(battle, `💀 【${m.name}】释放【魂力摆渡】触发 10% 斩杀判定，直接斩杀了你！`);
                         renderRunView();
-                        battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return;
+                        if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     } else {
                         const dmg = Math.max(1, Math.round(mpSpent * 0.10));
                         playSingleImpactVfx(pRect, 'arcane_beam', `👻 摆渡 -${dmg}`);
@@ -11080,7 +11091,7 @@
                     }
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(240); continue;
                 }
                 if (m.id === 'ten_thousand_curses' && m.intentType === 'debuff') {
@@ -11119,7 +11130,7 @@
                     addBattleLog(battle, `💥 【${m.name}】释放【咒力爆发 Lv.${skillLv}】（引爆 ${totalD} 层Debuff，保留 ${Math.round(keepPct * 100)}%），对你造成 ${actual} 点伤害！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(260); continue;
                 }
                 if (m.id === 'end_soundwave' && m.intentType === 'buff') {
@@ -11171,7 +11182,7 @@
                     addBattleLog(battle, `💥 【${m.name}】释放【共鸣声波】（引爆 ${totalDebuffs} 层Debuff × 精神 ${m.spi}），对你造成 ${actual} 点伤害！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(240); continue;
                 }
                 if (m.id === 'end_demise' && m.intentType === 'summon') {
@@ -11213,7 +11224,7 @@
                     addBattleLog(battle, `☄️ 【${m.name}】释放终极技能【终焉 Lv.${skillLv}】（精神×${mult}），对你造成 ${actual} 点毁灭性伤害！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(320); continue;
                 }
                 if (m.id === 'esper_elite' && m.intentType === 'debuff') {
@@ -11436,7 +11447,7 @@
                             await combatSleep(360);
                         }
                     }
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     continue;
                 }
                 if (m.id === 'skeleton_king' && m.intentType === 'debuff' && !m.kingPressureUsed) {
@@ -11486,7 +11497,7 @@
                     addBattleLog(battle, `🌀 【魔力冲刷】生效（持续 ${battle.enemyManaFlushTurns} 回合）：每次攻击叠 ${Math.pow(2, battle.enemyManaFlushStacks)} 层魔力印记！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView();
-                    if (p.hp <= 0) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
+                    if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
                     await combatSleep(240); continue;
                 }
 
@@ -11755,7 +11766,7 @@
                     await combatSleep(220);
                 }
 
-                if (p.hp <= 0) {
+                if (isPlayerTrulyDefeated(battle)) {
                     battle.isEnemyTurnAnimating = false;
                     handlePlayerDefeated(m.id);
                     return;
@@ -11868,6 +11879,16 @@
                 }
             }
 
+            } catch (err) {
+                console.error('executeMonstersTurn error:', err);
+            } finally {
+                if (battle) {
+                    battle.isEnemyTurnAnimating = false;
+                    battle.actingMonsterUid = null;
+                }
+            }
+
+            if (!state.run || state.run.phase !== 'battle' || !state.run.battle) return;
             if (isEnemyFirst) {
                 allocatePlayerActions(battle);
                 if (getTotalFriendlyActionsLeft(battle) === 0) {
