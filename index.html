@@ -7345,7 +7345,9 @@
                 return;
             }
 
-            if (battle.skipNextTurn) {
+            if (p.hp <= 0) {
+                battle.playerActionsLeft = 0;
+            } else if (battle.skipNextTurn) {
                 battle.skipNextTurn = false;
                 battle.playerActionsLeft = 0;
                 addBattleLog(battle, `⏳ 因上回合释放【强袭/冥想】，角色本体本回合跳过行动！`);
@@ -7518,6 +7520,17 @@
                     paladin.reviveTimer = 0;
                     addClassProficiency(p.classId, 1);
                     addBattleLog(battle, `✨ 【同生共死】触发：圣骑士满血（${paladin.maxHp}）复活！`);
+                }
+            } else if (paladin && paladin.hp > 0 && p.hp <= 0) {
+                battle.playerReviveTimer = (battle.playerReviveTimer || 0) + 1;
+                if (battle.playerReviveTimer >= 2) {
+                    p.hp = d.maxHp;
+                    battle.playerReviveTimer = 0;
+                    battle.activeActorUid = 'player';
+                    addClassProficiency(p.classId, 1);
+                    addBattleLog(battle, `✨ 【同生共死】触发：圣骑士坚守 2 回合，你已满血（${d.maxHp}）复活重返战场！`);
+                } else {
+                    addBattleLog(battle, `⏳ 【同生共死】圣骑士正在坚守（距离你满血复活还需 ${2 - battle.playerReviveTimer} 回合）...`);
                 }
             }
 
@@ -9845,13 +9858,15 @@
                 addBattleLog(battle, `🌐 被动【领域】自动消耗 ${domAbs} 点蓝量抵消伤害！`);
             }
 
+            const wasPlayerAlive = p.hp > 0;
             p.hp = Math.max(0, p.hp - rem);
             if (rem > 0) triggerHurtShake();
 
-            if (p.hp <= 0 && paladin && paladin.hp > 0) {
-                const d = getCombatPlayerStats(battle);
-                p.hp = d.maxHp;
-                addBattleLog(battle, `✨ 圣骑士存活，触发【同生共死】使牧师满血（${d.maxHp}）复活！`);
+            if (wasPlayerAlive && p.hp <= 0 && paladin && paladin.hp > 0) {
+                battle.playerReviveTimer = 0;
+                battle.playerActionsLeft = 0;
+                battle.activeActorUid = paladin.uid;
+                addBattleLog(battle, `💀 你已倒下，但【圣骑士 Lv.${paladin.level}】仍在场！触发【同生共死】：由圣骑士接管战斗，撑过 2 回合后你将满血复活！`);
             }
 
             return rem + shieldAbsorbed;
@@ -10708,7 +10723,7 @@
             while (safetyLoop < 60) {
                 safetyLoop += 1;
                 if (!state.run || state.run.phase !== 'battle' || !state.run.battle) return;
-                if (p.hp <= 0) break;
+                if (p.hp <= 0 && !(getActivePaladin(battle) && getActivePaladin(battle).hp > 0)) break;
 
                 const actor = getAliveMonsters(battle).find(m => (m.actionsLeft || 0) > 0);
                 if (!actor) break;
@@ -11770,7 +11785,7 @@
             battle.actingMonsterUid = null;
             battle.isEnemyTurnAnimating = false;
 
-            if (p.hp <= 0) {
+            if (p.hp <= 0 && !(getActivePaladin(battle) && getActivePaladin(battle).hp > 0)) {
                 handlePlayerDefeated('remnant_soul');
                 return;
             }
@@ -12108,6 +12123,21 @@
         function handlePlayerDefeated(killerId) {
             const run = state.run;
             if (!run) return;
+
+            // 圣骑士【同生共死】终极保底：只要圣骑士还活着，绝不结束战斗！
+            if (run.battle) {
+                const alivePal = getActivePaladin(run.battle);
+                if (alivePal && alivePal.hp > 0) {
+                    run.battle.playerActionsLeft = 0;
+                    if (run.battle.playerReviveTimer === undefined) {
+                        run.battle.playerReviveTimer = 0;
+                        addBattleLog(run.battle, `💀 你已倒下，但【圣骑士 Lv.${alivePal.level}】仍在场！触发【同生共死】：撑过 2 回合后你将满血复活！`);
+                    }
+                    autoSelectNextAvailableActor(run.battle);
+                    renderRunView();
+                    return;
+                }
+            }
 
             if (run.mode === 'survival' || run.mode === 'damage') {
                 finishChallengeRun(`在第 ${run.floor} 关力竭阵亡，挑战结算！`);
@@ -15508,6 +15538,12 @@
             }
 
             // 2. 中间滚动舞台区：仅放教学提示（如有）与纯净怪物卡片列表！
+            if (p.hp <= 0 && activeSummon) {
+                const palGuardBanner = document.createElement('div');
+                palGuardBanner.className = 'p-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 text-xs font-bold';
+                palGuardBanner.textContent = `🛡️ 【同生共死守护中】角色本体已倒下，当前由【${activeSummon.name}】代为作战（再撑 ${Math.max(1, 2 - (battle.playerReviveTimer || 0))} 回合本体满血复活）！`;
+                upper.appendChild(palGuardBanner);
+            }
             if (battle.isTutorialFloor2) {
                 const tutHint = document.createElement('div');
                 tutHint.className = 'p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/50 text-amber-300 text-xs font-bold';
