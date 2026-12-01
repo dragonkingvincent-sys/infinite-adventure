@@ -18274,9 +18274,28 @@
                 }, 0);
             }
             const renderStageMedalsHtml = (stageId) => {
+                const stObj = STAGES.find(s => s.id === stageId);
+                if (stObj && stObj.noDiffSelect) {
+                    const chal = state.challengeRecords || {};
+                    let badgeTxt = '📊 暂无纪录（按职业排行）';
+                    let hasRec = false;
+                    if (stageId === 'damage' && chal.damage && (chal.damage.maxDamage || 0) > 0) {
+                        hasRec = true;
+                        badgeTxt = `🏅 最高第 ${chal.damage.maxStage || 1}/4 关 · 伤害 ${formatBigNum(chal.damage.maxDamage)}`;
+                    } else if (stageId === 'survival' && chal.survival && (chal.survival.maxRounds || 0) > 0) {
+                        hasRec = true;
+                        badgeTxt = `🏅 最高第 ${chal.survival.maxStage || 1}/4 关 · 撑过 ${chal.survival.maxRounds} 回合`;
+                    } else if (stageId === 'endless' && chal.endless && (chal.endless.maxFloor || 0) > 0) {
+                        hasRec = true;
+                        badgeTxt = `🏅 最高到达第 ${chal.endless.maxFloor} 层`;
+                    }
+                    return `<div class="flex items-center mt-1.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black border ${hasRec ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-500'}">${badgeTxt}</span></div>`;
+                }
                 const rec = (state.stageClearRecords && state.stageClearRecords[stageId]) || {};
-                const order = ['easy', 'normal', 'hard', 'challenge', 'hell'];
-                const names = { easy: '简', normal: '普', hard: '困', challenge: '挑', hell: '狱' };
+                const order = (stObj && stObj.isEpic)
+                    ? ['hard', 'challenge', 'hell', 'inhuman', 'transcend']
+                    : ['easy', 'normal', 'hard', 'challenge', 'hell'];
+                const names = { easy: '简', normal: '普', hard: '困', challenge: '挑', hell: '狱', inhuman: '非', transcend: '超' };
                 return `<div class="flex items-center space-x-1 mt-1.5">${order.map(dKey => {
                     const got = !!rec[dKey];
                     return `<span title="${names[dKey]}" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-black border ${got ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-sm' : 'bg-slate-950 border-slate-800 text-slate-600'}">${got ? '🏅' : '○'}${names[dKey]}</span>`;
@@ -18298,7 +18317,7 @@
                             state.selectedStageId = null;
                         } else {
                             state.selectedStageId = stage.id;
-                            state.selectedDifficultyId = stage.id === 'tutorial' ? 'easy' : 'normal';
+                            state.selectedDifficultyId = stage.isEpic ? 'hard' : (stage.id === 'tutorial' ? 'easy' : 'normal');
                         }
                         renderStageList();
                         renderDifficultySection();
@@ -19305,9 +19324,10 @@
                     : '排行榜按【全职业 / 各初阶职业（含其进阶）/ 万法天尊】独立统计！';
             } else {
                 btnContainer.classList.remove('hidden');
-                const availDiffs = currentStage.isEpic
+                const isEpicDiffScope = currentStage.isEpic || (currentStage.id === 'daily' && state.dailyCustomConfig && state.dailyCustomConfig.enabled && state.dailyCustomConfig.stageId === 'epic_1');
+                const availDiffs = isEpicDiffScope
                     ? DIFFICULTIES.filter(d => ['hard', 'challenge', 'hell', 'inhuman', 'transcend'].includes(d.id))
-                    : DIFFICULTIES;
+                    : DIFFICULTIES.filter(d => ['easy', 'normal', 'hard', 'challenge', 'hell'].includes(d.id));
                 if (!availDiffs.some(d => d.id === state.selectedDifficultyId)) {
                     state.selectedDifficultyId = availDiffs[0].id;
                 }
