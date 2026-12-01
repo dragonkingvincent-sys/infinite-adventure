@@ -6070,9 +6070,12 @@
         function resolveComboTarget(battle, currentTarget, p) {
             if (currentTarget && currentTarget.hp > 0 && !currentTarget.escaped) return currentTarget;
             if (!playerHasPursuitCombo(p)) return null;
-            const alive = getAliveMonsters(battle);
+            const selectable = getSelectableMonstersSafe(battle);
+            const alive = selectable.length > 0 ? selectable : getAliveMonsters(battle);
             if (alive.length === 0) return null;
             const nextT = alive[0];
+            const nextIdx = battle.monsters.indexOf(nextT);
+            if (nextIdx >= 0) battle.selectedTargetIdx = nextIdx;
             addBattleLog(battle, `⚡ 被动【追击连击】触发！剩余连击自动转火至【${nextT.name}】！`);
             return nextT;
         }
@@ -9144,7 +9147,7 @@
 
             autoSelectNextAvailableActor(battle);
 
-            const target = getValidTargetMonster(battle);
+            let target = getValidTargetMonster(battle);
 
             if (!target || !canTargetMonster(battle, target)) return;
 
@@ -9229,8 +9232,12 @@
             const hitDmgs = [];
             let totalDealtToTarget = 0;
 
+            let curBasicT = target;
             for (let i = 0; i < hitTimes; i++) {
-                if (target.hp <= 0 || !state.run || state.run.phase === 'defeated') break;
+                if (!state.run || state.run.phase === 'defeated') break;
+                curBasicT = resolveComboTarget(battle, curBasicT, p);
+                if (!curBasicT) break;
+                target = curBasicT;
                 const hitRes = (target.id === 'world_consciousness' || p.classId === 'mind_controller')
                     ? { isDodged: false, dmgMult: 1.0, tag: '' }
                     : resolveHitAndEvade(d.hit, Math.max(0, target.eva - (p.classId === 'ballista' ? 20 : 0)), [], target.shadowEraseTurns > 0 ? 100 : 0, getPlayerHitBonusMult(p), p.classId === 'destiny_master' ? 1 : 0);
@@ -9741,12 +9748,14 @@
                 const pct = 0.05 * sk.level;
                 const singleRaw = Math.max(1, Math.round(d.maxMp * pct));
                 let totalDmg = 0;
+                let curT = target;
                 for (let i = 0; i < hits; i++) {
-                    if (target.hp <= 0) break;
-                    totalDmg += dealPlayerDamageToMonster(battle, target, singleRaw, false, 1.0);
+                    curT = resolveComboTarget(battle, curT, p);
+                    if (!curT) break;
+                    totalDmg += dealPlayerDamageToMonster(battle, curT, singleRaw, false, 1.0);
+                    checkMonsterDeathOrPhase(battle, curT);
                 }
-                addBattleLog(battle, `⚔️ 【万剑 Lv.${sk.level}】连续斩击 ${hits} 次，对【${target.name}】共造成 ${totalDmg} 点伤害！`);
-                checkMonsterDeathOrPhase(battle, target);
+                addBattleLog(battle, `⚔️ 【万剑 Lv.${sk.level}】连续斩击 ${hits} 次，共造成 ${totalDmg} 点伤害！`);
             } else if (sk.id === 'sword_heart') {
 
                 const addActs = 3 + (sk.level - 1);
@@ -9993,23 +10002,17 @@
 
                     let totalDmg = 0;
 
+                    let curT = t;
                     for (let i = 0; i < hits; i++) {
-
-                        if (t.hp <= 0) break;
-
+                        curT = resolveComboTarget(battle, curT, p);
+                        if (!curT) break;
                         const curD = getCombatPlayerStats(battle);
-
-                        const seg = dealPlayerDamageToMonster(battle, t, Math.max(1, Math.round(curD.atk * hitPct)), false, 1.0);
-
+                        const seg = dealPlayerDamageToMonster(battle, curT, Math.max(1, Math.round(curD.atk * hitPct)), false, 1.0);
                         totalDmg += seg;
-
                         battle.shadowFlurrySpiPct = (battle.shadowFlurrySpiPct || 0) + 10;
-
+                        checkMonsterDeathOrPhase(battle, curT);
                     }
-
                     addBattleLog(battle, `🌑 【影子狂击 Lv.${sk.level}】连斩 ${hits} 次（每次 ${Math.round(hitPct * 100)}% 攻击+影子附伤），共造成 ${totalDmg} 点伤害，精神强度累计 +${battle.shadowFlurrySpiPct}%！`);
-
-                    checkMonsterDeathOrPhase(battle, t);
 
                     if (t.hp <= 0) {
 
@@ -10087,19 +10090,15 @@
 
                     let totalDmg = 0;
 
+                    let curT = t;
                     for (let i = 0; i < 20; i++) {
-
-                        if (t.hp <= 0) break;
-
-                        totalDmg += dealPlayerDamageToMonster(battle, t, singleRaw, true, 1.0);
-
+                        curT = resolveComboTarget(battle, curT, p);
+                        if (!curT) break;
+                        totalDmg += dealPlayerDamageToMonster(battle, curT, singleRaw, true, 1.0);
+                        checkMonsterDeathOrPhase(battle, curT);
                     }
-
                     battle.playerActionsLeft = Math.max(0, battle.playerActionsLeft - 2);
-
-                    addBattleLog(battle, `⚔️ 【无边剑气 Lv.${sk.level}】消耗3次行动倾泻 20 道剑气，对【${t.name}】共造成 ${totalDmg} 点无视防御伤害！`);
-
-                    checkMonsterDeathOrPhase(battle, t);
+                    addBattleLog(battle, `⚔️ 【无边剑气 Lv.${sk.level}】消耗3次行动倾泻 20 道剑气，共造成 ${totalDmg} 点无视防御伤害！`);
 
                 }
 
@@ -10298,12 +10297,14 @@
                 const effCount = remActs + 2 * (sk.level - 1);
                 if (isArch) {
                     let sumD = 0;
+                    let curT = target;
                     for (let i = 0; i < effCount; i++) {
-                        if (target.hp <= 0) break;
-                        sumD += dealPlayerDamageToMonster(battle, target, d.atk * condenseMult * asProfM, false, 1.0);
+                        curT = resolveComboTarget(battle, curT, p);
+                        if (!curT) break;
+                        sumD += dealPlayerDamageToMonster(battle, curT, d.atk * condenseMult * asProfM, false, 1.0);
+                        checkMonsterDeathOrPhase(battle, curT);
                     }
-                    addBattleLog(battle, `🏹 射手【暗杀 Lv.${sk.level}】：瞬间射出 ${effCount} 次连续普攻，对【${target.name}】共造成 ${sumD} 点伤害！`);
-                    checkMonsterDeathOrPhase(battle, target);
+                    addBattleLog(battle, `🏹 射手【暗杀 Lv.${sk.level}】：瞬间射出 ${effCount} 次连续普攻，共造成 ${sumD} 点伤害！`);
                 } else {
                     const savedStealth = battle.stealthTurns;
                     const dmg = dealPlayerDamageToMonster(battle, target, effCount * d.spd * condenseMult * asProfM, false, 1.0);
@@ -10330,7 +10331,7 @@
                 const isPriest = isSkillExclusiveActive(p, 'five_elements', 'priest');
                 const mMult = (isMage ? 2 : 1) * condenseMult * getPublicSkillProfInfo('five_elements').mult;
                 const baseTurns = 3 + (sk.level - 1);
-                const t = target || getAliveMonsters(battle)[0];
+                let t = target || getAliveMonsters(battle)[0];
                 if (t) {
                     if (!t.wx) t.wx = {};
                     const elems = ['fire', 'water', 'earth', 'metal', 'wood'];
@@ -10376,7 +10377,9 @@
 
                     // 1. 发出 5 道五行攻击（牧师专属：全为木行）
                     for (let i = 0; i < 5; i++) {
-                        if (t.hp <= 0) break;
+                        const nextFeT = resolveComboTarget(battle, t, p);
+                        if (!nextFeT) break;
+                        if (nextFeT !== t) { t = nextFeT; if (!t.wx) t.wx = {}; }
                         const el = isPriest ? 'wood' : elems[Math.floor(Math.random() * 5)];
                         newlyAdded.add(el);
                         if (!t.wx[el]) t.wx[el] = { stacks: 0, turns: baseTurns, double: false };
@@ -10473,13 +10476,17 @@
                 const hits = Math.max(minHits, precBefore);
                 const mult = 1.0 + (sk.level - 1) * 0.5;
                 let totalDmg = 0;
+                let curT = target;
+                let fired = 0;
                 for (let i = 0; i < hits; i++) {
-                    if (target.hp <= 0) break;
+                    curT = resolveComboTarget(battle, curT, p);
+                    if (!curT) break;
+                    fired += 1;
                     const curD = getCombatPlayerStats(battle);
-                    totalDmg += dealPlayerDamageToMonster(battle, target, Math.round(curD.spd * mult), false, 1.0);
+                    totalDmg += dealPlayerDamageToMonster(battle, curT, Math.round(curD.spd * mult), false, 1.0);
+                    checkMonsterDeathOrPhase(battle, curT);
                 }
-                addBattleLog(battle, `🎯 【连狙 Lv.${sk.level}】消耗1点精准连射 ${hits} 发（每发速度×${mult.toFixed(1)}），对【${target.name}】共造成 ${totalDmg} 点伤害！`);
-                checkMonsterDeathOrPhase(battle, target);
+                addBattleLog(battle, `🎯 【连狙 Lv.${sk.level}】消耗1点精准连射 ${fired}/${hits} 发（每发速度×${mult.toFixed(1)}），共造成 ${totalDmg} 点伤害！`);
             } else if (sk.id === 'one_shot_snipe') {
                 const spentPrec = cost;
                 p.mp = 0;
