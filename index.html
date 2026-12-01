@@ -1652,7 +1652,7 @@
                     int: '+4精神强度、+4闪避、+2命中',
                     wis: '+3精神强度、+8命中'
                 },
-                passiveText: '【痛击弱点】：精准上限+10(总20)，暴击率+100%，暴击伤害+精准数×50%，命中加成再×2（保留狙击手【精准】）。',
+                passiveText: '【痛击弱点】：精准上限+10(总20)，攻击有精准×10%几率暴击，每次暴击额外造成精准×20%伤害，命中加成再×2（保留狙击手【精准】）。',
                 exclusiveSkills: ['hit_intercept', 'precision_hit'],
                 desc: '【狙击手进阶】第40关城镇转职解锁 · 被动【痛击弱点】，专属【命中拦截】【精准命中】'
             },
@@ -1788,7 +1788,7 @@
                     int: '+4精神强度、+6闪避、+6命中',
                     wis: '+4精神强度、+12命中'
                 },
-                passiveText: '【命运】：命中倍率再×2，精准上限+20(总40)，初始精准+10，几率判定 50% 偏向自己（觉醒后提升至 99%·天衍四九，固定保留1%不利）；【我定】：攻击有概率附加 命中×10 伤害。',
+                passiveText: '【命运】：命中倍率再×2，精准上限+20(总40)，初始精准+10，几率判定 50% 偏向自己（觉醒后提升至 99%·天衍四九，固定保留1%不利）；【我定】：每次敌方闪避时，对其造成 命中×10 伤害。',
                 exclusiveSkills: ['destined_hit', 'roll_dice'],
                 desc: '【高级职业】圣地转职解锁 · 被动【命运】【我定】，专属【命中注定】【丢筛子】'
             }
@@ -2350,7 +2350,7 @@
             },
             roll_dice: {
                 id: 'roll_dice', classId: 'destiny_master', isHighSkill: true, name: '丢筛子',
-                desc: '消耗10点精准：20%扣光敌方闪避，20%扣光敌方命中，59%造成 命中×精准 伤害，1%全部效果同时触发（受【命运】偏向加成！）。'
+                desc: '消耗10点精准：20%扣光敌方闪避，20%扣光敌方命中，59%造成 命中×精准/10 伤害，1%全部效果同时触发（受【命运】偏向加成！）。'
             },
             // ==================== 新增 8 个进阶职业专属技能 ====================
             stress_response: {
@@ -5227,15 +5227,11 @@
                 return;
             }
 
-            // 【箭雨】专属：多发轻量化弓箭同时射向全体敌人
+            // 【箭雨】专属：5回合强化Buff，释放时播放自身增益演出（普攻溅射时再射向其他敌人）
             if (skillId === 'arrow_rain') {
-                const gap = Math.max(28, Math.round(55 / spdMult));
-                rects.forEach((r, idx) => {
-                    setTimeout(() => {
-                        playSignatureSfx('arrow_shot');
-                        playSingleImpactVfx(r, 'arrow', idx === 0 ? '🏹 箭雨齐射!' : '🏹');
-                    }, idx * gap);
-                });
+                playSignatureSfx('buff_up');
+                const pRect = getElementCenterRect('player-battle-card') || getElementCenterRect('battle-player-status') || { x: window.innerWidth * 0.5, y: window.innerHeight * 0.72 };
+                playSingleImpactVfx(pRect, 'buff', '🌧️ 箭雨开启!');
                 return;
             }
             // 【万箭齐发 / 机关枪 / 命中注定】轻量化限帧多段演出（手机不卡顿）
@@ -7027,6 +7023,9 @@
             else if (diff >= -3 && diff <= -1) expMult = 0.5;
             else if (diff <= -4) expMult = 0;
             else if (diff > 0) expMult = diff + 1;
+            if (state.run && state.run.uncappedExpFloorsLeft > 0 && expMult < 1) {
+                expMult = 1;
+            }
 
             return {
                 coins: Math.round(baseCoins),
@@ -8772,10 +8771,15 @@
                 } else if (p.classId === 'mind_controller') {
                     hitRes = { isDodged: false, dmgMult: 1.0, tag: '' };
                 } else {
-                    hitRes = resolveHitAndEvade(d.hit, Math.max(0, target.eva - (p.classId === 'ballista' ? 20 : 0)), skillDodgeArr, target.shadowEraseTurns > 0 ? 100 : 0, pHitMult, pDestiny);
+                    hitRes = resolveHitAndEvade(d.hit, target.eva, skillDodgeArr, (target.shadowEraseTurns > 0 ? 100 : 0) + (p.classId === 'ballista' ? 20 : 0), pHitMult, pDestiny);
                 }
                 if (hitRes.isDodged) {
                     addBattleLog(battle, `💨 你的技能攻击被【${target.name}】闪避了！`);
+                    if (hasPlayerClassPassive(p, 'destiny_master') && target.hp > 0) {
+                        const wdDmg = inflictDirectDamageToMonster(battle, target, Math.max(1, Math.round(d.hit * 10)));
+                        addBattleLog(battle, `⚡ 被动【我定】触发！【${target.name}】闪避反受 命中×10 = ${wdDmg} 点伤害！`);
+                        checkMonsterDeathOrPhase(battle, target);
+                    }
                     if (target.id === 'time_abandoned' && target.hp > 0) {
                         target.timeAttackPct = (target.timeAttackPct || 0) + 10;
                         recalcMonstersDynamicStats(battle);
@@ -8843,12 +8847,13 @@
                 const effHpWithBlood = p.hp + ((battle.bloodShieldTurns > 0) ? (battle.bloodShield || 0) : 0);
                 finalRaw += Math.round(effHpWithBlood * 0.10); addClassProficiency(p.classId, 1);
             }
+            let extraPassiveDirectDmg = 0;
             // 万箭被动【速度就是力量】：所有攻击附加 速度×1 无视防御伤害
             if (hasPlayerClassPassive(p, 'myriad_arrows') && (!opts || opts.isAttack !== false)) {
                 const _maD = getCombatPlayerStats(battle);
                 const _maTrue = Math.max(1, Math.round(_maD.spd));
                 if (target.hp > 0) {
-                    inflictDirectDamageToMonster(battle, target, _maTrue);
+                    extraPassiveDirectDmg += inflictDirectDamageToMonster(battle, target, _maTrue);
                 }
             }
             // 剑圣被动【剑意激荡】：每次攻击汲取 剑气上限×5%（吸不动转等额无视防御真伤，我方满额获剑气/溢出转盾）
@@ -8859,7 +8864,7 @@
                 target.mp = Math.max(0, (target.mp || 0) - actualDrained);
                 const trueOverflow = drainAmt - actualDrained;
                 if (trueOverflow > 0) {
-                    inflictDirectDamageToMonster(battle, target, trueOverflow);
+                    extraPassiveDirectDmg += inflictDirectDamageToMonster(battle, target, trueOverflow);
                 }
                 const mpSpace = Math.max(0, _ssD.maxMp - p.mp);
                 const mpGain = Math.min(mpSpace, drainAmt);
@@ -8876,14 +8881,16 @@
                 const phD = getCombatPlayerStats(battle);
                 finalRaw += Math.max(0, (p.mp || 0) * phD.hit);
             }
-            if (p.classId === 'destiny_master') {
-                if (Math.random() < 0.99) {
-                    const dmD = getCombatPlayerStats(battle);
-                    finalRaw += dmD.hit * 10;
-                }
-            }
+            // 被动【我定】已调整为：敌方每次闪避时对其造成 命中×10 伤害（在各闪避分支触发）
             if (hasPlayerClassPassive(p, 'gunslinger')) {
-                mult *= (1.5 + Math.max(0, p.mp || 0) * 0.5);
+                const prec = Math.max(0, p.mp || 0);
+                if (prec > 0) {
+                    const rawCritPct = Math.min(100, prec * 10);
+                    const finalCritPct = rawCritPct >= 100 ? 100 : applyDestinyPct(rawCritPct, true, p);
+                    if ((Math.random() * 100) < finalCritPct) {
+                        mult *= (1 + prec * 0.20);
+                    }
+                }
             }
             if (p.classId === 'mind_controller') {
 
@@ -8908,9 +8915,11 @@
             // 破甲与【土行】超100%无视防御按同比例转增伤
             let totalIgnoreDefPct = 0;
             if (p.classId === 'ballista') totalIgnoreDefPct += 30;
+            let earthIgnoreDefPct = 0;
             if (target.wx && target.wx.earth) {
-                if (target.wx.earth.breakTurns > 0) totalIgnoreDefPct += (target.wx.earth.double ? 200 : 100);
-                else if (target.wx.earth.stacks > 0) totalIgnoreDefPct += target.wx.earth.stacks * (target.wx.earth.double ? 20 : 10);
+                if (target.wx.earth.breakTurns > 0) earthIgnoreDefPct = (target.wx.earth.double ? 200 : 100);
+                else if (target.wx.earth.stacks > 0) earthIgnoreDefPct = target.wx.earth.stacks * (target.wx.earth.double ? 20 : 10);
+                totalIgnoreDefPct += earthIgnoreDefPct;
             }
             if (!ignoreDef && battle.piercingTurns > 0) {
                 const pierPct = 40 + (battle.piercingLv - 1) * 20 + battle.roundAttackCount * 20;
@@ -8924,8 +8933,8 @@
                     }
                 }
             }
-            if (totalIgnoreDefPct > 100) {
-                mult *= (1 + (totalIgnoreDefPct - 100) / 100);
+            if (earthIgnoreDefPct > 100) {
+                mult *= (1 + (earthIgnoreDefPct - 100) / 100);
             }
             const effTargetDef = Math.max(0, Math.round(target.def * Math.max(0, 1 - totalIgnoreDefPct / 100)));
 
@@ -8940,7 +8949,7 @@
             if (dmg > 0) {
                 dmg = inflictDirectDamageToMonster(battle, target, dmg);
                 if (hasPlayerClassPassive(p, 'swordsman')) { battle.swordMarkStacks += 1; addClassProficiency(p.classId, 1); }
-                if (p.classId === 'sniper' || p.classId === 'gunslinger' || p.classId === 'destiny_master') {
+                if (isPrecisionPlayer(p)) {
                     p.mp = Math.min(dNow.maxMp, (p.mp || 0) + 1);
                     addClassProficiency(p.classId, 1);
                 }
@@ -9106,9 +9115,9 @@
                             checkMonsterDeathOrPhase(battle, curT);
                         }
                     }
-                    // 2. 连携卫士【连携】Buff：叠N层每次攻击追加N次 攻击×倍率 攻击
+                    // 2. 连携卫士【连携】Buff：叠N层每次攻击追加N次 攻击×倍率 攻击（连携卫士普攻被动【连绵不绝】额外+1段）
                     if ((battle.synergyStacks || 0) > 0 && canTriggerInLine(_trigLine, 'synergy_strike')) {
-                        const n = battle.synergyStacks;
+                        const n = battle.synergyStacks + (isBasicAttack && hasPlayerClassPassive(p, 'combo_guard') ? 1 : 0);
                         let curT = target;
                         for (let i = 0; i < n; i++) {
                             curT = resolveComboTarget(battle, curT, p);
@@ -9116,6 +9125,29 @@
                             const syDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.synergyMult || 1.5), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             addBattleLog(battle, `⚔️ 【连携】金色追击命中【${curT.name}】，造成 ${syDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, curT);
+                        }
+                    }
+                    // 2b. 连携卫士被动【连绵不绝】：普攻同步携带身上激活的 Buff 类额外攻击（速动 / 血环）
+                    if (isBasicAttack && hasPlayerClassPassive(p, 'combo_guard') && canTriggerInLine(_trigLine, 'combo_guard_buffs')) {
+                        if ((battle.swiftMotionTurns || 0) > 0) {
+                            const curT = resolveComboTarget(battle, target, p);
+                            if (curT) {
+                                const swDmg = dealPlayerDamageToMonster(battle, curT, Math.max(1, Math.round(_fD.spd * (1 + ((battle.swiftMotionLv || 1) - 1) * 0.5))), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                                addBattleLog(battle, `🌀 被动【连绵不绝·速动】追击【${curT.name}】，造成 ${swDmg} 点伤害！`);
+                                checkMonsterDeathOrPhase(battle, curT);
+                            }
+                        }
+                        if ((battle.bloodAuraStacks || 0) > 0) {
+                            const curT = resolveComboTarget(battle, target, p);
+                            if (curT) {
+                                const baRaw = Math.max(1, Math.round(_fD.maxHp * 0.05 * battle.bloodAuraStacks));
+                                const baDmg = inflictDirectDamageToMonster(battle, curT, baRaw);
+                                if (baDmg > 0) {
+                                    p.hp = Math.min(_fD.maxHp, p.hp + baDmg);
+                                    addBattleLog(battle, `🩸 被动【连绵不绝·血环】虹吸【${curT.name}】，造成 ${baDmg} 点真伤并回复等额生命！`);
+                                    checkMonsterDeathOrPhase(battle, curT);
+                                }
+                            }
                         }
                     }
                     // 3. 步枪手被动【步枪也准】：每次攻击额外追加 1 次攻击
@@ -9131,7 +9163,7 @@
                     battle._inFollowUpChain = false;
                 }
             }
-            return dmg;
+            return dmg + extraPassiveDirectDmg;
 
         }
 
@@ -9240,10 +9272,15 @@
                 target = curBasicT;
                 const hitRes = (target.id === 'world_consciousness' || p.classId === 'mind_controller')
                     ? { isDodged: false, dmgMult: 1.0, tag: '' }
-                    : resolveHitAndEvade(d.hit, Math.max(0, target.eva - (p.classId === 'ballista' ? 20 : 0)), [], target.shadowEraseTurns > 0 ? 100 : 0, getPlayerHitBonusMult(p), p.classId === 'destiny_master' ? 1 : 0);
+                    : resolveHitAndEvade(d.hit, target.eva, [], (target.shadowEraseTurns > 0 ? 100 : 0) + (p.classId === 'ballista' ? 20 : 0), getPlayerHitBonusMult(p), p.classId === 'destiny_master' ? 1 : 0);
                 if (hitRes.isDodged) {
                     hitDmgs.push('闪避');
                     addBattleLog(battle, `💨 你对【${target.name}】发起普通攻击，但被对方闪避了！`);
+                    if (hasPlayerClassPassive(p, 'destiny_master') && target.hp > 0) {
+                        const wdDmg = inflictDirectDamageToMonster(battle, target, Math.max(1, Math.round(d.hit * 10)));
+                        addBattleLog(battle, `⚡ 被动【我定】触发！【${target.name}】闪避反受 命中×10 = ${wdDmg} 点伤害！`);
+                        checkMonsterDeathOrPhase(battle, target);
+                    }
                 } else {
                     let baseRaw = p.classId === 'ballista' ? d.atk * 4 : d.atk;
                     if (hasPlayerClassPassive(p, 'mage')) { baseRaw += d.spi; addClassProficiency(p.classId, 1); }
@@ -9281,6 +9318,8 @@
                             getAliveMonsters(battle).forEach(other => {
                                 if (other.uid !== target.uid) {
                                     inflictDirectDamageToMonster(battle, other, splashDmg);
+                                    const oRect = getElementCenterRect(`monster-card-${other.uid}`);
+                                    if (oRect) playSingleImpactVfx(oRect, 'arrow', `🌧️-${splashDmg}`);
                                     addBattleLog(battle, `🌧️ 【箭雨】溅射对【${other.name}】造成 ${splashDmg} 点伤害！`);
                                     checkMonsterDeathOrPhase(battle, other);
                                 }
@@ -9295,7 +9334,9 @@
 
             let actionCost = 1;
             if (p.classId === 'ballista') {
-                if (battle.rapidReloadCharges && battle.rapidReloadCharges > 0) {
+                if (battle.rapidReloadFreeTurns && battle.rapidReloadFreeTurns > 0) {
+                    actionCost = 1;
+                } else if (battle.rapidReloadCharges && battle.rapidReloadCharges > 0) {
                     battle.rapidReloadCharges -= 1;
                     actionCost = 1;
                 } else {
@@ -9410,7 +9451,7 @@
                     return;
                 }
             }
-            if (sk.id === 'chain_link' && !(isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked)) {
+            if (sk.id === 'chain_link' && (forcedSide === 'enemy' || !(isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked))) {
                 const aliveEn = getAliveMonsters(battle);
                 if (aliveEn.length > 0 && aliveEn.every(m => (m.chainLinkTurns || 0) > 0)) {
                     showToast('敌方全体已处于【链接锁链】状态（不可叠加）！');
@@ -9424,9 +9465,10 @@
                 return;
             }
 
-            const singleTargetSkills = ['rapid_snipe', 'one_shot_snipe', 'destined_hit', 'roll_dice', 'mana_erosion', 'heavy_strike', 'assassinate', 'five_elements', 'mana_bomb', 'raging_strike', 'assault', 'qigong_wave', 'ten_thousand_swords', 'poison_arrow', 'wolf_bite', 'ghost_spike', 'despair_devour', 'purify_soundwave', 'charged_shot', 'mana_impact', 'mind_trauma', 'shadow_flurry', 'shadow_erase', 'boundless_sword_qi'];
+            const singleTargetSkills = ['rapid_snipe', 'one_shot_snipe', 'destined_hit', 'roll_dice', 'mana_erosion', 'heavy_strike', 'assassinate', 'five_elements', 'mana_bomb', 'raging_strike', 'assault', 'qigong_wave', 'ten_thousand_swords', 'poison_arrow', 'wolf_bite', 'ghost_spike', 'despair_devour', 'purify_soundwave', 'charged_shot', 'mana_impact', 'mind_trauma', 'shadow_flurry', 'shadow_erase', 'boundless_sword_qi', 'phantom_threat'];
+            const isEnemySingleHeal = forcedSide === 'enemy' && hasPlayerClassPassive(p, 'inquisitor') && ['holy_heal', 'slow_heal', 'holy_rain'].includes(sk.id);
             const target = getValidTargetMonster(battle);
-            if (singleTargetSkills.includes(sk.id) && (!target || !canTargetMonster(battle, target))) {
+            if ((singleTargetSkills.includes(sk.id) || isEnemySingleHeal) && (!target || !canTargetMonster(battle, target))) {
                 return;
             }
 
@@ -9544,6 +9586,13 @@
                 const immediateHeal = Math.round(d.spi * 5 * condenseMult * getPublicSkillProfInfo('holy_heal').mult);
                 const extraTurns = sk.level > 3 ? (sk.level - 3) : 0;
                 const hotTurns = 2 + extraTurns;
+                if (forcedSide === 'enemy' && hasPlayerClassPassive(p, 'inquisitor')) {
+                    const dmgDealt = inflictDirectDamageToMonster(battle, target, immediateHeal);
+                    const mpGain = Math.round(dmgDealt * 0.2);
+                    p.mp = Math.min(d.maxMp, p.mp + mpGain);
+                    addBattleLog(battle, `☠️ 【毒奶·圣愈术 Lv.${sk.level}】：对【${target.name}】造成 ${dmgDealt} 点无视防御伤害并回蓝 ${mpGain}！`);
+                    checkMonsterDeathOrPhase(battle, target);
+                } else {
                 p.hp = Math.min(d.maxHp, p.hp + immediateHeal);
                 if (isPriest || battle.allyChainLinked) {
                     getAliveSummons(battle).forEach(s => { s.hp = Math.min(s.maxHp, s.hp + immediateHeal); });
@@ -9562,6 +9611,7 @@
                     battle.holyHealMode = 'normal';
                     battle.playerHolyHealVal = Math.round(immediateHeal * 0.30);
                     addBattleLog(battle, `✨ 【圣愈术 Lv.${sk.level}】：回复 ${immediateHeal} 生命，接下来 ${hotTurns} 回合每回回复 ${battle.playerHolyHealVal}！`);
+                }
                 }
             } else if (sk.id === 'wolf_king_call') {
                 const sumCnt = Math.max(1, Math.floor(sk.level / 3));
@@ -9616,7 +9666,7 @@
                 battle.playerStrBuff = (battle.playerStrBuff || 0) + addStr;
                 addBattleLog(battle, `💪 你释放【力量加强 Lv.${sk.level}】：本场战斗自身【力量】主属性提升 +${addStr}！`);
             } else if (sk.id === 'chain_link') {
-                if (isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked) {
+                if (forcedSide !== 'enemy' && isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked) {
                     battle.allyChainLinked = true;
                     addBattleLog(battle, `⛓️ 牧师【链接锁链】出神入化对我方生效：全体平摊伤害并共享治疗！`);
                 } else {
@@ -9696,11 +9746,22 @@
                 addBattleLog(battle, `📣 你释放【嘲讽 Lv.${sk.level}】：强制敌方攻击自己、沉默敌方 ${silenceCnt} 次行动，自身防御 +${battle.tauntDefPct}%！`);
             } else if (sk.id === 'group_heal') {
                 const healAmt = Math.round(d.spi * (5 + (sk.level - 1) * 1));
-                p.hp = Math.min(d.maxHp, p.hp + healAmt);
-                getAliveSummons(battle).forEach(s => {
-                    s.hp = Math.min(s.maxHp, s.hp + healAmt);
-                });
-                addBattleLog(battle, `💚 【群体治疗 Lv.${sk.level}】（消耗${cost}圣力）回复了己方全体 ${healAmt} 点生命值！`);
+                if (forcedSide === 'enemy' && hasPlayerClassPassive(p, 'inquisitor')) {
+                    let totalDmg = 0;
+                    getAliveMonsters(battle).forEach(m => {
+                        totalDmg += inflictDirectDamageToMonster(battle, m, healAmt);
+                        checkMonsterDeathOrPhase(battle, m);
+                    });
+                    const mpGain = Math.round(totalDmg * 0.2);
+                    p.mp = Math.min(d.maxMp, p.mp + mpGain);
+                    addBattleLog(battle, `☠️ 【毒奶·群体治疗 Lv.${sk.level}】：对敌方全体共造成 ${totalDmg} 点无视防御伤害并回蓝 ${mpGain}！`);
+                } else {
+                    p.hp = Math.min(d.maxHp, p.hp + healAmt);
+                    getAliveSummons(battle).forEach(s => {
+                        s.hp = Math.min(s.maxHp, s.hp + healAmt);
+                    });
+                    addBattleLog(battle, `💚 【群体治疗 Lv.${sk.level}】（消耗${cost}圣力）回复了己方全体 ${healAmt} 点生命值！`);
+                }
             } else if (sk.id === 'empower') {
                 const oldEmpMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
                 battle.empowerTurns = 999;
@@ -9876,11 +9937,9 @@
            battle.slipperyFootEvaPct = 90;
            addBattleLog(battle, `💨 【脚滑 Lv.${sk.level}】：下回合获得 90% 独立技能闪避（若仍被命中则下回合行动 -1）！`);
             } else if (sk.id === 'rapid_reload') {
-
-                battle.rapidReloadCharges = (battle.rapidReloadCharges || 0) + 1 + 5 * sk.level;
-
-                addBattleLog(battle, `🏹 你释放【快速装填 Lv.${sk.level}】：接下来 ${battle.rapidReloadCharges} 次普通攻击消耗行动次数 -1！`);
-
+                battle.rapidReloadFreeTurns = Math.max(battle.rapidReloadFreeTurns || 0, 1);
+                battle.rapidReloadCharges = (battle.rapidReloadCharges || 0) + 5 * sk.level;
+                addBattleLog(battle, `🏹 你释放【快速装填 Lv.${sk.level}】：本回合内普攻消耗行动次数 -1，回合结束后仍保留 ${battle.rapidReloadCharges} 次快速装填攻击！`);
             } else if (sk.id === 'charged_shot') {
 
                 const actCost = Math.max(1, 3 - Math.floor(sk.level / 3));
@@ -10301,10 +10360,28 @@
                     for (let i = 0; i < effCount; i++) {
                         curT = resolveComboTarget(battle, curT, p);
                         if (!curT) break;
-                        sumD += dealPlayerDamageToMonster(battle, curT, d.atk * condenseMult * asProfM, false, 1.0);
+                        let hitBase = (p.classId === 'ballista' ? d.atk * 4 : d.atk) * condenseMult * asProfM;
+                        if (battle.arrowRainTurns > 0) {
+                            hitBase = Math.round(hitBase * (1.5 + (battle.arrowRainLv - 1) * 0.5));
+                        }
+                        const segD = dealPlayerDamageToMonster(battle, curT, hitBase, false, 1.0, true);
+                        sumD += segD;
+                        if (segD > 0 && battle.arrowRainTurns > 0) {
+                            const splashPct = 0.30 + (battle.arrowRainLv - 1) * 0.10;
+                            const splashDmg = Math.max(1, Math.round(segD * splashPct));
+                            getAliveMonsters(battle).forEach(other => {
+                                if (other.uid !== curT.uid) {
+                                    inflictDirectDamageToMonster(battle, other, splashDmg);
+                                    sumD += splashDmg;
+                                    const oRect = getElementCenterRect(`monster-card-${other.uid}`);
+                                    if (oRect) playSingleImpactVfx(oRect, 'arrow', `🌧️-${splashDmg}`);
+                                    checkMonsterDeathOrPhase(battle, other);
+                                }
+                            });
+                        }
                         checkMonsterDeathOrPhase(battle, curT);
                     }
-                    addBattleLog(battle, `🏹 射手【暗杀 Lv.${sk.level}】：瞬间射出 ${effCount} 次连续普攻，共造成 ${sumD} 点伤害！`);
+                    addBattleLog(battle, `🏹 射手【暗杀 Lv.${sk.level}】：瞬间射出 ${effCount} 次连续普攻${battle.arrowRainTurns > 0 ? '（含箭雨强化与溅射）' : ''}，共造成 ${sumD} 点伤害！`);
                 } else {
                     const savedStealth = battle.stealthTurns;
                     const dmg = dealPlayerDamageToMonster(battle, target, effCount * d.spd * condenseMult * asProfM, false, 1.0);
@@ -10517,6 +10594,12 @@
                         count += 1;
                         if (Math.random() < 0.01) {
                             addBattleLog(battle, `💨 【${curT.name}】触发固定 1% 闪避，在第 ${count} 段中断了觉醒【命中注定】！`);
+                            if (hasPlayerClassPassive(p, 'destiny_master') && curT.hp > 0) {
+                                const wdDmg = inflictDirectDamageToMonster(battle, curT, Math.max(1, Math.round(baseHit * 10)));
+                                totalDmg += wdDmg;
+                                addBattleLog(battle, `⚡ 被动【我定】触发！【${curT.name}】闪避反受 命中×10 = ${wdDmg} 点伤害！`);
+                                checkMonsterDeathOrPhase(battle, curT);
+                            }
                             break;
                         }
                         totalDmg += dealPlayerDamageToMonster(battle, curT, baseHit * count, false, 1.0, true, { line: createTriggerLine() });
@@ -10535,6 +10618,12 @@
                         count += 1;
                         if (Math.random() < 0.01) {
                             addBattleLog(battle, `💨 【${curT.name}】触发固定 1% 闪避，闪过了第 ${count} 段！`);
+                            if (hasPlayerClassPassive(p, 'destiny_master') && curT.hp > 0) {
+                                const wdDmg = inflictDirectDamageToMonster(battle, curT, Math.max(1, Math.round(baseHit * 10)));
+                                totalDmg += wdDmg;
+                                addBattleLog(battle, `⚡ 被动【我定】触发！【${curT.name}】闪避反受 命中×10 = ${wdDmg} 点伤害！`);
+                                checkMonsterDeathOrPhase(battle, curT);
+                            }
                         } else {
                             totalDmg += dealPlayerDamageToMonster(battle, curT, baseHit * count, false, 1.0, true, { line: createTriggerLine() });
                             checkMonsterDeathOrPhase(battle, curT);
@@ -10545,12 +10634,14 @@
                 }
             } else if (sk.id === 'roll_dice') {
                 const curPrec = Math.max(1, (p.mp || 0) + cost);
-                const allTrigger = p.classId === 'destiny_master' ? (Math.random() < 0.99) : (Math.random() < 0.01);
+                const allChance = applyDestinyProb(0.01, true, p);
+                const allTrigger = Math.random() < allChance;
+                const diceRaw = Math.max(1, Math.round(d.hit * curPrec / 10));
                 if (allTrigger) {
                     target.eva = 0;
                     target.hit = 0;
-                    const dmg = dealPlayerDamageToMonster(battle, target, Math.round(d.hit * curPrec), false, 1.0);
-                    addBattleLog(battle, `🎲 【丢筛子 Lv.${sk.level}】触发【全部生效】！清空【${target.name}】全部闪避与命中，并造成 ${dmg} 点巨额伤害！`);
+                    const dmg = dealPlayerDamageToMonster(battle, target, diceRaw, false, 1.0);
+                    addBattleLog(battle, `🎲 【丢筛子 Lv.${sk.level}】触发【全部生效】！清空【${target.name}】全部闪避与命中，并造成 ${dmg} 点（命中×精准/10）伤害！`);
                     checkMonsterDeathOrPhase(battle, target);
                 } else {
                     const r = Math.random() * 99;
@@ -10561,8 +10652,8 @@
                         target.hit = 0;
                         addBattleLog(battle, `🎲 【丢筛子】扣除【${target.name}】全部命中！`);
                     } else {
-                        const dmg = dealPlayerDamageToMonster(battle, target, Math.round(d.hit * curPrec), false, 1.0);
-                        addBattleLog(battle, `🎲 【丢筛子】对【${target.name}】造成 ${dmg} 点（命中×精准）伤害！`);
+                        const dmg = dealPlayerDamageToMonster(battle, target, diceRaw, false, 1.0);
+                        addBattleLog(battle, `🎲 【丢筛子】对【${target.name}】造成 ${dmg} 点（命中×精准/10）伤害！`);
                         checkMonsterDeathOrPhase(battle, target);
                     }
                 }
@@ -10637,7 +10728,7 @@
                 const mult = 5 + overLv;
                 let total = 0;
                 getAliveMonsters(battle).forEach(m => {
-                    total += dealPlayerDamageToMonster(battle, m, d.maxMp * mult, false, 1.0, false, { isAttack: m.uid === target.uid });
+                    total += dealPlayerDamageToMonster(battle, m, d.maxMp * mult, false, 1.0, false, { isAttack: !!(target && m.uid === target.uid) });
                     checkMonsterDeathOrPhase(battle, m);
                 });
                 addBattleLog(battle, `🌊 【以气压人 Lv.${sk.level}】倾泻满溢真气（真气上限×${mult}），对全体共造成 ${total} 点伤害！`);
@@ -11089,8 +11180,8 @@
             // 防多保护怪互保死锁：若过滤后无可选目标，则放开全部存活怪物
             const unprotected = alive.filter(m => {
                 if (m.id === 'world_consciousness' && alive.some(x => x.uid !== m.uid)) return false;
-                if (m.id === 'skeleton_king' && alive.some(x => x.id === 'king_guard')) return false;
-                if ((m.id === 'wolf_king' || m.id === 'mutant_wolf_king' || m.id === 'bei_wolf') && alive.some(x => x.uid !== m.uid && ['lone_wolf', 'wolf_pack', 'werewolf_elite'].includes(x.id))) return false;
+                if (m.id === 'skeleton_king' && alive.some(x => x.id === 'kings_guard')) return false;
+                if ((m.id === 'wolf_king' || m.id === 'mutant_wolf_king' || m.id === 'bei_advisor') && alive.some(x => x.uid !== m.uid && ['lone_wolf', 'wolf_pack', 'werewolf_elite'].includes(x.id))) return false;
                 if (m.id !== 'returning_demon_bear' && alive.some(x => x.id === 'returning_demon_bear')) return false;
                 return true;
             });
@@ -11439,7 +11530,7 @@
                 p.hp = Math.min(d.maxHp, p.hp + val);
                 addBattleLog(battle, `🧪 你消耗 1 次行动喝下【红药】，回复了 ${val} 点生命值（20%）！`);
             } else if (type === 'blue') {
-                if (['sniper', 'gunslinger', 'destiny_master'].includes(p.classId)) return showToast('精准系职业无法通过蓝药回复精准（需通过造成伤害获取）！');
+                if (isPrecisionPlayer(p)) return showToast('精准系职业无法通过蓝药回复精准（需通过造成伤害获取）！');
                 if (p.bag.bluePotion <= 0) return showToast('没有蓝药了');
                 p.bag.bluePotion -= 1;
                 const val = Math.round(d.maxMp * 0.2);
@@ -11451,7 +11542,7 @@
                 p.hp = d.maxHp;
                 addBattleLog(battle, `🍷 你消耗 1 次行动喝下【高级红药】，生命值已 100% 回满（${d.maxHp}）！`);
             } else if (type === 'highBlue') {
-                if (['sniper', 'gunslinger', 'destiny_master'].includes(p.classId)) return showToast('精准系职业无法通过高级蓝药回复精准！');
+                if (isPrecisionPlayer(p)) return showToast('精准系职业无法通过高级蓝药回复精准！');
                 if ((p.bag.highBluePotion || 0) <= 0) return showToast('没有高级蓝药了');
                 p.bag.highBluePotion -= 1;
                 p.mp = d.maxMp;
@@ -11877,7 +11968,7 @@
                 run.challengeTotalRounds = (run.challengeTotalRounds || 0) + usedRds;
                 const fullD = computePlayerDerived(p);
                 p.hp = fullD.maxHp;
-                p.mp = (p.classId === 'sniper' || p.classId === 'gunslinger' || p.classId === 'destiny_master') ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
+                p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
                 if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
                 if (run.floor >= 4) {
@@ -11911,7 +12002,7 @@
             triggerPlayerBuffVisual();
             const p = run.player;
             const d = getCombatPlayerStats(battle);
-            const isPrecCls = ['sniper', 'gunslinger', 'destiny_master'].includes(p.classId);
+            const isPrecCls = isPrecisionPlayer(p);
             const healHp = Math.max(1, Math.round(d.maxHp * 0.30));
             const healMp = isPrecCls ? 0 : Math.max(1, Math.round(d.maxMp * 0.30));
             p.hp = Math.min(d.maxHp, p.hp + healHp);
@@ -13411,6 +13502,7 @@
             if (battle.playerThornsTurns > 0) battle.playerThornsTurns -= 1;
             if (battle.piercingTurns > 0) battle.piercingTurns -= 1;
             if (battle.arrowRainTurns > 0) battle.arrowRainTurns -= 1;
+            if (battle.rapidReloadFreeTurns > 0) battle.rapidReloadFreeTurns -= 1;
             if (battle.bloodthirstTurns > 0) battle.bloodthirstTurns -= 1;
             if (battle.frenzyTurns > 0) battle.frenzyTurns -= 1;
             if (battle.tauntDefTurns > 0) battle.tauntDefTurns -= 1;
@@ -13537,7 +13629,7 @@
                     playBattleSfx('win');
                     const fullD = computePlayerDerived(p);
                     p.hp = fullD.maxHp;
-                    p.mp = (p.classId === 'sniper' || p.classId === 'gunslinger' || p.classId === 'destiny_master') ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
+                    p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
                     if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
                     run.phase = 'stage_settled';
@@ -15446,9 +15538,7 @@
             } else if (ev.type === 'otherworld_lost') {
                 return `遭遇异界专属事件【迷失】！空间坐标错乱，接下来 10 次道路选择全部变为【异界】！`;
             } else if (ev.type === 'time_turbulence_rewind') {
-                run.uncappedExpFloorsLeft = 20;
-                unit = {};
-                ev.settleSummary = `已触发【时空乱流】！即将退回第 ${ev.targetFloor || 1} 关，且接下来 20 关可无视等级限制获得全部经验！`;
+                return `🌀 触发专属奇遇【时空乱流】！即将退回第 ${ev.targetFloor || 1} 关，且接下来 20 关可无视等级限制获得全部经验！`;
             } else if (ev.type === 'end_portal') {
                 return `🌌 触发末地专属危险【末地传送门】！空间发生剧烈折叠，点击下方按钮将直接传送至第 ${ev.targetFloor || (Math.ceil((state.run.floor + 1) / 10) * 10)} 关首领决战！`;
             } else if (ev.type === 'strange_esper_blessing') {
@@ -15585,8 +15675,14 @@
             } else if (ev.type === 'otherworld_lost') {
                 run.forcedOtherworldChoicesLeft = 10;
                 unit = {};
+            } else if (ev.type === 'time_turbulence_rewind') {
+                run.uncappedExpFloorsLeft = 20;
+                run.pendingPortalFloor = ev.targetFloor || Math.max(1, run.floor - 20);
+                run.pendingPortalType = 'time_turbulence';
+                unit = {};
             } else if (ev.type === 'end_portal') {
                 run.pendingPortalFloor = ev.targetFloor || Math.min(run.maxFloor, Math.ceil((run.floor + 1) / 10) * 10);
+                run.pendingPortalType = 'end_portal';
                 unit = {};
             } else if (ev.type === 'strange_esper_blessing') {
                 unit = { ignoreSkillClassLimit: true };
@@ -15971,11 +16067,20 @@
             const run = state.run;
             if (run.pendingPortalFloor) {
                 const targetFl = run.pendingPortalFloor;
+                const portalType = run.pendingPortalType || 'end_portal';
                 run.pendingPortalFloor = null;
-                showToast(`🌌 【末地传送门】启动！已直接跨越空间传送至第 ${targetFl} 关首领决战！`);
+                run.pendingPortalType = null;
+                if (portalType === 'time_turbulence') {
+                    showToast(`🌀 【时空乱流】启动！已回溯至第 ${targetFl} 关，未来 20 关无视等级衰减获得全部经验！`);
+                } else {
+                    showToast(`🌌 【末地传送门】启动！已直接跨越空间传送至第 ${targetFl} 关首领决战！`);
+                }
                 prepareFloor(targetFl);
                 renderRunView();
                 return;
+            }
+            if (run.uncappedExpFloorsLeft && run.uncappedExpFloorsLeft > 0) {
+                run.uncappedExpFloorsLeft -= 1;
             }
             if (run.mode !== 'tutorial' && run.floor === 10 && run.phase !== 'village') {
                 run.phase = 'village';
@@ -16728,7 +16833,7 @@
                 playClickSfx();
                 const d = computePlayerDerived(p);
                 p.hp = d.maxHp;
-                p.mp = ['sniper', 'gunslinger', 'destiny_master'].includes(p.classId) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
+                p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
                 showToast('🛏️ 已在酒店免费休息，状态已回满！');
                 renderRunView();
             };
@@ -16968,7 +17073,7 @@
                 playClickSfx();
                 const d = computePlayerDerived(p);
                 p.hp = d.maxHp;
-                p.mp = ['sniper', 'gunslinger', 'destiny_master'].includes(p.classId) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
+                p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
                 showToast('🛏️ 已在城镇大酒店免费休息，状态已 100% 回满！');
                 renderRunView();
             };
@@ -17251,7 +17356,7 @@
                 playClickSfx();
                 const d = computePlayerDerived(p);
                 p.hp = d.maxHp;
-                p.mp = ['sniper', 'gunslinger', 'destiny_master'].includes(p.classId) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
+                p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : d.maxMp;
                 showToast('🛏️ 已在圣地神殿免费休息，状态已 100% 回满！');
                 renderRunView();
             };
@@ -17903,7 +18008,7 @@
                     ${extraGuide}
                     ${(run.lastBattleLogs && run.lastBattleLogs.length > 0) ? `<button id="btn-review-last-battle-log" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-black text-xs transition">📜 回看本场完整战报（共 ${run.lastBattleLogs.length} 条伤害记录）</button>` : ''}
                     <button id="btn-next-floor" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg">
-                        ${run.pendingPortalFloor ? `进入【末地传送门】直达第 ${run.pendingPortalFloor} 关 ▸` : (run.mode !== 'tutorial' && run.floor === 10 ? '前往【村庄】休整与转职 ▸' : (run.mode !== 'tutorial' && run.floor === 40 && run.maxFloor > 40 ? '前往【中心城镇】进阶转职 ▸' : (run.mode === 'endless' && run.floor >= 100 && (run.floor - 100) % 50 === 0 ? '前往【永恒圣地】高级转职 ▸' : (run.mode !== 'endless' && run.floor >= run.maxFloor ? '完成最终章结算 ▸' : `前往第 ${run.floor + 1} 关 ▸`))))}
+                        ${run.pendingPortalFloor ? (run.pendingPortalType === 'time_turbulence' ? `进入【时空乱流】回溯至第 ${run.pendingPortalFloor} 关 ▸` : `进入【末地传送门】直达第 ${run.pendingPortalFloor} 关 ▸`) : (run.mode !== 'tutorial' && run.floor === 10 ? '前往【村庄】休整与转职 ▸' : (run.mode !== 'tutorial' && run.floor === 40 && run.maxFloor > 40 ? '前往【中心城镇】进阶转职 ▸' : (run.mode === 'endless' && run.floor >= 100 && (run.floor - 100) % 50 === 0 ? '前往【永恒圣地】高级转职 ▸' : (run.mode !== 'endless' && run.floor >= run.maxFloor ? '完成最终章结算 ▸' : `前往第 ${run.floor + 1} 关 ▸`))))}
                     </button>
                 `;
                 upper.appendChild(card);
@@ -19123,7 +19228,7 @@
             const btnBlue = document.getElementById('btn-use-blue');
             if (btnBlue) btnBlue.onclick = () => {
                 if (inBattle) { playerBattleDrinkPotion('blue'); document.getElementById('char-modal').classList.add('hidden'); return; }
-                if (['sniper', 'gunslinger', 'destiny_master'].includes(p.classId)) return showToast('精准系职业无法通过蓝药回复精准（进战造成伤害获取）！');
+                if (isPrecisionPlayer(p)) return showToast('精准系职业无法通过蓝药回复精准（进战造成伤害获取）！');
                 if (p.bag.bluePotion <= 0) return showToast('没有蓝药了');
                 playClickSfx(); p.bag.bluePotion -= 1;
                 p.mp = Math.min(d.maxMp, p.mp + Math.round(d.maxMp * 0.2));
@@ -19139,7 +19244,7 @@
             const btnHBlue = document.getElementById('btn-use-hblue');
             if (btnHBlue) btnHBlue.onclick = () => {
                 if (inBattle) { playerBattleDrinkPotion('highBlue'); document.getElementById('char-modal').classList.add('hidden'); return; }
-                if (['sniper', 'gunslinger', 'destiny_master'].includes(p.classId)) return showToast('精准系职业无法通过高级蓝药回复精准！');
+                if (isPrecisionPlayer(p)) return showToast('精准系职业无法通过高级蓝药回复精准！');
                 if ((p.bag.highBluePotion || 0) <= 0) return showToast('没有高级蓝药了');
                 playClickSfx(); p.bag.highBluePotion -= 1; p.mp = d.maxMp;
                 showToast(`🍷 喝下高级蓝药，${p.energyName || '精力'}已 100% 回满！`); renderCharModal(); renderRunView();
@@ -19788,7 +19893,7 @@
                     quick_reload: { cost: '0精准', cap: '进阶6级', detail: '步枪手专属：瞬间回满精准，本战命中扣除 max(20, 100-(Lv-1)*5)；降至最低扣除20（Lv.17+）后使用额外获得2回合每回+3精准Buff（之后每级+1回合，每3级每回精准+1）。' },
                     all_methods: { cost: '须100%满万能(消耗全部)', cap: '高阶15级(+天尊5/+觉醒10)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
                     destined_hit: { cost: '须满精准(消耗全部精准)', cap: '高阶15级', detail: '命运我定专属：未觉醒时发动5段独立攻击，每段90%(命运95%)概率额外+1段；觉醒后改为无限连续攻击直到敌方闪避！每段造成 命中×当前段数 伤害，且所有怪物（含0闪避/世界意识）均固定保留1%闪避率。' },
-                    roll_dice: { cost: '10点精准', cap: '高阶15级', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
+                    roll_dice: { cost: '10点精准', cap: '高阶15级', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
                 };
                 const getSkillDetailBoxHtml = (sk) => {
                     const info = SKILL_FULL_DETAIL_MAP[sk.id];
@@ -20694,7 +20799,7 @@
             }
             function getLeaderboardClassLineage(classId) {
                 if (!classId) return 'freelancer';
-                if (classId === 'all_methods') return 'all_methods';
+                if (classId === 'wanfa_tianzun' || classId === 'all_methods') return 'wanfa_tianzun';
                 const cls = getClassConfig(classId);
                 return cls && cls.baseClassId ? cls.baseClassId : classId;
             }
@@ -20709,7 +20814,7 @@
                 { id: 'assassin', name: '刺客' },
                 { id: 'priest', name: '牧师' },
                 { id: 'summoner', name: '召唤师' },
-                { id: 'all_methods', name: '万法天尊' }
+                { id: 'wanfa_tianzun', name: '万法天尊' }
             ];
             function getPlayerChallengeStatForDiff(playerItem, mode, diffFilter) {
                 const chal = playerItem.challengeRecords && playerItem.challengeRecords[mode];
@@ -22382,7 +22487,14 @@
                         const dmg = dealPvpDmg(curTarget, Math.round(raw), false);
                         vfxPayload.tookDmg = dmg > 0; vfxPayload.label = `🛡️协同-${dmg}`;
                         addLog(`🛡️ 【${me.name}】释放【协同打击 Lv.${sk.level}】命中【${curTarget.name}】，造成 ${dmg} 点伤害！`);
-                    } else if (sk.id === 'arrow_barrage' || sk.id === 'rapid_burst' || sk.id === 'machine_gun') {
+                    } else if (sk.id === 'rapid_burst') {
+                        const maxStk = 3 + (sk.level - 1);
+                        const addStk = 1 + Math.floor(sk.level / 3);
+                        me.rapidBurstStacks = Math.min(maxStk, (me.rapidBurstStacks || 0) + addStk);
+                        me.rapidBurstTurns = 2;
+                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = `✨连发×${me.rapidBurstStacks}`;
+                        addLog(`✨ 【${me.name}】开启【连发 Lv.${sk.level}】叠至 ${me.rapidBurstStacks}/${maxStk} 层（持续2回合）！`);
+                    } else if (sk.id === 'arrow_barrage' || sk.id === 'machine_gun') {
                         const hits = sk.id === 'machine_gun' ? (4 + sk.level) : (3 + Math.floor(sk.level / 2));
                         let tot = 0;
                         for (let i = 0; i < hits; i++) {
@@ -22419,9 +22531,11 @@
                         vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = curAllies.map(a => a.id); vfxPayload.label = `💚+${h}`;
                         addLog(`💚 【${me.name}】释放【${sk.name} Lv.${sk.level}】，友方全体回复 +${h} 生命！`);
                     } else if (sk.id === 'quick_reload') {
-                        me.rapidReloadCharges = (me.rapidReloadCharges || 0) + 2 + sk.level * 2;
-                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = '🔄快速装填';
-                        addLog(`🔄 【${me.name}】释放【快速装填 Lv.${sk.level}】，获得 ${me.rapidReloadCharges} 次快速普攻充能！`);
+                        const pen = Math.max(20, 100 - (sk.level - 1) * 5);
+                        me.hit = Math.max(0, (me.hit || 0) - pen);
+                        me.mp = me.maxMp;
+                        vfxPayload.isSelfOrAlly = true; vfxPayload.targetIds = [me.id]; vfxPayload.label = '🔄快速上膛';
+                        addLog(`🔄 【${me.name}】释放【快速上膛 Lv.${sk.level}】，回满能量（${me.mp}/${me.maxMp}），本战命中 -${pen}！`);
                     } else if (sk.id === 'rapid_snipe' || sk.id === 'one_shot_snipe' || sk.id === 'precision_hit' || sk.id === 'destined_hit') {
                         const mult = sk.id === 'one_shot_snipe' ? (4.0 + sk.level * 1.2) : (2.2 + sk.level * 0.6);
                         const dmg = dealPvpDmg(curTarget, Math.round((myEff.atk + myEff.hit * 2) * mult), sk.id === 'destined_hit');
@@ -22584,6 +22698,12 @@
                             const splash = Math.max(1, Math.round(seg * (0.30 + ((me.arrowRainLv || 1) - 1) * 0.10)));
                             enemies.forEach(o => { if (o.id !== target.id && o.hp > 0) applyPvpRawLoss(o, splash, false); });
                         }
+                        if (me.rapidBurstTurns > 0 && (me.rapidBurstStacks || 0) > 0 && target.hp > 0) {
+                            for (let rb = 0; rb < me.rapidBurstStacks; rb++) {
+                                if (target.hp <= 0) break;
+                                total += dealPvpDmg(target, Math.max(1, Math.round(myEff.spd)), false);
+                            }
+                        }
                     }
                     if (me.frenzyTurns > 0 || me.bloodthirstTurns > 0) applyPvpLifesteal(total, me.bloodthirstPct || 30);
                     if (me.classId === 'ballista') {
@@ -22676,6 +22796,7 @@
                             if (pl.slipperyFootTurns > 0) pl.slipperyFootTurns -= 1;
                             if (pl.piercingTurns > 0) pl.piercingTurns -= 1;
                             if (pl.arrowRainTurns > 0) pl.arrowRainTurns -= 1;
+                            if (pl.rapidBurstTurns > 0) { pl.rapidBurstTurns -= 1; if (pl.rapidBurstTurns <= 0) pl.rapidBurstStacks = 0; }
                             if (pl.tauntDefTurns > 0) pl.tauntDefTurns -= 1;
                             if (pl.stealthTurns > 0) pl.stealthTurns -= 1;
                             if (pl.heavyWoundTurns > 0) pl.heavyWoundTurns -= 1;
