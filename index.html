@@ -9115,9 +9115,10 @@
                             checkMonsterDeathOrPhase(battle, curT);
                         }
                     }
+                    const isBasicAtk = !!(opts && opts.isBasicAttack);
                     // 2. 连携卫士【连携】Buff：叠N层每次攻击追加N次 攻击×倍率 攻击（连携卫士普攻被动【连绵不绝】额外+1段）
                     if ((battle.synergyStacks || 0) > 0 && canTriggerInLine(_trigLine, 'synergy_strike')) {
-                        const n = battle.synergyStacks + (isBasicAttack && hasPlayerClassPassive(p, 'combo_guard') ? 1 : 0);
+                        const n = battle.synergyStacks + (isBasicAtk && hasPlayerClassPassive(p, 'combo_guard') ? 1 : 0);
                         let curT = target;
                         for (let i = 0; i < n; i++) {
                             curT = resolveComboTarget(battle, curT, p);
@@ -9128,7 +9129,7 @@
                         }
                     }
                     // 2b. 连携卫士被动【连绵不绝】：普攻同步携带身上激活的 Buff 类额外攻击（速动 / 血环）
-                    if (isBasicAttack && hasPlayerClassPassive(p, 'combo_guard') && canTriggerInLine(_trigLine, 'combo_guard_buffs')) {
+                    if (isBasicAtk && hasPlayerClassPassive(p, 'combo_guard') && canTriggerInLine(_trigLine, 'combo_guard_buffs')) {
                         if ((battle.swiftMotionTurns || 0) > 0) {
                             const curT = resolveComboTarget(battle, target, p);
                             if (curT) {
@@ -9289,7 +9290,7 @@
                         baseRaw = Math.round(baseRaw * (1.5 + (battle.arrowRainLv - 1) * 0.5));
                     }
 
-                    const dmg = dealPlayerDamageToMonster(battle, target, baseRaw, false, hitRes.dmgMult, true);
+                    const dmg = dealPlayerDamageToMonster(battle, target, baseRaw, false, hitRes.dmgMult, true, { isBasicAttack: true });
                     totalDealtToTarget += dmg;
                     hitDmgs.push(dmg);
                     if (dmg <= 0) {
