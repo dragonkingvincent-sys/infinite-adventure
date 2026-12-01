@@ -2651,7 +2651,7 @@
                     { name: '鬼身', type: '被动抵伤', desc: '生命低于1点后扣除等量蓝量抵消伤害。' },
                     { name: '夺舍', type: '被动复活', desc: '死后牺牲存活的下位怪物复活并降至对应等级，最多复活2次。' },
                     { name: '堕落', type: '被动分裂', desc: '开局分裂为2个60%属性的个体，两个个体全部死亡后才会出现100%完全体。' },
-                    { name: '魂力共鸣', type: '被动反制', desc: '玩家释放主动技能时，消耗对应蓝量同步释放反制技能。' },
+                    { name: '魂力共鸣', type: '被动反制', desc: '玩家释放非自身增益类主动技能时，消耗对应蓝量同步释放反制效果（反制伤害可被闪避）。' },
                     { name: '魂力剥夺', type: '主动汲蓝', desc: '扣除敌方蓝量上限 10%（每级+2%）的蓝量，并造成扣除蓝量/2的伤害。' },
                     { name: '魂力摆渡', type: '绝杀技能', desc: '仅在第3回合过后释放；耗20%蓝量，10%几率直接斩杀，否则造成消耗蓝量10%伤害。' }
                 ]
@@ -10848,27 +10848,46 @@
                 battle.playerActionsLeft = savedActs + bonusActsFromSubSkills;
             }
             if (battle.isCastingAllMethods) return;
-            // 堕落灵魂被动【魂力共鸣】：玩家释放主动技能时，消耗对应蓝量同步释放反制效果
-            getAliveMonsters(battle).forEach(fm => {
-                if (fm.id === 'fallen_soul' && fm.mp >= cost && p.hp > 0) {
-                    fm.mp = Math.max(0, fm.mp - cost);
-                    const effDef = getEffectivePlayerDef(battle, d.def);
-                    if (['holy_heal', 'group_heal'].includes(sk.id)) {
-                        const fHeal = Math.round(fm.spi * 5);
-                        fm.hp = Math.min(fm.maxHp, fm.hp + fHeal);
-                        addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步释放【${sk.name}】回复 ${fHeal} 生命！`);
-                    } else if (['mana_shield', 'group_shield', 'blood_shield'].includes(sk.id)) {
-                        const fSh = Math.round(fm.spi * 5);
-                        fm.shield = (fm.shield || 0) + fSh;
-                        addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步释放【${sk.name}】获得 ${fSh} 护盾！`);
-                    } else {
-                        const resRaw = Math.max(fm.spi, fm.atk) * 2;
-                        const resDmg = calcDamageWithDefense(resRaw, effDef, false, 1.0);
-                        const actual = applyIncomingDamageToPlayer(battle, resDmg, fm);
-                        addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】，对你造成 ${actual} 点伤害！`);
+            // 堕落灵魂被动【魂力共鸣】：玩家释放非自身增益类主动技能时，消耗对应蓝量同步释放反制效果（反制伤害走正常闪避判定）
+            const isSelfBuffForFallenResonance = [
+                'thorns', 'strength_boost', 'swift_motion', 'battle_sense', 'condense', 'super_armor',
+                'piercing_arrow', 'arrow_rain', 'frenzy', 'empower', 'stealth', 'skillful_force', 'sword_heart',
+                'khorne_rage', 'blood_aura', 'infinite_vitality', 'slippery_foot', 'rapid_reload', 'meditation',
+                'shadow_blessing', 'man_sword_unity', 'burn_origin', 'enhance_summons', 'contemplate_all',
+                'hit_intercept', 'precision_hit', 'stress_response', 'synergy_strike', 'rapid_burst',
+                'phantom_mirage', 'despair_shield', 'courting_death', 'enlightened', 'quick_reload',
+                'wolf_king_call_mutant', 'summon_stone_spirit'
+            ].includes(sk.id) || (['slow_heal', 'holy_rain'].includes(sk.id) && forcedSide !== 'enemy');
+            if (!isSelfBuffForFallenResonance) {
+                getAliveMonsters(battle).forEach(fm => {
+                    if (fm.id === 'fallen_soul' && fm.mp >= cost && p.hp > 0) {
+                        fm.mp = Math.max(0, fm.mp - cost);
+                        const effDef = getEffectivePlayerDef(battle, d.def);
+                        if (['holy_heal', 'group_heal'].includes(sk.id) && forcedSide !== 'enemy') {
+                            const fHeal = Math.round(fm.spi * 5);
+                            fm.hp = Math.min(fm.maxHp, fm.hp + fHeal);
+                            addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步释放【${sk.name}】回复 ${fHeal} 生命！`);
+                        } else if (['mana_shield', 'group_shield', 'blood_shield'].includes(sk.id)) {
+                            const fSh = Math.round(fm.spi * 5);
+                            fm.shield = (fm.shield || 0) + fSh;
+                            addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步释放【${sk.name}】获得 ${fSh} 护盾！`);
+                        } else {
+                            const resHit = checkPlayerDodgeAndReact(battle, fm);
+                            if (resHit.isDodged) {
+                                playSignatureSfx('stealth_vanish');
+                                const pRect = getPlayerHudRect();
+                                spawnFloatingNumber(pRect.cx, pRect.cy - 10, '💨 闪避!', '#38bdf8', '#0284c7', 15);
+                                addBattleLog(battle, `💨 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】，但被你成功闪避！`);
+                            } else {
+                                const resRaw = Math.max(fm.spi, fm.atk) * 2 * (resHit.dmgMult || 1.0);
+                                const resDmg = calcDamageWithDefense(resRaw, effDef, false, 1.0);
+                                const actual = applyIncomingDamageToPlayer(battle, resDmg, fm);
+                                addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】${resHit.tag || ''}，对你造成 ${actual} 点伤害！`);
+                            }
+                        }
                     }
-                }
-            });
+                });
+            }
             if (isPlayerTrulyDefeated(battle)) {
                 handlePlayerDefeated('fallen_soul');
                 return;
