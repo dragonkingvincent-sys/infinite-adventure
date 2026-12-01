@@ -18111,6 +18111,8 @@
                     playClickSfx(); p.coins -= 2000; p.bonusMp = (p.bonusMp || 0) + 300; p.mp += 300;
                     showToast(`💧 异界强化成功：永久${p.energyName || '蓝量'}上限 +300！`); renderRunView();
                 };
+                const sellAllBtn = card.querySelector('#btn-sell-all-books');
+                if (sellAllBtn) sellAllBtn.onclick = () => sellAllSkillBooks(p);
                 card.querySelectorAll('.btn-sell-book').forEach(btn => {
                     btn.onclick = () => sellOneSkillBook(p, btn.getAttribute('data-sell-book'));
                 });
@@ -18184,6 +18186,8 @@
                     showToast('购买成功！【蓝药】+1');
                     renderRunView();
                 };
+                const sellAllBtn = card.querySelector('#btn-sell-all-books');
+                if (sellAllBtn) sellAllBtn.onclick = () => sellAllSkillBooks(p);
                 card.querySelectorAll('.btn-sell-book').forEach(btn => {
                     btn.onclick = () => sellOneSkillBook(p, btn.getAttribute('data-sell-book'));
                 });
