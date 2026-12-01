@@ -5024,7 +5024,8 @@
 
         function playSingleImpactVfx(rect, style = 'slash', dmgLabel = '') {
             if (!rect) return;
-            const { cx, cy } = rect;
+            const cx = Number.isFinite(rect.cx) ? rect.cx : ((rect.left || 0) + (rect.width || rect.w || 0) / 2);
+            const cy = Number.isFinite(rect.cy) ? rect.cy : ((rect.top || 0) + (rect.height || rect.h || 0) / 2);
             const ox = Math.round((Math.random() - 0.5) * 34);
             const oy = Math.round((Math.random() - 0.5) * 18);
 
@@ -5144,10 +5145,12 @@
                     const st = wxMap[item.el] || wxMap.fire;
                     const off = offsets[i % offsets.length];
                     const shiftedRect = {
-                        left: baseRect.left + off.dx,
-                        top: baseRect.top + off.dy,
-                        width: baseRect.width,
-                        height: baseRect.height
+                        cx: baseRect.cx + off.dx,
+                        cy: baseRect.cy + off.dy,
+                        w: baseRect.w || baseRect.width || 120,
+                        h: baseRect.h || baseRect.height || 80,
+                        left: (baseRect.left || 0) + off.dx,
+                        top: (baseRect.top || 0) + off.dy
                     };
                     const stkText = item.stacks ? `(${item.stacks}层)` : '';
                     setTimeout(() => {
@@ -5229,8 +5232,8 @@
 
             // 【箭雨】专属：5回合强化Buff，释放时播放自身增益演出（普攻溅射时再射向其他敌人）
             if (skillId === 'arrow_rain') {
-                playSignatureSfx('buff_up');
-                const pRect = getElementCenterRect('player-battle-card') || getElementCenterRect('battle-player-status') || { x: window.innerWidth * 0.5, y: window.innerHeight * 0.72 };
+                playSignatureSfx('buff_power');
+                const pRect = getPlayerHudRect();
                 playSingleImpactVfx(pRect, 'buff', '🌧️ 箭雨开启!');
                 return;
             }
@@ -13265,18 +13268,22 @@
                             addBattleLog(battle, `🍂 【${m.name}】释放【饥荒之力】（自身 ${m.famineStacks || 1} 层），造成 ${actual} 点伤害！`);
                         } else if (Math.random() < 0.5) {
                             const sumLv = skillLv * 2;
-                            for (let k = 0; k < 5; k++) battle.monsters.push(createMonsterInstance('rich_man', sumLv, 1.0, true));
+                            const room = Math.max(0, 15 - getAliveMonsters(battle).length);
+                            const addCnt = Math.min(5, room);
+                            for (let k = 0; k < addCnt; k++) battle.monsters.push(createMonsterInstance('rich_man', sumLv, 1.0, true));
                             recalcMonstersDynamicStats(battle);
                             playSignatureSfx('summon_portal');
-                            playSingleImpactVfx(mRect, 'summon', '💰 召唤富人 ×5');
-                            addBattleLog(battle, `💰 【${m.name}】释放【召唤富人 Lv.${skillLv}】：召唤了 5 个【富人 Lv.${sumLv}】！`);
+                            playSingleImpactVfx(mRect, 'summon', addCnt > 0 ? `💰 召唤富人 ×${addCnt}` : '💰 场上已满');
+                            addBattleLog(battle, addCnt > 0 ? `💰 【${m.name}】释放【召唤富人 Lv.${skillLv}】：召唤了 ${addCnt} 个【富人 Lv.${sumLv}】！` : `💰 【${m.name}】尝试召唤富人，但场上怪物已达上限！`);
                         } else {
                             const sumLv = skillLv * 2;
-                            for (let k = 0; k < 10; k++) battle.monsters.push(createMonsterInstance('starving_civilian', sumLv, 1.0, true));
+                            const room = Math.max(0, 15 - getAliveMonsters(battle).length);
+                            const addCnt = Math.min(10, room);
+                            for (let k = 0; k < addCnt; k++) battle.monsters.push(createMonsterInstance('starving_civilian', sumLv, 1.0, true));
                             recalcMonstersDynamicStats(battle);
                             playSignatureSfx('summon_portal');
-                            playSingleImpactVfx(mRect, 'summon', '🔥 召唤饥民 ×10');
-                            addBattleLog(battle, `🔥 【${m.name}】释放【召唤饥民 Lv.${skillLv}】：召唤了 10 个【饥民 Lv.${sumLv}】！`);
+                            playSingleImpactVfx(mRect, 'summon', addCnt > 0 ? `🔥 召唤饥民 ×${addCnt}` : '🔥 场上已满');
+                            addBattleLog(battle, addCnt > 0 ? `🔥 【${m.name}】释放【召唤饥民 Lv.${skillLv}】：召唤了 ${addCnt} 个【饥民 Lv.${sumLv}】！` : `🔥 【${m.name}】尝试召唤饥民，但场上怪物已达上限！`);
                         }
                     } else if (m.id === 'rich_man') {
                         const fieldFamine = (battle.playerFamineStacks || 0);
@@ -13579,7 +13586,7 @@
                 const dimPool = ['str', 'vit', 'agi', 'int', 'wis'];
                 const pk = dimPool[Math.floor(Math.random() * dimPool.length)];
                 if (!battle.playerDimPenalty) battle.playerDimPenalty = {};
-                battle.playerDimPenalty[pk] = (battle.playerDimPenalty[pk] || 0) + 10;
+                battle.playerDimPenalty[pk] = Math.min(80, (battle.playerDimPenalty[pk] || 0) + 10);
                 getAliveMonsters(battle).forEach(m => {
                     if (m.id !== 'rich_man') m.famineStacks = (m.famineStacks || 0) + 1;
                 });
