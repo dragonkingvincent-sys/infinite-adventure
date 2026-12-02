@@ -918,13 +918,13 @@
                         </button>
                     </div>
 
-                    <!-- 无限榜/伤害榜/生存榜专属：按难度排行切换栏 -->
+                    <!-- 无限榜/伤害榜/生存榜专属：按职业系排行切换栏 -->
                     <div id="leaderboard-diff-filter" class="hidden pt-1">
                         <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-0.5">
-                            <span>📌 按职业排行（进阶归入初阶 · 万法天尊独立）：</span>
-                            <span id="lb-current-diff-label" class="text-amber-400 font-bold">当前：全职业</span>
+                            <span>📌 按职业排行（进阶归入初阶 · 高阶独立）：</span>
+                            <span id="lb-current-diff-label" class="text-amber-400 font-bold">当前：全职业总榜</span>
                         </div>
-                        <div class="grid grid-cols-6 gap-1">
+                        <div class="grid grid-cols-5 gap-1">
                             <button data-lb-diff="all" class="btn-lb-diff py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950">全职业</button>
                             <button data-lb-diff="freelancer" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">散人</button>
                             <button data-lb-diff="warrior" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">战士</button>
@@ -934,8 +934,10 @@
                             <button data-lb-diff="swordsman" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">剑客</button>
                             <button data-lb-diff="assassin" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">刺客</button>
                             <button data-lb-diff="priest" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">牧师</button>
-                            <button data-lb-diff="summoner" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">召唤</button>
-                            <button data-lb-diff="all_methods" class="btn-lb-diff col-span-2 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">万法天尊</button>
+                            <button data-lb-diff="qigong" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">气功师</button>
+                            <button data-lb-diff="sniper" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">狙击手</button>
+                            <button data-lb-diff="wanfa_tianzun" class="btn-lb-diff col-span-2 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">万法天尊</button>
+                            <button data-lb-diff="destiny_master" class="btn-lb-diff col-span-2 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">命运我定</button>
                         </div>
                     </div>
 
@@ -1758,7 +1760,7 @@
                     int: '+60圣力、+2闪避',
                     wis: '+8精神强度、+4命中'
                 },
-                passiveText: '【毒奶】：继承【圣骑士】；所有恢复技能释放时可选择对我方或敌方使用（Buff类无视防御，直接类按正常攻击），并回复 伤害×20% 圣力。',
+                passiveText: '【毒奶】：继承【圣骑士】；所有恢复技能释放时可选择对我方或敌方使用（对敌方造成无视防御伤害），并回复 伤害×20% 圣力。',
                 exclusiveSkills: ['slow_heal', 'holy_rain'],
                 desc: '【牧师进阶】第40关城镇转职解锁 · 被动【毒奶】，专属【缓慢治疗】【圣雨】'
             },
@@ -2070,7 +2072,7 @@
             },
             assault: {
                 id: 'assault', classId: 'assassin', name: '强袭',
-                desc: '消耗所有影力，造成攻击力500%伤害，并跳过下回合行动。每升1级 +100%伤害。'
+                desc: '不跳过下回合、不退出隐身，对单体造成 速度×2 伤害；每升1级额外 +0.5倍速度伤害。'
             },
             qigong_wave: {
                 id: 'qigong_wave', classId: 'qigong', name: '气功波',
@@ -2200,7 +2202,7 @@
 
                 id: 'chaos_field', classId: 'mind_controller', isAdvSkill: true, name: '乱心立场',
 
-                desc: '对所有敌方施加Debuff使其随机攻击全场目标，若攻击到敌方队友则伤害×5；每升1级内讧伤害+200%。'
+                desc: '对敌方全体施加持续5回合的精神错乱Debuff：每回合有概率错乱攻击队友（单怪时会打自己），内讧伤害倍率 1+0.5×(Lv-1)。'
 
             },
 
@@ -2234,7 +2236,7 @@
 
                 id: 'shadow_blessing', classId: 'shadow_assassin', isAdvSkill: true, name: '影子庇佑',
 
-                desc: '消耗20%影力，对自己施加Buff无视接下来 5 次攻击；每升1级无视次数+1。'
+                desc: '对自己施加Buff无视接下来 5 次任意攻击（面对多段技能每段扣1层）；每升1级无视次数+1。'
 
             },
 
@@ -2580,7 +2582,7 @@
                 fiveDims: '天灾阶终极存在 · 单独生成 · 死亡后【富人】【饥民】不随同死亡',
                 growth: '每级 +100% 基础面板属性',
                 skills: [
-                    { name: '饥荒', type: '被动削弱', desc: '每回合为所有人叠加 1 层 Debuff，随机减少敌方 10% 主属性直到战斗结束，无叠加上限。不可升级。' },
+                    { name: '饥荒', type: '被动削弱', desc: '每回合为所有人叠加 1 层 Debuff，随机减少敌方 10% 主属性直到战斗结束（单项主属性最高削减 80%）。不可升级。' },
                     { name: '感同身受', type: '被动汲取', desc: '敌方所有回复行为都会为【饥荒】回复 30% 数值。不可升级。' },
                     { name: '人相食', type: '被动成长', desc: '场上有人死亡时减少 1 层饥荒，自身按攻击力获得场上饥荒层数加成。不可升级。' },
                     { name: '召唤富人', type: '主动召唤', desc: '消耗蓝量×5，召唤 5 个【富人】（等级 = 技能等级×2）。' },
@@ -8632,7 +8634,7 @@
                 rem -= abs;
                 addBattleLog(battle, `🛡️ 【${target.name}】的护盾抵消了 ${abs} 点伤害（剩余护盾 ${target.shield}）！`);
             }
-            if (rem <= 0) return 0;
+            if (rem <= 0) return effectiveLoss;
 
             if (target.hasGhostBody && target.hp - rem < 1 && target.mp > 0) {
                 const fatalPart = rem - (target.hp - 1);
@@ -8753,10 +8755,7 @@
                 addBattleLog(battle, `✨ 【${target.name}】处于【无敌】状态，免疫了你的攻击！`);
                 return 0;
             }
-            // 战士职业被动：每次攻击消耗 20% 护盾
-            if (!opts || opts.isAttack !== false) {
-                consumeWarriorAttackShield(battle, p);
-            }
+
 
             let mult = customMult;
 
@@ -8841,9 +8840,12 @@
             let finalRaw = rawDamage;
 
             if (hasPlayerClassPassive(p, 'warrior') && battle.playerShield > 0) {
-
-                finalRaw += Math.round(battle.playerShield * 0.20); addClassProficiency(p.classId, 1);
-
+                const warShieldBonus = Math.round(battle.playerShield * 0.20);
+                finalRaw += warShieldBonus;
+                addClassProficiency(p.classId, 1);
+                if (!opts || opts.isAttack !== false) {
+                    consumeWarriorAttackShield(battle, p);
+                }
             }
 
             if (hasPlayerClassPassive(p, 'knight')) {
@@ -11134,31 +11136,50 @@
                 }
             }
 
-            // 1) 独立【魔力护盾】层（护盾防御仅对魔力护盾生效，不与普通护盾混池）
+            const extraShieldDef = (battle.playerShieldDef || 0);
+            // 1) 独立【魔力护盾】层（魔盾防御仅对魔力护盾生效，可与【气道通神】护盾防御叠加）
             if ((battle.manaShieldVal || 0) > 0 && rem > 0) {
-                const msRem = Math.max(0, rem - (battle.manaShieldDef || 0));
+                const totMsDef = (battle.manaShieldDef || 0) + extraShieldDef;
+                const msRem = Math.max(0, rem - totMsDef);
                 const msAbs = Math.min(battle.manaShieldVal, msRem);
                 battle.manaShieldVal -= msAbs;
                 rem = Math.max(0, msRem - msAbs);
                 shieldAbsorbed += msAbs;
                 if (battle.manaShieldVal <= 0) { battle.manaShieldVal = 0; battle.manaShieldDef = 0; }
-                addBattleLog(battle, `🔮 【魔力护盾】独立抵消了 ${msAbs} 点伤害（剩余魔盾 ${battle.manaShieldVal}）！`);
+                if (msAbs > 0) {
+                    addBattleLog(battle, `🔮 【魔力护盾】独立抵消了 ${msAbs} 点伤害（剩余魔盾 ${battle.manaShieldVal}）！`);
+                } else {
+                    addBattleLog(battle, `🔮 【魔力护盾】护盾防御(${totMsDef})完全抵挡了本次伤害（剩余魔盾 ${battle.manaShieldVal}）！`);
+                }
             }
             // 2) 独立【血盾】虚假生命层
             if ((battle.bloodShield || 0) > 0 && (battle.bloodShieldTurns || 0) > 0 && rem > 0) {
-                const bsAbs = Math.min(battle.bloodShield, rem);
+                const bsRem = Math.max(0, rem - extraShieldDef);
+                const bsAbs = Math.min(battle.bloodShield, bsRem);
                 battle.bloodShield -= bsAbs;
-                rem -= bsAbs;
+                rem = Math.max(0, bsRem - bsAbs);
                 shieldAbsorbed += bsAbs;
-                addBattleLog(battle, `🩸 【血盾】抵消了 ${bsAbs} 点伤害（剩余血盾 ${battle.bloodShield}）！`);
+                if (bsAbs > 0) {
+                    addBattleLog(battle, `🩸 【血盾】抵消了 ${bsAbs} 点伤害（剩余血盾 ${battle.bloodShield}）！`);
+                } else {
+                    addBattleLog(battle, `🩸 【血盾】护盾防御(${extraShieldDef})完全抵挡了本次伤害（剩余血盾 ${battle.bloodShield}）！`);
+                }
             }
             // 3) 普通护盾层
             if (battle.playerShield > 0 && rem > 0) {
-                const absorbed = Math.min(battle.playerShield, rem);
+                const shRem = Math.max(0, rem - extraShieldDef);
+                const absorbed = Math.min(battle.playerShield, shRem);
                 battle.playerShield -= absorbed;
-                rem -= absorbed;
+                rem = Math.max(0, shRem - absorbed);
                 shieldAbsorbed += absorbed;
-                addBattleLog(battle, `🛡️ 护盾抵消了 ${absorbed} 点伤害（剩余护盾 ${battle.playerShield}）！`);
+                if (absorbed > 0) {
+                    addBattleLog(battle, `🛡️ 护盾抵消了 ${absorbed} 点伤害（剩余护盾 ${battle.playerShield}）！`);
+                } else {
+                    addBattleLog(battle, `🛡️ 护盾防御(${extraShieldDef})完全抵挡了本次伤害（剩余护盾 ${battle.playerShield}）！`);
+                }
+            }
+            if ((battle.playerShield || 0) <= 0 && (battle.manaShieldVal || 0) <= 0 && !((battle.bloodShield || 0) > 0 && (battle.bloodShieldTurns || 0) > 0)) {
+                battle.playerShieldDef = 0;
             }
 
             if (rem <= 0) return shieldAbsorbed;
@@ -15821,7 +15842,7 @@
             const newly = [];
 
             // 先检查【超越极限】：在没通关后续关卡（story_2 ~ story_5）的情况下使用初阶职业通关剧情～1地狱模式
-            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5'].some(sid => {
+            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5', 'epic_1'].some(sid => {
                 const rec = state.stageClearRecords[sid];
                 return rec && Object.keys(rec).some(k => rec[k]);
             });
@@ -15872,7 +15893,7 @@
             if (ALL_STORY_STAGE_IDS.every(sid => state.stageClearRecords[sid]?.hell)) unlockAchievement('ach_true_player', newly);
 
             // 4. 特殊条件成就（英雄特攻 / 弑神[人祸] / 人定胜天[天灾] / 散人地狱 / 初阶地狱）
-            if (run.encounteredHero || diffId === 'hell') {
+            if (run.encounteredHero || ['hell', 'inhuman', 'transcend'].includes(diffId)) {
                 unlockAchievement('ach_god_slayer', newly);
             }
             if (run.encounteredCalamity) {
@@ -19875,7 +19896,7 @@
                     thorns: { cost: '标准公共蓝耗(30+(Lv-1)×10)', cap: '可升级', detail: '进入防守姿态并获得5回合反伤Buff：每次受击对攻击者造成 防御×(1+Lv) 无视防御反伤。' },
                     mana_erosion: { cost: '标准公共蓝耗', cap: '可升级', detail: '施加持续3回合(+1回合/级)的魔力侵蚀，初始叠2层(+1层/3级)，上限6层，每层每回合造成 精神×1 真伤；叠满6层立即引爆造成 6×剩余回合×2×精神 真伤。' },
                     heavy_strike: { cost: '标准公共蓝耗', cap: '可升级', detail: '造成1次重击攻击伤害，并附加3回合【重伤】（血上限-20%，每级+5%）；目标低于斩杀线直接斩杀。' },
-                    holy_heal: { cost: '精神×max(1, 2-(Lv-1)×0.5)', cap: '可升级', detail: '立即回复 精神×5 生命，随后2回合持续回复30%；审判者【毒奶】可弹窗选对敌方使用（按正常攻击算，回伤害×20%圣力）。' },
+                    holy_heal: { cost: '精神×max(1, 2-(Lv-1)×0.5)', cap: '可升级', detail: '立即回复 精神×5 生命，随后2回合持续回复30%；审判者【毒奶】可弹窗选对敌方使用（造成无视防御伤害并回伤害×20%圣力）。' },
                     wolf_king_call_mutant: { cost: '标准公共蓝耗×2', cap: '可升级', detail: '召唤1只友方【狼人】（Lv=技能等级×2，存活5回合后触发【化狼】全属性+50%）。' },
                     chain_link: { cost: '标准公共蓝耗', cap: '基础1级（出神入化后解锁对应进阶）', detail: '敌方全体施加5回合锁链（受击等额传导，单体2倍伤）。' },
                     poison_arrow: { cost: '标准公共蓝耗', cap: '可升级', detail: '算1次攻击（挂Debuff并立即触发伤害）：无视上限施加3层剧毒(+1层/3级)并立即触发1次毒伤（每级倍率+0.2）。' },
@@ -19897,11 +19918,11 @@
                     super_armor: { cost: '标准公共蓝耗(仅三级自选)', cap: '可升级', detail: '开局自动触发1回合；主动开启后3回合内免疫一切Debuff且受到伤害-30%。' },
                     pursuit_combo: { cost: '被动 0 耗(自选可得)', cap: '不可升级(1级)', detail: '所有连击型攻击（万箭齐发、影子狂击、万剑、无边剑气、连狙、机关枪、命中注定及各类连发/连携追加）若当前目标死亡且仍有剩余次数，自动转火下一个存活敌人继续打出。' },
                     // === 新增8进阶职业 & 核心重做技能 ===
-                    assault: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '【已重做】不跳过下回合、不退出隐身！对单体造成 速度×(2 + 0.5×(Lv-1)) 伤害。' },
-                    shadow_blessing: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '【已重做】取消20%蓝耗改为标准公共蓝耗；无视敌方接下来多次攻击（面对敌方多段技能每段扣1层）。' },
-                    blood_shield: { cost: '消耗5%最大生命', cap: '进阶6级', detail: '【已重做】消耗5%最大生命，生成持续2回合的 最大生命×(2+Lv-1) 独立虚假生命【血盾】，可加成【气血冲天】【气血光环】【群体护盾】等所有生命系技能。' },
+                    assault: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '不跳过下回合、不退出隐身，对单体造成 速度×(2 + 0.5×(Lv-1)) 伤害。' },
+                    shadow_blessing: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '对自己施加无视接下来 5+(Lv-1) 次任意攻击的庇佑（面对敌方多段技能每段扣1层）。' },
+                    blood_shield: { cost: '消耗5%最大生命', cap: '进阶6级', detail: '消耗5%最大生命，生成持续2回合的 最大生命×(2+Lv-1) 独立虚假生命【血盾】，可加成【气血冲天】【气血光环】【群体护盾】等所有生命系技能。' },
                     mana_shield: { cost: '精神×2', cap: '初阶3级', detail: '生成 精神×10 独立【魔力护盾】及 精神×(1+0.5×(Lv-1)) 独立护盾防御（护盾防御仅对魔力护盾层生效，不与普通护盾混池）。' },
-                    chaos_field: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '【已重做】对敌方全体施加持续5回合的【乱心立场】Debuff：每回合有概率错乱攻击队友（场上仅剩1只怪时会打自己），伤害倍率 1+0.5×(Lv-1)。' },
+                    chaos_field: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '对敌方全体施加持续5回合的【乱心立场】Debuff：每回合有概率错乱攻击队友（场上仅剩1只怪时会打自己），伤害倍率 1+0.5×(Lv-1)。' },
                     stress_response: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '连携卫士专属：2回合Buff，上限3层(+1上限/级；每3级开局自动获1层且每次施放+1层；每5级倍率+1)。敌方任何行动均触发，叠N层反击N次 攻击×1.5 的独立攻击。' },
                     synergy_strike: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '连携卫士专属：2回合Buff（升级成长同【应激】）。我方（含召唤物）每次攻击均触发，叠N层追加N次 攻击×1.5 的金色连携攻击（同线不套娃）。' },
                     arrow_barrage: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '万箭专属：随机对敌方发动多段独立攻击（每箭独立触发线），基础2段(+1段/级)+本回合已攻击次数，每3级倍率+1，每段造成 速度×倍率 伤害。' },
@@ -20470,14 +20491,17 @@
                 { id: 'story_2', name: '剧情～2', weight: 3000 },
                 { id: 'story_3', name: '剧情～3', weight: 6000 },
                 { id: 'story_4', name: '剧情～4', weight: 10000 },
-                { id: 'story_5', name: '剧情～5', weight: 15000 }
+                { id: 'story_5', name: '剧情～5', weight: 15000 },
+                { id: 'epic_1', name: '史诗～1', weight: 30000 }
             ];
             const diffOrder = [
                 { id: 'easy', name: '简单', weight: 10 },
                 { id: 'normal', name: '普通', weight: 25 },
                 { id: 'hard', name: '困难', weight: 50 },
                 { id: 'challenge', name: '挑战', weight: 80 },
-                { id: 'hell', name: '地狱', weight: 150 }
+                { id: 'hell', name: '地狱', weight: 150 },
+                { id: 'inhuman', name: '非人', weight: 300 },
+                { id: 'transcend', name: '超越', weight: 600 }
             ];
 
             let totalScore = 0;
@@ -20787,6 +20811,7 @@
                         topClassId: topClass.id,
                         topClassName: topClass.name,
                         topClassProf: topClass.count,
+                        currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || 'freelancer',
                         updatedAt: Date.now()
                     }, { merge: true });
                 } catch (e) {}
@@ -20827,6 +20852,7 @@
             function getLeaderboardClassLineage(classId) {
                 if (!classId) return 'freelancer';
                 if (classId === 'wanfa_tianzun' || classId === 'all_methods') return 'wanfa_tianzun';
+                if (classId === 'destiny_master') return 'destiny_master';
                 const cls = getClassConfig(classId);
                 return cls && cls.baseClassId ? cls.baseClassId : classId;
             }
@@ -20840,8 +20866,10 @@
                 { id: 'swordsman', name: '剑客' },
                 { id: 'assassin', name: '刺客' },
                 { id: 'priest', name: '牧师' },
-                { id: 'summoner', name: '召唤师' },
-                { id: 'wanfa_tianzun', name: '万法天尊' }
+                { id: 'qigong', name: '气功师' },
+                { id: 'sniper', name: '狙击手' },
+                { id: 'wanfa_tianzun', name: '万法天尊' },
+                { id: 'destiny_master', name: '命运我定' }
             ];
             function getPlayerChallengeStatForDiff(playerItem, mode, diffFilter) {
                 const chal = playerItem.challengeRecords && playerItem.challengeRecords[mode];
@@ -20925,17 +20953,23 @@
                 if (diffFilterBox) {
                     if (currentLeaderboardTab === 'damage' || currentLeaderboardTab === 'survival' || currentLeaderboardTab === 'endless') {
                         diffFilterBox.classList.remove('hidden');
+                        const curLineageObj = CLASS_LINEAGE_TABS.find(t => t.id === currentLeaderboardDiff);
+                        const curLineageName = curLineageObj ? curLineageObj.name : '全职业';
                         if (diffLabelEl) {
                             diffLabelEl.textContent = currentLeaderboardDiff === 'all'
                                 ? (currentLeaderboardTab === 'endless'
-                                    ? '当前：全部难度总榜（难度→最高层数）'
-                                    : (currentLeaderboardTab === 'damage' ? '当前：全部难度总榜（难度→关卡→少回合→高伤害）' : '当前：全部难度总榜（难度→关卡→多回合→高承伤）'))
-                                : `当前：仅看【${DIFF_NAME_MAP[currentLeaderboardDiff] || '普通'}难度】排行`;
+                                    ? '当前：全职业总榜（最高层数）'
+                                    : (currentLeaderboardTab === 'damage' ? '当前：全职业总榜（关卡→少回合→高伤害）' : '当前：全职业总榜（关卡→多回合→高承伤）'))
+                                : `当前：仅看【${curLineageName}】职业系排行`;
                         }
                         diffFilterBox.querySelectorAll('.btn-lb-diff').forEach(btn => {
                             const dKey = btn.getAttribute('data-lb-diff');
+                            const isHighTab = (dKey === 'wanfa_tianzun' || dKey === 'destiny_master');
+                            const colCls = isHighTab ? ' col-span-2' : '';
                             if (dKey === currentLeaderboardDiff) {
-                                btn.className = 'btn-lb-diff py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950 shadow';
+                                btn.className = `btn-lb-diff${colCls} py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950 shadow`;
+                            } else if (isHighTab) {
+                                btn.className = `btn-lb-diff${colCls} py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40`;
                             } else {
                                 btn.className = 'btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700';
                             }
@@ -20951,7 +20985,7 @@
                     listData = listData.filter(p => p.isMe || (p.dailyClearDate === todayDailyKey && (p.dailyMinRounds || 0) > 0));
                 }
                 if (['damage', 'survival', 'endless'].includes(currentLeaderboardTab) && currentLeaderboardDiff !== 'all') {
-                    listData = listData.filter(p => p.isMe || getLeaderboardClassLineage(p.currentClassId || p.classId) === currentLeaderboardDiff);
+                    listData = listData.filter(p => getLeaderboardClassLineage(p.currentClassId || p.classId) === currentLeaderboardDiff);
                 }
 
                 // 1. 排序逻辑
@@ -20960,8 +20994,8 @@
                         if (b.stageScore !== a.stageScore) return b.stageScore - a.stageScore;
                         return b.achievementCount - a.achievementCount;
                     } else if (currentLeaderboardTab === 'endless') {
-                        const statA = getPlayerChallengeStatForDiff(a, 'endless', currentLeaderboardDiff);
-                        const statB = getPlayerChallengeStatForDiff(b, 'endless', currentLeaderboardDiff);
+                        const statA = getPlayerChallengeStatForDiff(a, 'endless', 'all');
+                        const statB = getPlayerChallengeStatForDiff(b, 'endless', 'all');
                         if ((statB.maxFloor || 0) <= 0 && (statA.maxFloor || 0) <= 0) return 0;
                         if ((statB.maxFloor || 0) <= 0) return -1;
                         if ((statA.maxFloor || 0) <= 0) return 1;
@@ -20999,15 +21033,15 @@
                         if (b.achievementCount !== a.achievementCount) return b.achievementCount - a.achievementCount;
                         return b.stageScore - a.stageScore;
                     } else if (currentLeaderboardTab === 'damage') {
-                        const statA = getPlayerChallengeStatForDiff(a, 'damage', currentLeaderboardDiff);
-                        const statB = getPlayerChallengeStatForDiff(b, 'damage', currentLeaderboardDiff);
+                        const statA = getPlayerChallengeStatForDiff(a, 'damage', 'all');
+                        const statB = getPlayerChallengeStatForDiff(b, 'damage', 'all');
                         if ((statB.maxDamage || 0) <= 0 && (statA.maxDamage || 0) <= 0) return 0;
                         if ((statB.maxDamage || 0) <= 0) return -1;
                         if ((statA.maxDamage || 0) <= 0) return 1;
                         return isBetterDamageRecord(statB, statA, currentLeaderboardDiff !== 'all') ? 1 : -1;
                     } else {
-                        const statA = getPlayerChallengeStatForDiff(a, 'survival', currentLeaderboardDiff);
-                        const statB = getPlayerChallengeStatForDiff(b, 'survival', currentLeaderboardDiff);
+                        const statA = getPlayerChallengeStatForDiff(a, 'survival', 'all');
+                        const statB = getPlayerChallengeStatForDiff(b, 'survival', 'all');
                         if ((statB.maxRounds || 0) <= 0 && (statA.maxRounds || 0) <= 0) return 0;
                         if ((statB.maxRounds || 0) <= 0) return -1;
                         if ((statA.maxRounds || 0) <= 0) return 1;
@@ -21046,7 +21080,7 @@
                         rightHtml = `<div class="text-xs font-black text-amber-400 whitespace-nowrap">🏰 ${item.stageScore || 0} 分</div>
                                      <div class="text-[10px] text-slate-400 whitespace-nowrap">通关徽章 ${item.clearedBadgesCount || 0}</div>`;
                     } else if (currentLeaderboardTab === 'endless') {
-                        const eStat = getPlayerChallengeStatForDiff(item, 'endless', currentLeaderboardDiff);
+                        const eStat = getPlayerChallengeStatForDiff(item, 'endless', 'all');
                         const diffLabel = DIFF_NAME_MAP[eStat.diffId] || '普通';
                         subLine = eStat.maxFloor > 0
                             ? `<span class="inline-block whitespace-nowrap px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-500/40 text-[10px] mr-1">${diffLabel}难度</span><span class="whitespace-nowrap">最高到达第 ${eStat.maxFloor} 层</span>`
@@ -21096,7 +21130,7 @@
                         rightHtml = `<div class="text-xs font-black text-amber-400 whitespace-nowrap">🏆 ${item.achievementCount || 0} 项</div>
                                      <div class="text-[10px] text-slate-400 whitespace-nowrap">成就进度</div>`;
                     } else if (currentLeaderboardTab === 'damage') {
-                        const dStat = getPlayerChallengeStatForDiff(item, 'damage', currentLeaderboardDiff);
+                        const dStat = getPlayerChallengeStatForDiff(item, 'damage', 'all');
                         const diffLabel = DIFF_NAME_MAP[dStat.diffId] || '普通';
                         const stgNum = dStat.maxStage || 1;
                         subLine = dStat.maxDamage > 0
@@ -21105,7 +21139,7 @@
                         rightHtml = `<div class="text-xs font-black text-rose-400 whitespace-nowrap">⚡ ${dStat.maxDamage > 0 ? `第${stgNum}/4关 · ${dStat.bestRounds || 1}回合` : '无记录'}</div>
                                      <div class="text-[10px] text-amber-300 font-semibold whitespace-nowrap">💥 伤害 ${formatCompactNumber(dStat.maxDamage)}</div>`;
                     } else {
-                        const sStat = getPlayerChallengeStatForDiff(item, 'survival', currentLeaderboardDiff);
+                        const sStat = getPlayerChallengeStatForDiff(item, 'survival', 'all');
                         const diffLabel = DIFF_NAME_MAP[sStat.diffId] || '普通';
                         const stgNum = sStat.maxStage || 1;
                         subLine = sStat.maxRounds > 0
@@ -21187,6 +21221,7 @@
                     topClassProf: myTopClass.count,
                     classTierCounts: computeClassProfTierSummary(state.classProficiency).counts,
                     classProfTotal: computeClassProfTierSummary(state.classProficiency).total,
+                    currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || 'freelancer',
                     isMe: true
                 });
 
@@ -21258,6 +21293,7 @@
                                 topClassProf: Math.max(myTopClass.count, cTopCl.count),
                                 classTierCounts: computeClassProfTierSummary(state.classProficiency).counts,
                                 classProfTotal: computeClassProfTierSummary(state.classProficiency).total,
+                                currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || d.currentClassId || d.classId || 'freelancer',
                                 isMe: true
                             });
                         } else {
@@ -21291,6 +21327,7 @@
                                 topClassProf: cTopCl.count,
                                 classTierCounts: computeClassProfTierSummary(d.classProficiency).counts,
                                 classProfTotal: computeClassProfTierSummary(d.classProficiency).total,
+                                currentClassId: d.currentClassId || d.classId || cTopCl.id || 'freelancer',
                                 isMe: false
                             });
                         }
@@ -22634,13 +22671,11 @@
                         vfxPayload.label = `🎯-${dmg}`;
                         addLog(`🎯 【${me.name}】耗${actionCost}动轰出【蓄力一击 Lv.${sk.level}】，对【${curTarget.name}】造成 ${dmg} 点巨额伤害！`);
                     } else if (sk.id === 'assault') {
-                        me.mp = 0;
-                        me.skipNextTurn = true;
-                        const mult = 5.0 + (sk.level - 1) * 1.0;
-                        const dmg = dealPvpDmg(curTarget, Math.round(myEff.atk * mult), false);
+                        const mult = 2.0 + (sk.level - 1) * 0.5;
+                        const dmg = dealPvpDmg(curTarget, Math.round(myEff.spd * mult), false);
                         vfxPayload.tookDmg = dmg > 0;
                         vfxPayload.label = `⚡-${dmg}`;
-                        addLog(`⚡ 【${me.name}】倾尽影力释放【强袭 Lv.${sk.level}】对【${curTarget.name}】造成 ${dmg} 点伤害（下回合跳过行动）！`);
+                        addLog(`⚡ 【${me.name}】发动【强袭 Lv.${sk.level}】（不退隐）对【${curTarget.name}】造成 ${dmg} 点伤害（速度×${mult.toFixed(1)}）！`);
                     } else if (sk.id === 'mana_impact') {
                         const mult = 7.0 + (sk.level - 1) * 1.0;
                         const pureDmg = Math.max(1, Math.round(myEff.spi * mult));
