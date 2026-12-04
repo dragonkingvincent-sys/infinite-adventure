@@ -529,7 +529,7 @@
                     <p class="text-xs text-slate-400 mt-0.5">上下滑动列表选择要挑战的关卡</p>
                 </div>
                 <span class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700/70">
-                    已开放 11 / 11
+                    已开放 12 / 12
                 </span>
             </div>
 
@@ -1780,7 +1780,7 @@
                 desc: '【狙击手进阶】第40关城镇转职解锁 · 被动【步枪也准】，专属【机关枪】【快速上膛】'
             },
             {
-                id: 'destiny_master', name: '命运我定', isHighTier: true, energyName: '精准', isPrecisionClass: true, unlockedDefault: false,
+                id: 'destiny_master', name: '命运我定', isHighTier: true, baseClassId: 'sniper', energyName: '精准', isPrecisionClass: true, unlockedDefault: false,
                 base: { hp: 500, mp: 40, atk: 0, def: 0, spd: 100, spi: 0, hit: 300, eva: 0 },
                 initDims: { str: 20, vit: 10, agi: 20, int: 10, wis: 40 },
                 dimDesc: {
@@ -2084,7 +2084,7 @@
                 id: 'frenzy', classId: 'warrior', name: '暴怒',
                 desc: '（Buff类）攻击力提升100%，持续3回合，并提升30%攻击吸血。每级+10%吸血、每3级+50%攻击、每5级+1回合。'
             },
-            group_shield: {
+            hold_shield: {
                 id: 'hold_shield', classId: 'tank', name: '持盾',
                 desc: '对自己施加Buff持续2回合：防御+100%，每回合回复 防御力×1 生命；每级+1回合、每3级+0.5倍防御回复、每5级+50%防御。'
             },
@@ -2112,7 +2112,7 @@
                 id: 'qigong_wave', classId: 'qigong', name: '气功波',
                 desc: '消耗10%真气，造成等于所消耗真气的伤害；每升1级提升伤害转换率 +1倍。'
             },
-            skillful_force: {
+            burn_origin: {
                 id: 'burn_origin', classId: 'qigong', name: '燃烧本源',
                 desc: '消耗50%最大蓝量，对自身施加 真气上限×2 的护盾；每升1级提升 1 倍护盾。'
             },
@@ -2326,7 +2326,7 @@
 
             },
 
-            burn_origin: {
+            immortal_cultivation: {
 
                 id: 'immortal_cultivation', classId: 'qi_refining', isAdvSkill: true, name: '修仙',
 
@@ -2761,7 +2761,7 @@
                 growth: '每级 +100% 基础面板属性',
                 skills: [
                     { name: '"智者" / 案例', type: '被动机制', desc: '不会被【诱导】；场上每有 1 个【愚者】，普攻次数 +1。' },
-                    { name: '指引 / 亲生经历', type: '主动辅助', desc: '立刻触发所有【愚者】盲从 3 次（每10级+1）；为所有愚者叠加【亲生经历】（最高3层，不可升级），每次盲从额外追加层数次。' }
+                    { name: '指引 / 亲身经历', type: '主动辅助', desc: '立刻触发所有【愚者】盲从 3 次（每10级+1）；为所有愚者叠加【亲身经历】（最高3层，不可升级），每次盲从额外追加层数次。' }
                 ],
                 drop: '海量经验与铜币'
             },
@@ -3489,8 +3489,8 @@
             { id: 'ach_epic2_hell', cat: 'epic', name: '血族终焉', tier: 'gold', cond: '通关史诗剧情～2地狱模式', bonusText: '攻击力+20，生命+300', stats: { atk: 20, hp: 300 } },
             { id: 'ach_epic2_inhuman', cat: 'epic', name: '破除盲从', tier: 'red', cond: '通关史诗剧情～2非人（人祸）模式', bonusText: '攻击力+30，速度+20，生命+500', stats: { atk: 30, spd: 20, hp: 500 } },
             { id: 'ach_epic2_transcend', cat: 'epic', name: '热寂支配者', tier: 'rainbow', cond: '通关史诗剧情～2超越（天灾）模式', bonusText: '攻/速/防/精+100，生命/蓝量+5000，命中/闪避+100', stats: { hp: 5000, mp: 5000, atk: 100, spd: 100, def: 100, spi: 100, hit: 100, eva: 100 } },
-            { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-2）非人模式', bonusText: '攻/速/防/精+40，生命/蓝量+1000', stats: { atk: 40, spd: 40, def: 40, spi: 40, hp: 1000, mp: 1000 } },
-            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-2）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 } },
+            { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-2）非人模式', bonusText: '攻/速/防/精+40，生命/蓝量+1000', stats: { atk: 40, spd: 40, def: 40, spi: 40, hp: 1000, mp: 1000 }, multiEpic: 'inhuman' },
+            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-2）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 }, multiEpic: 'transcend' },
 
             // === 全剧情通关成就（颜色不变，套用品级属性） ===
             { id: 'ach_all_easy', cat: 'story_all', name: '虐菜', tier: 'white', cond: '通关所有简单难度剧情关卡（剧情～1至剧情～5）', bonusText: '攻击力+1', stats: { atk: 1 }, multiStory: 'easy' },
@@ -3714,6 +3714,7 @@
                     const parsed = JSON.parse(raw);
                     if (parsed.unlockedClasses) Object.assign(state.unlockedClasses, parsed.unlockedClasses);
                     if (parsed.bestiaryStatus) Object.assign(state.bestiaryStatus, parsed.bestiaryStatus);
+                MONSTER_BESTIARY.forEach(m => { if (!state.bestiaryStatus[m.id]) state.bestiaryStatus[m.id] = 'unmet'; });
                     if (parsed.roadBestiaryStatus) Object.assign(state.roadBestiaryStatus, parsed.roadBestiaryStatus);
                     if (parsed.unlockedAchievements) Object.assign(state.unlockedAchievements, parsed.unlockedAchievements);
                     if (parsed.stageClearRecords) Object.assign(state.stageClearRecords, parsed.stageClearRecords);
@@ -3923,7 +3924,11 @@
             Object.entries(state.stageClearRecords || {}).forEach(([stgId, diffs]) => {
                 if (!diffs) return;
                 Object.entries(diffs).forEach(([diffId, cleared]) => {
-                    if (cleared && grantMedalOnce(`stage_${stgId}_${diffId}`, `通关${stgId}(${diffId})`, silent)) gained++;
+                    const stgObj = STAGES.find(s => s.id === stgId);
+                    const diffObj = DIFFICULTIES.find(d => d.id === diffId);
+                    const stgLabel = stgObj ? stgObj.name.split('（')[0] : stgId;
+                    const diffLabel = diffObj ? diffObj.shortName : diffId;
+                    if (cleared && grantMedalOnce(`stage_${stgId}_${diffId}`, `通关${stgLabel}（${diffLabel}）`, silent)) gained++;
                 });
             });
             // 2. 怪物图鉴每 10% 给 1 勋章
@@ -3954,7 +3959,7 @@
             // 5. 金色及以上成就（金/闪金/红/炫彩）每个补发 1 枚勋章
             const goldPlusTiers = ['gold', 'gold_glow', 'red', 'rainbow'];
             ACHIEVEMENTS.forEach(a => {
-                if (goldPlusTiers.includes(a.tier) && state.unlockedAchievements && state.unlockedAchievements[a.id]) {
+                if (!a.isInsiderToggle && goldPlusTiers.includes(a.tier) && state.unlockedAchievements && state.unlockedAchievements[a.id]) {
                     if (grantMedalOnce(`ach_medal_${a.id}`, `金色以上成就【${a.name}】`, silent)) gained++;
                 }
             });
@@ -4022,7 +4027,7 @@
                 <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/50 flex items-center justify-between">
                     <div>
                         <div class="text-xs font-black text-amber-400">🏅 我的勋章余额</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">关卡首通 / 怪物图鉴每10% / 道路100% / 技能与职业满级获取</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">关卡首通 / 金色及以上成就 / 怪物图鉴每10% / 道路100% / 技能与职业满级获取</div>
                     </div>
                     <div class="text-2xl font-black text-amber-300">🏅 ${state.medals || 0}</div>
                 </div>
@@ -6148,7 +6153,7 @@
                 hp = 400 * lvScale; atk = 30 * lvScale; spd = 10 * lvScale; mp = 100 * lvScale;
                 hit = 20 * lvScale; eva = 10 * lvScale;
                 baseDims = { vit: 15, int: 10, str: 15, agi: 10, wis: 10 };
-                intentType = 'buff'; intentText = '被动【案例】/【指引】/【亲生经历】';
+                intentType = 'buff'; intentText = '被动【案例】/【指引】/【亲身经历】';
             } else if (monsterId === 'fool_elite') {
                 name = '愚者（精英）'; tier = '精英';
                 hp = 200 * lvScale; atk = 10 * lvScale; spd = 10 * lvScale; mp = 0;
@@ -6973,6 +6978,24 @@
                 spi += int * 4 + wis * 4;
                 hit += str * 4 + agi * 6 + int * 6 + wis * 12;
                 eva += vit * 4 + int * 6;
+            } else if (p.classId === 'war_god_demon') {
+                maxHp += str * 1 + vit * 20;
+                maxMp += int * 10;
+                atk += str * 3;
+                def += vit * 1;
+                spd += agi * 2;
+                spi += int * 1 + wis * 2;
+                hit += agi * 1 + wis * 1;
+                eva += agi * 1;
+            } else if (p.classId === 'arrow_sun_moon') {
+                maxHp += vit * 15;
+                maxMp += int * 10;
+                atk += str * 2;
+                def += vit * 1;
+                spd += agi * 5;
+                spi += int * 1 + wis * 1;
+                hit += wis * 3;
+                eva += agi * 2;
             }
 
             if (p.spdPctBonus > 0) {
@@ -7087,7 +7110,7 @@
                 if (['archmage', 'mind_controller', 'summoner', 'inquisitor'].includes(newCls.id)) unlockAchievement('ach_spec_spi', newly);
                 if (['knight', 'fortress'].includes(newCls.id)) unlockAchievement('ach_spec_def', newly);
                 if (['sword_grandmaster', 'qi_refining', 'sword_saint', 'qi_master'].includes(newCls.id)) unlockAchievement('ach_spec_vit', newly);
-                if (['shadow_assassin', 'ballista', 'myriad_arrows', 'phantom_shadow'].includes(newCls.id)) unlockAchievement('ach_spec_spd', newly);
+                if (['shadow_assassin', 'ballista', 'myriad_arrows', 'phantom_shadow', 'arrow_sun_moon'].includes(newCls.id)) unlockAchievement('ach_spec_spd', newly);
                 if (['gunslinger', 'rifleman', 'destiny_master'].includes(newCls.id)) unlockAchievement('ach_spec_hit', newly);
                 if (newly.length > 0) showToast(`🏆 转职进阶职业，解锁专精成就：${newly.join('、')}！`);
             }
@@ -7367,8 +7390,8 @@
             if (isSummoner) addClassProficiency(p.classId, 1);
             const finalLv = Math.max(1, level + bonusLv);
             const g = Math.max(0, finalLv - 1);
-            // 召唤物技能等级：初始1级，每5级+1级，召唤师被动额外+2级
-            const skLv = 1 + Math.floor(g / 5) + (isSummoner ? 2 : 0);
+            // 召唤物技能等级：初始1级，每5级+1级，召唤师被动额外+4级
+            const skLv = 1 + Math.floor(g / 5) + (isSummoner ? 4 : 0);
             const curBattle = state.run && state.run.battle;
             const empHpMult = (curBattle && curBattle.empowerTurns > 0 && curBattle.empowerPct > 0) ? (1 + curBattle.empowerPct / 100) : 1;
 
@@ -7863,6 +7886,17 @@
             return battle.monsters.filter(m => m.hp > 0 && !m.escaped);
         }
 
+        function hasPendingVampireRevive(battle) {
+            if (!battle || !Array.isArray(battle.monsters)) return false;
+            return battle.monsters.some(m =>
+                (m.id === 'vampire_boss' || m.id === 'blood_clan_hero') &&
+                m.hp <= 0 && !m.escaped &&
+                m.isVampireWaitingRevive &&
+                (m.vampireReviveTimer || 0) > 0 &&
+                (m.secondHpBar || 0) > 0
+            );
+        }
+
         function isWolfClanMonster(m) {
             return ['lone_wolf', 'wolf_pack', 'werewolf_elite', 'wolf_king', 'mutant_wolf_king'].includes(m.id);
         }
@@ -8181,7 +8215,7 @@
                     if (hasMp && foolCnt > 0 && Math.random() < 0.40) {
                         m.intentType = 'buff'; m.intent = '技能【指引】（触发全愚者盲从3次）';
                     } else if (hasMp && foolCnt > 0 && Math.random() < 0.35) {
-                        m.intentType = 'buff'; m.intent = '技能【亲生经历】（强化愚者盲从次数）';
+                        m.intentType = 'buff'; m.intent = '技能【亲身经历】（强化愚者盲从次数）';
                     } else {
                         m.intentType = 'attack'; m.intent = `普通攻击（【案例】${1 + foolCnt}连击）`;
                     }
@@ -8558,7 +8592,14 @@
             if (!p) return;
             const d = getCombatPlayerStats(battle);
             const alive = getAliveMonsters(battle);
-            if (alive.length === 0) return;
+            if (alive.length === 0) {
+                if (hasPendingVampireRevive(battle)) {
+                    battle.playerActionsLeft = 1;
+                    const waitM = battle.monsters.find(m => m.isVampireWaitingRevive && (m.vampireReviveTimer || 0) > 0);
+                    addBattleLog(battle, `🦇 【${waitM ? waitM.name : '血族'}】正在凝聚第二血条准备复活（剩余 ${waitM ? waitM.vampireReviveTimer : 1} 回合），你获得 1 次整备行动！`);
+                }
+                return;
+            }
             const isSurvival = state.run && state.run.mode === 'survival';
             const refSpd = getBattleRefSpeed(battle);
             const empMult = 1 + (battle.empowerTurns > 0 ? battle.empowerPct / 100 : 0);
@@ -12874,7 +12915,7 @@
         }
         function checkAllMonstersCleared(battle) {
             const alive = getAliveMonsters(battle);
-            if (alive.length > 0) return false;
+            if (alive.length > 0 || hasPendingVampireRevive(battle)) return false;
 
             playBattleSfx('win');
             const run = state.run;
@@ -14331,7 +14372,7 @@
                             addBattleLog(battle, `🧠 【"智者"】释放【指引】：触发全部【愚者】盲从攻击共造成 ${totF} 点伤害！`);
                         } else if (m.intentType === 'buff') {
                             fools.forEach(fl => { fl.expStacks = Math.min(3, (fl.expStacks || 0) + 1); });
-                            addBattleLog(battle, `🧠 【"智者"】释放【亲生经历】：所有【愚者】盲从追加次数 +1（最高3层）！`);
+                            addBattleLog(battle, `🧠 【"智者"】释放【亲身经历】：所有【愚者】盲从追加次数 +1（最高3层）！`);
                         } else {
                             const hits = 1 + fools.length;
                             let totW = 0;
@@ -14802,17 +14843,12 @@
             startNewBattleRound();
         }
 
-        const CHALLENGE_DIFF_WEIGHT = { easy: 1, normal: 2, hard: 3, challenge: 4, hell: 5 };
+        const CHALLENGE_DIFF_WEIGHT = { easy: 1, normal: 2, hard: 3, challenge: 4, hell: 5, inhuman: 6, transcend: 7 };
 
-        // 判定新伤害挑战记录是否优于旧记录（优先级：1.难度 -> 2.关卡数 -> 3.回合数越少越好 -> 4.总伤害越高越好）
-        function isBetterDamageRecord(cand, old, ignoreDiffWeight = false) {
+        // 判定新伤害挑战记录是否优于旧记录（挑战模式已取消难度选择，按纯成绩比较：1.关卡数 -> 2.回合数越少越好 -> 3.总伤害越高越好）
+        function isBetterDamageRecord(cand, old, ignoreDiffWeight = true) {
             if (!cand || (cand.maxDamage || 0) <= 0) return false;
             if (!old || (old.maxDamage || 0) <= 0) return true;
-            if (!ignoreDiffWeight) {
-                const wA = CHALLENGE_DIFF_WEIGHT[cand.diffId || 'normal'] || 2;
-                const wB = CHALLENGE_DIFF_WEIGHT[old.diffId || 'normal'] || 2;
-                if (wA !== wB) return wA > wB;
-            }
             const stgA = cand.maxStage || 1;
             const stgB = old.maxStage || 1;
             if (stgA !== stgB) return stgA > stgB;
@@ -14822,15 +14858,10 @@
             return (cand.maxDamage || 0) > (old.maxDamage || 0);
         }
 
-        // 判定新生存挑战记录是否优于旧记录（优先级：1.难度 -> 2.关卡数 -> 3.撑过回合越多越好 -> 4.承受伤害越高越好）
-        function isBetterSurvivalRecord(cand, old, ignoreDiffWeight = false) {
+        // 判定新生存挑战记录是否优于旧记录（挑战模式已取消难度选择，按纯成绩比较：1.关卡数 -> 2.撑过回合越多越好 -> 3.承受伤害越高越好）
+        function isBetterSurvivalRecord(cand, old, ignoreDiffWeight = true) {
             if (!cand || (cand.maxRounds || 0) <= 0) return false;
             if (!old || (old.maxRounds || 0) <= 0) return true;
-            if (!ignoreDiffWeight) {
-                const wA = CHALLENGE_DIFF_WEIGHT[cand.diffId || 'normal'] || 2;
-                const wB = CHALLENGE_DIFF_WEIGHT[old.diffId || 'normal'] || 2;
-                if (wA !== wB) return wA > wB;
-            }
             const stgA = cand.maxStage || 1;
             const stgB = old.maxStage || 1;
             if (stgA !== stgB) return stgA > stgB;
@@ -14840,15 +14871,10 @@
             return (cand.totalDamageTaken || 0) > (old.totalDamageTaken || 0);
         }
 
-        // 深度合并两份 challengeRecords，永远只保留每个难度及总榜的最高记录
-        function isBetterEndlessRecord(cand, old, ignoreDiffWeight = false) {
+        // 判定新无限模式记录是否优于旧记录（无限模式已取消手动难度选择，按最高层数比较）
+        function isBetterEndlessRecord(cand, old, ignoreDiffWeight = true) {
             if (!cand || (cand.maxFloor || 0) <= 0) return false;
             if (!old || (old.maxFloor || 0) <= 0) return true;
-            if (!ignoreDiffWeight) {
-                const wA = CHALLENGE_DIFF_WEIGHT[cand.diffId || 'normal'] || 2;
-                const wB = CHALLENGE_DIFF_WEIGHT[old.diffId || 'normal'] || 2;
-                if (wA !== wB) return wA > wB;
-            }
             return (cand.maxFloor || 0) > (old.maxFloor || 0);
         }
 
@@ -15067,12 +15093,12 @@
             }
             
             let killerName = '未知伤害 / 状态持续伤害';
-            if (killerId && state.bestiaryStatus[killerId] === 'unmet') {
+            if (killerId && (!state.bestiaryStatus[killerId] || state.bestiaryStatus[killerId] === 'unmet')) {
                 state.bestiaryStatus[killerId] = 'defeated_by';
             }
             if (run.battle) {
                 run.battle.monsters.forEach(m => {
-                    if (state.bestiaryStatus[m.id] === 'unmet') {
+                    if (!state.bestiaryStatus[m.id] || state.bestiaryStatus[m.id] === 'unmet') {
                         state.bestiaryStatus[m.id] = 'defeated_by';
                     }
                     if (m.id === killerId) {
@@ -16985,7 +17011,7 @@
                 const ach = ACHIEVEMENTS.find(a => a.id === achId);
                 if (ach) {
                     newlyUnlockedList.push(`【${ach.name}】`);
-                    if (['gold', 'gold_glow', 'red', 'rainbow'].includes(ach.tier)) {
+                    if (!ach.isInsiderToggle && ['gold', 'gold_glow', 'red', 'rainbow'].includes(ach.tier)) {
                         grantMedalOnce(`ach_medal_${ach.id}`, `金色以上成就【${ach.name}】`);
                     }
                 }
@@ -16997,7 +17023,7 @@
         
         function checkAndUnlockStageAchievements(run) {
             const stageId = run.mode;
-            const diffId = state.selectedDifficultyId;
+            const diffId = run.difficultyId || state.selectedDifficultyId;
             const p = run.player;
             const newly = [];
 
@@ -17016,7 +17042,11 @@
             // 记录本章节对应难度的通关状态
             if (!state.stageClearRecords[stageId]) state.stageClearRecords[stageId] = {};
             state.stageClearRecords[stageId][diffId] = true;
-            grantMedalOnce(`stage_${stageId}_${diffId}`, `首通关卡`);
+            const _stgObj = STAGES.find(s => s.id === stageId);
+            const _diffObj = DIFFICULTIES.find(d => d.id === diffId);
+            const _stgName = _stgObj ? _stgObj.name.split('（')[0] : stageId;
+            const _diffName = _diffObj ? _diffObj.shortName : diffId;
+            grantMedalOnce(`stage_${stageId}_${diffId}`, `首通${_stgName}（${_diffName}）`);
 
             // 1. 新手关卡成就
             if (stageId === 'tutorial') {
@@ -17176,6 +17206,10 @@
                 if (ach.multiStory) {
                     const cnt = getMultiStoryProgressCount(ach.multiStory);
                     progressBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-amber-500/30">剧情章节进度 ${cnt} / 5</span>`;
+                } else if (ach.multiEpic) {
+                    const epicIds = ['epic_1', 'epic_2'];
+                    const cnt = epicIds.filter(sid => state.stageClearRecords[sid]?.[ach.multiEpic]).length;
+                    progressBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-purple-300 border border-purple-500/30">史诗章节进度 ${cnt} / ${epicIds.length}</span>`;
                 }
 
                 const card = document.createElement('div');
@@ -21058,6 +21092,18 @@
                 ]
             },
             {
+                id: '时空乱流', name: '⏳ 时空乱流', unlockHint: '第 51 关起开放',
+                subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'],
+                subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
+                events: [
+                    { key: 'time_abandoned', pct: 50, label: '首领战【时空遗弃者】' },
+                    { key: 'danger', pct: 25, label: '通用【危险事件】' },
+                    { key: 'adventure', pct: 10, label: '通用【奇遇事件】' },
+                    { key: 'rewind', pct: 10, label: '专属奇遇【时空乱流回溯】（回溯20关且全额经验）' },
+                    { key: 'time_walker', pct: 5, label: '英雄战【时空行者】' }
+                ]
+            },
+            {
                 id: '废弃教堂', name: '⛪ 废弃教堂', unlockHint: '第 81 关起开放',
                 subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'],
                 subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger', 'disguised_shop'],
@@ -21132,6 +21178,21 @@
                 if (mIds.includes('law_manipulator')) return 'boss';
                 return 'esper';
             }
+            if (roadType === '时空乱流') {
+                if (t === 'time_turbulence_rewind') return 'rewind';
+                if (isAdv) return 'adventure';
+                if (isDanger) return 'danger';
+                if (mIds.includes('time_walker')) return 'time_walker';
+                return 'time_abandoned';
+            }
+            if (roadType === '废弃教堂') {
+                if (t === 'disguised_shop') return 'disguised_shop';
+                if (t === 'otherworld_shop' || t === 'shop') return 'otherworld_shop';
+                if (isAdv) return 'adventure';
+                if (isDanger) return 'danger';
+                if (mIds.includes('blood_clan_hero')) return 'blood_clan_hero';
+                return 'vampire_boss';
+            }
             if (roadType === '末地') {
                 if (isDanger) return 'danger';
                 if (t === 'end_portal') return 'portal';
@@ -21150,7 +21211,7 @@
             if (!state.roadBestiaryStatus) state.roadBestiaryStatus = {};
             if (!state.roadBestiaryStatus[roadType]) state.roadBestiaryStatus[roadType] = {};
             const subAdvTypes = ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'];
-            const subDangTypes = ['ruins_danger', 'swamp_danger', 'robbery_danger'];
+            const subDangTypes = ['ruins_danger', 'swamp_danger', 'robbery_danger', 'disguised_shop'];
             if (ev && subAdvTypes.includes(ev.type)) state.roadBestiaryStatus[roadType]['sub_adv_' + ev.type] = true;
             if (ev && subDangTypes.includes(ev.type)) state.roadBestiaryStatus[roadType]['sub_dang_' + ev.type] = true;
             if (!state.roadBestiaryStatus[roadType][evKey]) {
@@ -21435,7 +21496,7 @@
             listEl.innerHTML = '';
 
             MONSTER_BESTIARY.forEach((monster, idx) => {
-                const st = state.bestiaryStatus[monster.id];
+                const st = state.bestiaryStatus[monster.id] || 'unmet';
                 const isSelected = state.selectedMonsterId === monster.id;
                 const item = document.createElement('div');
 
@@ -21495,7 +21556,7 @@
                 listEl.appendChild(item);
             });
 
-            if (!state.selectedMonsterId || state.bestiaryStatus[state.selectedMonsterId] === 'unmet') {
+            if (!state.selectedMonsterId || !state.bestiaryStatus[state.selectedMonsterId] || state.bestiaryStatus[state.selectedMonsterId] === 'unmet') {
                 detailEl.classList.add('hidden');
                 detailEl.innerHTML = '';
                 return;
@@ -21785,7 +21846,9 @@
             normal: '普通',
             hard: '困难',
             challenge: '挑战',
-            hell: '地狱'
+            hell: '地狱',
+            inhuman: '非人',
+            transcend: '超越'
         };
 
         function getTopSkillProfSummary(skillProfMap) {
@@ -22700,11 +22763,23 @@
                 // 自动检测当前登录玩家是否登顶无限榜 / 伤害榜 / 生存榜并解锁对应世界第一称号
                 if (state.userAccount && cachedLeaderboardPlayers.length > 0) {
                     const newlyRankAch = [];
-                    const endTop = [...cachedLeaderboardPlayers].filter(x => (x.endlessMaxFloor || 0) > 0).sort((a, b) => isBetterEndlessRecord({ maxFloor: b.endlessMaxFloor, diffId: b.endlessDiff }, { maxFloor: a.endlessMaxFloor, diffId: a.endlessDiff }, false) ? 1 : -1)[0];
+                    const endTop = [...cachedLeaderboardPlayers].filter(x => (x.endlessMaxFloor || 0) > 0).sort((a, b) => {
+                        const rA = { maxFloor: a.endlessMaxFloor, diffId: a.endlessDiff };
+                        const rB = { maxFloor: b.endlessMaxFloor, diffId: b.endlessDiff };
+                        return isBetterEndlessRecord(rB, rA, true) ? 1 : (isBetterEndlessRecord(rA, rB, true) ? -1 : 0);
+                    })[0];
                     if (endTop && endTop.isMe) unlockAchievement('ach_rank_endless', newlyRankAch);
-                    const dmgTop = [...cachedLeaderboardPlayers].filter(x => (x.damageMax || 0) > 0).sort((a, b) => isBetterDamageRecord({ maxDamage: b.damageMax, bestRounds: b.damageRounds, maxStage: b.damageStage, diffId: b.damageDiff }, { maxDamage: a.damageMax, bestRounds: a.damageRounds, maxStage: a.damageStage, diffId: a.damageDiff }, false) ? 1 : -1)[0];
+                    const dmgTop = [...cachedLeaderboardPlayers].filter(x => (x.damageMax || 0) > 0).sort((a, b) => {
+                        const rA = { maxDamage: a.damageMax, bestRounds: a.damageRounds, maxStage: a.damageStage, diffId: a.damageDiff };
+                        const rB = { maxDamage: b.damageMax, bestRounds: b.damageRounds, maxStage: b.damageStage, diffId: b.damageDiff };
+                        return isBetterDamageRecord(rB, rA, true) ? 1 : (isBetterDamageRecord(rA, rB, true) ? -1 : 0);
+                    })[0];
                     if (dmgTop && dmgTop.isMe) unlockAchievement('ach_rank_damage', newlyRankAch);
-                    const survTop = [...cachedLeaderboardPlayers].filter(x => (x.survivalRounds || 0) > 0).sort((a, b) => isBetterSurvivalRecord({ maxRounds: b.survivalRounds, totalDamageTaken: b.survivalDamageTaken, maxStage: b.survivalStage, diffId: b.survivalDiff }, { maxRounds: a.survivalRounds, totalDamageTaken: a.survivalDamageTaken, maxStage: a.survivalStage, diffId: a.survivalDiff }, false) ? 1 : -1)[0];
+                    const survTop = [...cachedLeaderboardPlayers].filter(x => (x.survivalRounds || 0) > 0).sort((a, b) => {
+                        const rA = { maxRounds: a.survivalRounds, totalDamageTaken: a.survivalDamageTaken, maxStage: a.survivalStage, diffId: a.survivalDiff };
+                        const rB = { maxRounds: b.survivalRounds, totalDamageTaken: b.survivalDamageTaken, maxStage: b.survivalStage, diffId: b.survivalDiff };
+                        return isBetterSurvivalRecord(rB, rA, true) ? 1 : (isBetterSurvivalRecord(rA, rB, true) ? -1 : 0);
+                    })[0];
                     if (survTop && survTop.isMe) unlockAchievement('ach_rank_survival', newlyRankAch);
                     if (newlyRankAch.length > 0) {
                         savePersistedGameData(false);
