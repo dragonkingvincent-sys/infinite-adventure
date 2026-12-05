@@ -3929,7 +3929,7 @@
                 const warShieldBonus = Math.round(battle.playerShield * 0.20);
                 finalRaw += warShieldBonus;
                 addClassProficiency(p.classId, 1);
-                if (!opts || opts.isAttack !== false) {
+                if ((!opts || opts.isAttack !== false) && !(opts && opts.isFollowUp)) {
                     consumeWarriorAttackShield(battle, p);
                 }
             }
@@ -4080,6 +4080,9 @@
             }
             if (dmg > 0) {
                 dmg = inflictDirectDamageToMonster(battle, target, dmg);
+                if (opts && opts.isFollowUp && dmg > 0) {
+                    applyPlayerLifesteal(battle, dmg, 0);
+                }
                 if (hasPlayerClassPassive(p, 'swordsman')) { battle.swordMarkStacks += 1; addClassProficiency(p.classId, 1); }
                 if (isPrecisionPlayer(p)) {
                     p.mp = Math.min(dNow.maxMp, (p.mp || 0) + 1);
@@ -4126,7 +4129,8 @@
                         if (isAss && wasStealthBreak) sRaw *= 2;
                         const sDmg = calcDamageWithDefense(sRaw, target.def, false, 1.0);
                         if (sDmg > 0) {
-                            inflictDirectDamageToMonster(battle, target, sDmg);
+                            const actSDmg = inflictDirectDamageToMonster(battle, target, sDmg);
+                            if (actSDmg > 0) applyPlayerLifesteal(battle, actSDmg, 0);
                             addBattleLog(battle, `💨 【速动 Lv.${sLv}】附带追击，对【${target.name}】造成 ${sDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, target);
                         }

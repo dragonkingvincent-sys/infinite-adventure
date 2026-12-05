@@ -2740,41 +2740,81 @@
             buffContainer.innerHTML = '';
             const b = run.battle;
             if (b) {
+                // 护盾与防御类
                 if (curShield > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-400/60 font-black">🛡️护盾:${curShield}</span>`;
+                if ((b.bloodShield || 0) > 0 && (b.bloodShieldTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-400/60 font-bold">🩸血盾:${b.bloodShield}(${b.bloodShieldTurns}回)</span>`;
+                if ((b.manaShieldVal || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-400/60 font-bold">🔮蓝盾:${b.manaShieldVal}</span>`;
                 if (b.playerDefStance) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-900 text-sky-200 border border-sky-400">🛡️防御+100%(1回)</span>`;
+                if (b.holdShieldTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-400/60">🛡️持盾(${b.holdShieldTurns}回)</span>`;
+                if (b.despairShieldTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-amber-200 border border-amber-400/60">🛡️绝望之盾(${b.despairShieldTurns}回)</span>`;
+                if (b.courtingDeathTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-rose-400/60">😈作死(${b.courtingDeathTurns}回)</span>`;
+                if (b.pursuitDmgRedPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🛡️乘胜减伤-${Math.round(b.pursuitDmgRedPct * 100)}%</span>`;
                 if (b.playerThornsTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">🌵反伤(${b.playerThornsTurns}回)</span>`;
+                if (b.playerThornsStanceTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400/60">🌵荆棘防(${b.playerThornsStanceTurns}回)</span>`;
+                if (b.superArmorTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400 font-black">🛡️霸体(${b.superArmorTurns}回)</span>`;
+
+                // 追击、连携与高阶职业姿态类
+                if (b.synergyStacks > 0 && b.synergyTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/70 font-bold">⚔️连携×${b.synergyStacks}(${b.synergyTurns}回)</span>`;
+                if (b.stressStacks > 0 && b.stressTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-yellow-200 border border-yellow-400/70 font-bold">⚡应激×${b.stressStacks}(${b.stressTurns}回)</span>`;
+                if (b.pursuitLinkTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400/70 font-bold">⚔️追击(${b.pursuitLinkTurns}回)</span>`;
+                if (b.rapidBurstStacks > 0 && b.rapidBurstTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/70 font-bold">🏹连发×${b.rapidBurstStacks}(${b.rapidBurstTurns}回)</span>`;
+                if (b.battleFervorTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-300 border border-amber-400/70 font-bold">🔥战意沸腾(${b.battleFervorTurns}回)</span>`;
+                if (b.warGodTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-amber-400 font-black">🔱战神(${b.warGodTurns}回)</span>`;
+                if (b.arrowGodTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-amber-200 border border-amber-400 font-black">🏹箭神(${b.arrowGodTurns}回)</span>`;
+                if (hasPlayerClassPassive(p, 'war_god_demon') && (b.turnPursuitCount || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-300 border border-rose-400/60">⚔️乘胜×${b.turnPursuitCount}(+${b.turnPursuitCount * 30}%)</span>`;
+
+                // 常规增益 Buff 类
                 if (b.playerHolyHealTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">💚圣愈(${b.playerHolyHealTurns}回)</span>`;
+                if (b.slowHealAllyStacks > 0 && b.slowHealAllyTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400/60">💚缓愈×${b.slowHealAllyStacks}(${b.slowHealAllyTurns}回)</span>`;
+                if (b.holyRainAllyStacks > 0 && b.holyRainAllyTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-emerald-200 border border-emerald-400/60">🌧️圣雨×${b.holyRainAllyStacks}(${b.holyRainAllyTurns}回)</span>`;
                 if (b.piercingTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">🏹穿甲(${b.piercingTurns}回)</span>`;
                 if (b.arrowRainTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/50">🌧️箭雨(${b.arrowRainTurns}回)</span>`;
                 if (b.bloodthirstTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50">🩸嗜血+${b.bloodthirstPct}%(${b.bloodthirstTurns > 50 ? '永' : b.bloodthirstTurns + '回'})</span>`;
                 if (b.frenzyTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-300 border border-rose-500/50">🔥暴怒+${b.frenzyAtkPct}%(${b.frenzyTurns}回)</span>`;
                 if (b.tauntDefTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">📣嘲讽防+${b.tauntDefPct}%(${b.tauntDefTurns}回)</span>`;
-                if (b.empowerTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">⬆️强化×${b.empowerStacks || 1}(+${b.empowerPct}%)</span>`;
+                if (b.empowerTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">⬆️强化×${b.empowerStacks || 1}(+${b.empowerPct}%/${b.empowerTurns}回)</span>`;
                 if (b.stealthTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/50">🌑隐身(${b.stealthTurns}回)</span>`;
-                if (b.skillfulForceCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/50">🌀免伤×${b.skillfulForceCharges}次</span>`;
+                if (b.skillfulForceCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/50">🌀巧劲免伤×${b.skillfulForceCharges}次</span>`;
                 if (b.allHitBlockCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-400/60">🌑全免伤×${b.allHitBlockCharges}次</span>`;
+                if (b.phantomMirageCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400/60">👻幻影×${b.phantomMirageCharges}次</span>`;
+                if (b.occasionalMissCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🎯失误×${b.occasionalMissCharges}次</span>`;
                 if (b.swordMarkStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/50">🗡️剑印×${b.swordMarkStacks}</span>`;
                 if (b.khorneRageActive) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50">😡恐虐Lv.${b.khorneRageLv}</span>`;
                 if (b.bloodAuraStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50">🩸血环×${b.bloodAuraStacks}</span>`;
                 if (b.infiniteVitalityHpPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">🔥血气+${b.infiniteVitalityHpPct}%</span>`;
                 if (b.slipperyFootTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/50">💨脚滑+${b.slipperyFootEvaPct}%(${b.slipperyFootTurns}回)</span>`;
-                if (b.superArmorTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400 font-black">🛡️霸体(${b.superArmorTurns}回)</span>`;
                 if (b.condenseTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-400">🌀凝聚(${b.condenseTurns}回)</span>`;
                 if (b.swiftMotionTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-400">💨速动(${b.swiftMotionTurns}回)</span>`;
+                if (b.immortalCultTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-cyan-200 border border-cyan-400/60">☯️修仙(${b.immortalCultTurns}回)</span>`;
+                if (b.palmQiTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-400/60">☯️掌气(${b.palmQiTurns}回)</span>`;
+                if (b.finishingBlowTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-400/60">💀补刀(${b.finishingBlowTurns}回)</span>`;
                 if (b.hitInterceptTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400">🎯拦截(${b.hitInterceptTurns}回)</span>`;
                 if (b.precisionHitActive) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-400">🎯精准命中</span>`;
                 if (b.battleSenseTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-400">⚡战意+${b.battleSenseEvaPct}%(${b.battleSenseTurns}回)</span>`;
                 if (b.allyChainLinked) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-400">⛓️友方锁链</span>`;
+                if (b.playerChainTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">⛓️锁链(${b.playerChainTurns}回)</span>`;
                 if (b.rapidReloadCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">🏹快装×${b.rapidReloadCharges}次</span>`;
-                if (b.meditationSpiPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/50">🧘冥想+${b.meditationSpiPct}%</span>`;
+                if ((b.quickReloadBuffTurns || 0) > 0 || (b.quickReloadTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🔄快速装弹(${Math.max(b.quickReloadBuffTurns || 0, b.quickReloadTurns || 0)}回)</span>`;
+                if (b.meditationTurns > 0 || b.meditationSpiPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/50">🧘冥想${b.meditationSpiPct > 0 ? `+${b.meditationSpiPct}%` : ''}${b.meditationTurns > 0 ? `(${b.meditationTurns}回)` : ''}</span>`;
+                if (b.magicEnvStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-sky-200 border border-indigo-400/60">🔮魔境×${b.magicEnvStacks}</span>`;
+                if (b.shadowStealthStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400/60">🌑潜行×${b.shadowStealthStacks}</span>`;
+                if (b.rapidFireStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🔫速射×${b.rapidFireStacks}</span>`;
                 if (b.shadowFlurrySpiPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/50">🌑影狂精+${b.shadowFlurrySpiPct}%</span>`;
                 if (b.conscienceAllStatPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">✨无愧全+${b.conscienceAllStatPct}%</span>`;
                 if (b.playerStrBuff > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">💪力量+${b.playerStrBuff}</span>`;
                 if (b.mindSyncBonus > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/50">🧠同步+${b.mindSyncBonus}</span>`;
 
+                // 负面 Debuff 类
                 if (b.playerBleedStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/60">🩸流血×${b.playerBleedStacks}</span>`;
-                if (b.playerPoisonStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">🐸剧毒×${b.playerPoisonStacks}</span>`;
+                if (b.playerPoisonStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">🐸剧毒×${b.playerPoisonStacks}${b.playerPoisonTurns > 0 ? `(${b.playerPoisonTurns}回)` : ''}</span>`;
+                if (b.playerBloodPoisonTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500/60">🩸血毒(${b.playerBloodPoisonTurns}回)</span>`;
                 if (b.playerMiasmaStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/60">👻蔓延×${b.playerMiasmaStacks}</span>`;
+                if (b.playerPlagueStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-lime-300 border border-lime-500/60">☣️瘟疫×${b.playerPlagueStacks}</span>`;
+                if (b.playerFamineStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-orange-300 border border-orange-500/60">🍖饥荒×${b.playerFamineStacks}</span>`;
+                if (b.playerGuidedStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-fuchsia-300 border border-fuchsia-500/60">👁️引导×${b.playerGuidedStacks}</span>`;
+                if (b.playerHighTempStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-orange-300 border border-orange-500/60">🔥高温×${b.playerHighTempStacks}</span>`;
+                if (b.playerHypoStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-cyan-300 border border-cyan-500/60">❄️失温×${b.playerHypoStacks}</span>`;
+                if (b.playerImbalanceStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-rose-300 border border-rose-500/60">⚖️失衡×${b.playerImbalanceStacks}</span>`;
                 if (b.enemyManaMarkStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/60">💥印记×${b.enemyManaMarkStacks}/4</span>`;
                 if (b.enemyManaFlushStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-sky-300 border border-sky-500/60">🌊冲刷×${b.enemyManaFlushStacks}</span>`;
                 if (b.kingWeakenPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/60">👑威压-${b.kingWeakenPct}%</span>`;
