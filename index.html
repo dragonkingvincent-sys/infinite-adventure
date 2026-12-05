@@ -356,6 +356,24 @@
             text-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
             font-weight: 900;
         }
+        @keyframes crimsonFlame {
+            0% { background-position: 0% 50%; filter: drop-shadow(0 0 8px rgba(255, 42, 85, 0.85)) drop-shadow(0 0 14px rgba(255, 107, 74, 0.55)); }
+            50% { background-position: 100% 50%; filter: drop-shadow(0 0 12px rgba(255, 30, 66, 1)) drop-shadow(0 0 22px rgba(255, 160, 64, 0.75)); }
+            100% { background-position: 0% 50%; filter: drop-shadow(0 0 8px rgba(255, 42, 85, 0.85)) drop-shadow(0 0 14px rgba(255, 107, 74, 0.55)); }
+        }
+        .ach-red-glow {
+            background: linear-gradient(90deg, #ff1e42, #ff5e3a, #ffd166, #ff2a55, #ff1e42);
+            background-size: 260% 260%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: crimsonFlame 2.4s ease-in-out infinite;
+            font-weight: 900;
+        }
+        .ach-red-box {
+            border-color: #ff3b5c !important;
+            background: linear-gradient(135deg, rgba(159, 18, 57, 0.45), rgba(30, 10, 20, 0.94), rgba(185, 28, 28, 0.38));
+            box-shadow: 0 0 16px rgba(255, 42, 85, 0.48), inset 0 0 12px rgba(255, 120, 80, 0.25);
+        }
         html, body {
             overscroll-behavior: none;
             touch-action: manipulation;
@@ -1781,7 +1799,7 @@
             },
             {
                 id: 'destiny_master', name: '命运我定', isHighTier: true, baseClassId: 'sniper', energyName: '精准', isPrecisionClass: true, unlockedDefault: false,
-                base: { hp: 500, mp: 40, atk: 0, def: 0, spd: 100, spi: 0, hit: 300, eva: 0 },
+                base: { hp: 1500, mp: 40, atk: 0, def: 0, spd: 150, spi: 0, hit: 400, eva: 0 },
                 initDims: { str: 20, vit: 10, agi: 20, int: 10, wis: 40 },
                 dimDesc: {
                     str: '+6攻击力、+2速度、+4命中',
@@ -1790,24 +1808,24 @@
                     int: '+4精神强度、+6闪避、+6命中',
                     wis: '+4精神强度、+12命中'
                 },
-                passiveText: '【命运】：命中倍率再×2，精准上限+20(总40)，初始精准+10，几率判定 50% 偏向自己（觉醒后提升至 99%·天衍四九，固定保留1%不利）；【我定】：每次敌方闪避时，对其造成 命中×10 伤害。',
+                passiveText: '【命运】：命中倍率再×2，精准上限+20(总40)，初始精准+10，几率判定 50% 偏向自己（觉醒后 99%·天衍四九，固定保留1%不利；对自身闪避的偏向为原效果的30%）；【我定】：每次敌方闪避时，对其造成 命中×10 伤害。',
                 exclusiveSkills: ['destined_hit', 'roll_dice'],
                 desc: '【高级职业】仅限命中体系进阶职业（神枪手/步枪手）在圣地转职解锁 · 被动【命运】【我定】，专属【命中注定】【丢筛子】'
             },
             {
                 id: 'war_god_demon', name: '好战神魔', isHighTier: true, baseClassId: 'warrior', energyName: '血气', unlockedDefault: false,
-                base: { hp: 3000, mp: 1000, atk: 500, def: 150, spd: 120, spi: 50, hit: 50, eva: 50 },
-                initDims: { str: 30, vit: 20, agi: 15, int: 5, wis: 5 },
-                dimDesc: { str: '+3攻击、+1生命', vit: '+20生命、+1防御', agi: '+2速度、+1命中、+1闪避', int: '+10血气、+1精神', wis: '+2精神、+1命中' },
+                base: { hp: 2000, mp: 800, atk: 160, def: 20, spd: 40, spi: 0, hit: 0, eva: 0 },
+                initDims: { str: 35, vit: 30, agi: 15, int: 10, wis: 10 },
+                dimDesc: { str: '+7攻击、+2速度、+2命中', vit: '+60生命、+2防御、+20血气', agi: '+6速度、+2攻击、+2命中、+2闪避', int: '+50血气、+30生命、+2精神', wis: '+4精神、+30血气、+6命中' },
                 passiveText: '【好战】：每次被攻击使下回合行动次数+1；【乘胜追击】：开局先动行动+3，否则本回合减伤80%(觉醒95%+100%血盾1回)；单回合每次追击使本回合伤害+30%。',
                 exclusiveSkills: ['battle_fervor', 'war_god'],
                 desc: '【高级职业】仅限战士进阶职业（狂战士/连携卫士）在圣地转职解锁 · 被动【好战】【乘胜追击】，专属【战意沸腾】【战神】'
             },
             {
                 id: 'arrow_sun_moon', name: '箭陨日月', isHighTier: true, baseClassId: 'archer', energyName: '精力', unlockedDefault: false,
-                base: { hp: 2200, mp: 1200, atk: 350, def: 100, spd: 300, spi: 80, hit: 150, eva: 150 },
-                initDims: { str: 15, vit: 15, agi: 35, int: 10, wis: 10 },
-                dimDesc: { str: '+2攻击、+1暴击基础', vit: '+15生命、+1防御', agi: '+5速度、+2闪避', int: '+10精力、+1精神', wis: '+3命中、+1精神' },
+                base: { hp: 800, mp: 600, atk: 140, def: 0, spd: 220, spi: 0, hit: 0, eva: 0 },
+                initDims: { str: 15, vit: 10, agi: 55, int: 10, wis: 10 },
+                dimDesc: { str: '+7攻击、+2速度、+2命中', vit: '+50生命、+20精力、+2防御、+2闪避', agi: '+7速度、+1攻击、+2命中、+2闪避', int: '+50精力、+20生命、+6闪避', wis: '+4精神、+20精力、+8命中' },
                 passiveText: '【走位风骚】：敌方每次行动未对你造成伤害则下回合行动+1；【日月同陨】：连发+2次(觉醒+3)/装弹伤害转速度且速+300%并无视50%防闪(觉醒100%)/速度就是力量附带2次(觉醒3次×1.5)。',
                 exclusiveSkills: ['arrow_god', 'arrow_swift_motion'],
                 desc: '【高级职业】仅限射手进阶职业（弩炮手/万箭）在圣地转职解锁 · 被动【走位风骚】【日月同陨】，专属【箭神】【速动】'
@@ -3478,19 +3496,19 @@
             { id: 'ach_s5_challenge', cat: 'chapter', name: '终焉抗衡者', tier: 'purple', cond: '完成剧情关卡～5挑战模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
             { id: 'ach_s5_hell', cat: 'chapter', name: '最终结局', tier: 'gold', cond: '完成剧情关卡～5地狱模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
 
-            // === 史诗剧情～1 成就 ===
-            { id: 'ach_epic1_hard', cat: 'epic', name: '史诗的开始', tier: 'blue', cond: '通关史诗剧情～1困难模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
-            { id: 'ach_epic1_challenge', cat: 'epic', name: '时光试炼者', tier: 'purple', cond: '通关史诗剧情～1挑战模式', bonusText: '攻击力+6，速度+2', stats: { atk: 6, spd: 2 } },
-            { id: 'ach_epic1_hell', cat: 'epic', name: '时序破晓', tier: 'gold', cond: '通关史诗剧情～1地狱模式', bonusText: '攻击力+10，生命+200', stats: { atk: 10, hp: 200 } },
-            { id: 'ach_epic1_inhuman', cat: 'epic', name: '人神共愤', tier: 'red', cond: '通关史诗剧情～1非人（人祸）模式', bonusText: '攻击力+15，速度+15，生命+400', stats: { atk: 15, spd: 15, hp: 400 } },
-            { id: 'ach_epic1_transcend', cat: 'epic', name: '天神陨落', tier: 'rainbow', cond: '通关史诗剧情～1超越（天灾）模式', bonusText: '攻/速/防/精+50，生命/蓝量+5000，命中/闪避+100', stats: { atk: 50, spd: 50, def: 50, spi: 50, hp: 5000, mp: 5000, hit: 100, eva: 100 } },
-            { id: 'ach_epic2_hard', cat: 'epic', name: '猩红教堂', tier: 'blue', cond: '通关史诗剧情～2困难模式', bonusText: '攻击力+10，速度+5', stats: { atk: 10, spd: 5 } },
-            { id: 'ach_epic2_challenge', cat: 'epic', name: '血夜挑战者', tier: 'purple', cond: '通关史诗剧情～2挑战模式', bonusText: '攻击力+15，速度+8', stats: { atk: 15, spd: 8 } },
-            { id: 'ach_epic2_hell', cat: 'epic', name: '血族终焉', tier: 'gold', cond: '通关史诗剧情～2地狱模式', bonusText: '攻击力+20，生命+300', stats: { atk: 20, hp: 300 } },
-            { id: 'ach_epic2_inhuman', cat: 'epic', name: '破除盲从', tier: 'red', cond: '通关史诗剧情～2非人（人祸）模式', bonusText: '攻击力+30，速度+20，生命+500', stats: { atk: 30, spd: 20, hp: 500 } },
-            { id: 'ach_epic2_transcend', cat: 'epic', name: '热寂支配者', tier: 'rainbow', cond: '通关史诗剧情～2超越（天灾）模式', bonusText: '攻/速/防/精+100，生命/蓝量+5000，命中/闪避+100', stats: { hp: 5000, mp: 5000, atk: 100, spd: 100, def: 100, spi: 100, hit: 100, eva: 100 } },
-            { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-2）非人模式', bonusText: '攻/速/防/精+40，生命/蓝量+1000', stats: { atk: 40, spd: 40, def: 40, spi: 40, hp: 1000, mp: 1000 }, multiEpic: 'inhuman' },
-            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-2）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 }, multiEpic: 'transcend' },
+            // === 史诗剧情成就（困难/挑战=蓝，地狱=紫，非人=金，超越=红；除炫彩外全品级属性完全统一） ===
+            { id: 'ach_epic1_hard', cat: 'epic', name: '史诗的开始', tier: 'blue', cond: '通关史诗剧情～1困难模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic1_challenge', cat: 'epic', name: '时光试炼者', tier: 'blue', cond: '通关史诗剧情～1挑战模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic1_hell', cat: 'epic', name: '时序破晓', tier: 'purple', cond: '通关史诗剧情～1地狱模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
+            { id: 'ach_epic1_inhuman', cat: 'epic', name: '人神共愤', tier: 'gold', cond: '通关史诗剧情～1非人（人祸）模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
+            { id: 'ach_epic1_transcend', cat: 'epic', name: '天神陨落', tier: 'red', cond: '通关史诗剧情～1超越（天灾）模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 } },
+            { id: 'ach_epic2_hard', cat: 'epic', name: '猩红教堂', tier: 'blue', cond: '通关史诗剧情～2困难模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic2_challenge', cat: 'epic', name: '血夜挑战者', tier: 'blue', cond: '通关史诗剧情～2挑战模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic2_hell', cat: 'epic', name: '血族终焉', tier: 'purple', cond: '通关史诗剧情～2地狱模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
+            { id: 'ach_epic2_inhuman', cat: 'epic', name: '破除盲从', tier: 'gold', cond: '通关史诗剧情～2非人（人祸）模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
+            { id: 'ach_epic2_transcend', cat: 'epic', name: '热寂支配者', tier: 'red', cond: '通关史诗剧情～2超越（天灾）模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 } },
+            { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-5）非人模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 }, multiEpic: 'inhuman' },
+            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-5）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 }, multiEpic: 'transcend' },
 
             // === 全剧情通关成就（颜色不变，套用品级属性） ===
             { id: 'ach_all_easy', cat: 'story_all', name: '虐菜', tier: 'white', cond: '通关所有简单难度剧情关卡（剧情～1至剧情～5）', bonusText: '攻击力+1', stats: { atk: 1 }, multiStory: 'easy' },
@@ -3572,7 +3590,7 @@
             if (tier === 'green') return { textClass: 'text-emerald-400', badgeClass: 'bg-emerald-950 text-emerald-300 border-emerald-600/50', tag: '绿' };
             if (tier === 'blue') return { textClass: 'text-sky-400', badgeClass: 'bg-sky-950 text-sky-300 border-sky-600/50', tag: '蓝' };
             if (tier === 'purple') return { textClass: 'text-purple-400', badgeClass: 'bg-purple-950 text-purple-300 border-purple-600/50', tag: '紫' };
-            if (tier === 'red') return { textClass: 'text-rose-400 font-black', badgeClass: 'bg-rose-950 text-rose-300 border-rose-500/60', tag: '红' };
+            if (tier === 'red') return { textClass: 'ach-red-glow', badgeClass: 'ach-red-box text-rose-100 border-rose-400', tag: '红·炽耀' };
             if (tier === 'gold') return { textClass: 'text-amber-400 font-black', badgeClass: 'bg-amber-950 text-amber-300 border-amber-500/60', tag: '金' };
             if (tier === 'gold_glow') return { textClass: 'ach-gold-glow', badgeClass: 'bg-amber-950 text-amber-300 border-amber-400 shadow-md shadow-amber-500/30', tag: '金·发光' };
             return { textClass: 'ach-rainbow', badgeClass: 'ach-rainbow-box text-pink-300', tag: '炫彩特效' };
@@ -6133,44 +6151,44 @@
             } else if (monsterId === 'vampire_boss') {
                 name = '吸血鬼（首领）'; tier = '首领';
                 hp = 500 * lvScale; atk = 30 * lvScale; spd = 10 * lvScale; mp = 100 * lvScale;
-                hit = 20 * lvScale; eva = 10 * lvScale;
-                baseDims = { vit: 20, int: 10, str: 30, agi: 10, wis: 5 };
+                hit = 6 * lvScale; eva = 4 * lvScale;
+                baseDims = { vit: 3, int: 1, str: 4, agi: 2, wis: 0 };
                 intentType = 'attack'; intentText = '被动【真·吸血】/【初拥】/【死缠烂打】';
             } else if (monsterId === 'blood_clan_hero') {
                 name = '血族（英雄）'; tier = '英雄';
                 hp = 1000 * lvScale; atk = 150 * lvScale; spd = 150 * lvScale; mp = 1000 * lvScale;
-                hit = 80 * lvScale; eva = 60 * lvScale;
-                baseDims = { vit: 40, int: 30, str: 60, agi: 40, wis: 20 };
+                hit = 25 * lvScale; eva = 25 * lvScale;
+                baseDims = { vit: 12, int: 8, str: 15, agi: 15, wis: 0 };
                 intentType = 'buff'; intentText = '技能【化血】/【初拥】/【想喝血了】';
             } else if (monsterId === 'blind_follow_calamity') {
                 name = '盲从（人祸）'; tier = '人祸';
                 hp = 40000 * lvScale; atk = 200 * lvScale; spd = 200 * lvScale; mp = 6000 * lvScale;
-                hit = 120 * lvScale; eva = 100 * lvScale;
-                baseDims = { vit: 150, int: 50, str: 100, agi: 50, wis: 20 };
+                hit = 100 * lvScale; eva = 100 * lvScale;
+                baseDims = { vit: 100, int: 50, str: 100, agi: 50, wis: 0 };
                 intentType = 'summon'; intentText = '人祸【诱导】/【引导】/ 召唤智者与愚者';
             } else if (monsterId === 'wise_man_hero') {
                 name = '"智者"（英雄）'; tier = '英雄';
                 hp = 400 * lvScale; atk = 30 * lvScale; spd = 10 * lvScale; mp = 100 * lvScale;
-                hit = 20 * lvScale; eva = 10 * lvScale;
-                baseDims = { vit: 15, int: 10, str: 15, agi: 10, wis: 10 };
+                hit = 30 * lvScale; eva = 20 * lvScale;
+                baseDims = { vit: 15, int: 10, str: 10, agi: 5, wis: 10 };
                 intentType = 'buff'; intentText = '被动【案例】/【指引】/【亲身经历】';
             } else if (monsterId === 'fool_elite') {
                 name = '愚者（精英）'; tier = '精英';
                 hp = 200 * lvScale; atk = 10 * lvScale; spd = 10 * lvScale; mp = 0;
-                hit = 10 * lvScale; eva = 5 * lvScale;
-                baseDims = { vit: 10, int: 0, str: 10, agi: 10, wis: 0 };
+                hit = 5 * lvScale; eva = 2 * lvScale;
+                baseDims = { vit: 3, int: 0, str: 3, agi: 2, wis: 0 };
                 intentType = 'attack'; intentText = '被动【盲从】/【被引导】';
             } else if (monsterId === 'temp_imbalance_disaster') {
                 name = '温度失衡（天灾）'; tier = '天灾';
                 hp = 85000 * lvScale; spi = 300 * lvScale; spd = 300 * lvScale; def = 300 * lvScale; mp = 6000 * lvScale;
                 hit = 200 * lvScale; eva = 200 * lvScale;
-                baseDims = { vit: 200, int: 100, str: 0, agi: 100, wis: 150 };
+                baseDims = { vit: 200, int: 100, str: 0, agi: 100, wis: 100 };
                 intentType = 'debuff'; intentText = '天灾【热寂】/【失衡】/【失温】/【十日凌天】';
             } else if (monsterId === 'star_hero') {
                 name = '恒星（英雄）'; tier = '英雄';
                 hp = 2000 * lvScale; spi = 100 * lvScale; spd = 100 * lvScale; def = 100 * lvScale; mp = 1000 * lvScale;
-                hit = 60 * lvScale; eva = 40 * lvScale;
-                baseDims = { vit: 50, int: 30, str: 0, agi: 30, wis: 50 };
+                hit = 30 * lvScale; eva = 20 * lvScale;
+                baseDims = { vit: 15, int: 10, str: 0, agi: 10, wis: 15 };
                 intentType = 'atk_skill'; intentText = '被动【火热】【打破平衡】/【恒星耀斑】';
             } else if (monsterId === 'damage_dummy') {
                 const stageIdx = Math.min(4, Math.max(1, level));
@@ -6321,20 +6339,23 @@
             if (!player || !hasPlayerClassPassive(player, 'destiny_master')) return 0;
             return player.isAwakened ? 0.99 : 0.50;
         }
-        function applyDestinyProb(rawProb, isFavorable = true, p = null) {
+        function applyDestinyProb(rawProb, isFavorable = true, p = null, scale = 1) {
             const prob = Math.max(0, Math.min(1, Number(rawProb) || 0));
-            const bias = getDestinyBiasFactor(p);
-            if (bias <= 0) return prob;
-            if (bias >= 0.99) {
+            const rawBias = getDestinyBiasFactor(p);
+            if (rawBias <= 0) return prob;
+            const effBias = rawBias * (typeof scale === 'number' ? scale : 1);
+            if (effBias <= 0) return prob;
+            if (effBias >= 0.99) {
                 // 觉醒【命运】天衍四九：99% 偏向自己，固定保留 1% 偏向不利
                 if (isFavorable) return prob <= 0 ? 0 : Math.min(0.99, prob + (1 - prob) * 0.99);
                 return prob <= 0 ? 0 : Math.max(0.01, prob * 0.01);
             }
-            // 未觉醒【命运】：50% 偏向自己
-            return isFavorable ? (prob + (1 - prob) * 0.50) : (prob * 0.50);
+            return isFavorable
+                ? (prob <= 0 ? 0 : Math.min(0.99, prob + (1 - prob) * effBias))
+                : (prob <= 0 ? 0 : Math.max(0.01, prob * (1 - effBias)));
         }
-        function applyDestinyPct(rawPct, isFavorable = true, p = null) {
-            return applyDestinyProb((Number(rawPct) || 0) / 100, isFavorable, p) * 100;
+        function applyDestinyPct(rawPct, isFavorable = true, p = null, scale = 1) {
+            return applyDestinyProb((Number(rawPct) || 0) / 100, isFavorable, p, scale) * 100;
         }
         function rollDestinyInt(minVal, maxVal, favorHigh = true, p = null) {
             if (maxVal <= minVal) return minVal;
@@ -6459,7 +6480,7 @@
                 if (effPct > 0) {
                     let finalRollChance = effPct;
                     if (destinyFavor === 1) finalRollChance = applyDestinyPct(effPct, false);
-                    else if (destinyFavor === -1) finalRollChance = applyDestinyPct(effPct, true);
+                    else if (destinyFavor === -1) finalRollChance = applyDestinyPct(effPct, true, null, 0.30);
                     if ((Math.random() * 100) < finalRollChance) {
                         isDodged = true;
                         dodgedBy = layers[i].name;
@@ -6979,23 +7000,23 @@
                 hit += str * 4 + agi * 6 + int * 6 + wis * 12;
                 eva += vit * 4 + int * 6;
             } else if (p.classId === 'war_god_demon') {
-                maxHp += str * 1 + vit * 20;
-                maxMp += int * 10;
-                atk += str * 3;
-                def += vit * 1;
-                spd += agi * 2;
-                spi += int * 1 + wis * 2;
-                hit += agi * 1 + wis * 1;
-                eva += agi * 1;
-            } else if (p.classId === 'arrow_sun_moon') {
-                maxHp += vit * 15;
-                maxMp += int * 10;
-                atk += str * 2;
-                def += vit * 1;
-                spd += agi * 5;
-                spi += int * 1 + wis * 1;
-                hit += wis * 3;
+                maxHp += vit * 60 + int * 30;
+                maxMp += vit * 20 + int * 50 + wis * 30;
+                atk += str * 7 + agi * 2;
+                def += vit * 2;
+                spd += str * 2 + agi * 6;
+                spi += int * 2 + wis * 4;
+                hit += str * 2 + agi * 2 + wis * 6;
                 eva += agi * 2;
+            } else if (p.classId === 'arrow_sun_moon') {
+                maxHp += vit * 50 + int * 20;
+                maxMp += vit * 20 + int * 50 + wis * 20;
+                atk += str * 7 + agi * 1;
+                def += vit * 2;
+                spd += str * 2 + agi * 7;
+                spi += wis * 4;
+                hit += str * 2 + agi * 2 + wis * 8;
+                eva += vit * 2 + agi * 2 + int * 6;
             }
 
             if (p.spdPctBonus > 0) {
@@ -8067,13 +8088,38 @@
                     }
                 }
 
-                const syncBonus = m.enemyMindSyncBonus || 0;
+                const endDemisePassiveSpi = alive
+                    .filter(x => x.id === 'end_demise')
+                    .reduce((mx, x) => {
+                        if (x._origBaseSpi === undefined) x._origBaseSpi = x.baseSpi || x.spi || 0;
+                        return Math.max(mx, x._origBaseSpi);
+                    }, 0);
+                const passiveSync = (m.id !== 'end_demise' && endDemisePassiveSpi > 0) ? endDemisePassiveSpi : 0;
+                const prevPassiveHp = m._endDemisePassiveHp || 0;
+                const targetPassiveHp = passiveSync * 10;
+                if (targetPassiveHp !== prevPassiveHp) {
+                    const delta = targetPassiveHp - prevPassiveHp;
+                    m.maxHp = Math.max(1, m.maxHp + delta);
+                    if (delta > 0) m.hp = Math.min(m.maxHp, m.hp + delta);
+                    else m.hp = Math.min(m.maxHp, m.hp);
+                    if (m.maxMp > 0) {
+                        m.maxMp = Math.max(0, m.maxMp + delta);
+                        if (delta > 0) m.mp = Math.min(m.maxMp, m.mp + delta);
+                        else m.mp = Math.min(m.maxMp, m.mp);
+                    }
+                    m._endDemisePassiveHp = targetPassiveHp;
+                }
+                const syncBonus = (m.enemyMindSyncBonus || 0) + passiveSync;
                 const devourAtk = m.devouredAtk || 0;
                 const devourSpd = m.devouredSpd || 0;
                 const devourDef = m.devouredDef || 0;
                 m.atk = Math.max(1, Math.round(m.baseAtk * atkMult + flatAtk + syncBonus + devourAtk));
                 m.def = Math.max(0, Math.round(m.baseDef * defMult + syncBonus + devourDef));
                 m.spd = Math.max(1, Math.round((m.baseSpd + flatSpd + syncBonus + devourSpd) * spdMult));
+                if (passiveSync > 0) {
+                    if (m._origBaseSpi === undefined) m._origBaseSpi = m.baseSpi || m.spi || 0;
+                    m.spi = Math.max(0, Math.round(m._origBaseSpi + passiveSync));
+                }
             });
         }
 
@@ -8130,16 +8176,24 @@
 
                 const cost = getMonsterSkillMpCost(m);
                 const hasMp = m.mp >= cost;
+                const canSummonMore = alive.length < 100;
+                if (m.maxMp > 0 && !hasMp && m.id !== 'world_consciousness' && Math.random() < 0.30) {
+                    m.intentType = 'rest';
+                    m.intent = '休息（回复30%生命与30%蓝量）';
+                    return;
+                }
                 if (m.id === 'future_challenge') {
-                    if (!m.contBasicTurns && hasMp && Math.random() < 0.45) {
+                    if (!m.contBasicTurns && hasMp && Math.random() < 0.30) {
                         m.intentType = 'buff'; m.intent = '技能【连续普攻】（普攻追加固定真伤）';
-                    } else if (hasMp && Math.random() < 0.70) {
+                    } else if (!m.contBasicTurns && hasMp) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【五连击】（5+段基础攻击）';
+                    } else if (m.contBasicTurns > 0 && hasMp && Math.random() < 0.20) {
                         m.intentType = 'atk_skill'; m.intent = '技能【五连击】（5+段基础攻击）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【残暴】）';
                     }
                 } else if (m.id === 'fallen_soul') {
-                    if (battle.round > 3 && m.mp >= Math.round(m.maxMp * 0.20) && Math.random() < 0.45) {
+                    if (battle.round > 3 && m.mp >= Math.round(m.maxMp * 0.20) && Math.random() < 0.30) {
                         m.intentType = 'atk_skill'; m.intent = '终极技能【魂力摆渡】（10%几率直接斩杀）';
                     } else if (hasMp) {
                         m.intentType = 'debuff'; m.intent = '技能【魂力剥夺】（扣除敌方上限蓝量并造伤）';
@@ -8148,15 +8202,15 @@
                     }
                 } else if (m.id === 'ten_thousand_curses') {
                     const curDebuffs = (battle.playerBleedStacks || 0) + (battle.playerPoisonStacks || 0) + (battle.playerMiasmaStacks || 0);
-                    if (hasMp && curDebuffs >= 10 && Math.random() < 0.55) {
+                    if (hasMp && curDebuffs > 10 && Math.random() < 0.30) {
                         m.intentType = 'atk_skill'; m.intent = `技能【咒力爆发】（引爆${curDebuffs}层Debuff×精神）`;
-                    } else if (hasMp && Math.random() < 0.70) {
+                    } else if (hasMp) {
                         m.intentType = 'debuff'; m.intent = '技能【万咒】（施加10+随机Debuff）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【剧毒】【诅咒】）';
                     }
                 } else if (m.id === 'returning_demon_bear') {
-                    if (hasMp && Math.random() < 0.50) {
+                    if (hasMp && Math.random() < 0.30) {
                         m.intentType = 'def_skill'; m.intent = '技能【护犊子】（全体施加防御×3护盾）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【守护】【顾家】）';
@@ -8164,36 +8218,52 @@
                 } else if (m.id === 'bandit_chief') {
                     const banditCnt = alive.filter(x => x.id === 'bandit_normal').length;
                     const hasCoinAlly = alive.some(x => ['bandit_normal', 'robber_elite', 'tomb_raider', 'thief_god', 'bandit_chief'].includes(x.id));
-                    if (hasCoinAlly && hasMp && Math.random() < 0.45) {
-                        m.intentType = 'buff'; m.intent = '技能【撒钱】（为铜币系队友叠层）';
-                    } else if (banditCnt < 2 && hasMp && Math.random() < 0.55) {
-                        m.intentType = 'summon'; m.intent = '技能【召唤山贼】';
-                    } else {
+                    if (!hasMp) {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【大剑】全体伤害）';
+                    } else if (banditCnt < 3) {
+                        if (canSummonMore && Math.random() < 0.80) {
+                            m.intentType = 'summon'; m.intent = '技能【召唤山贼】';
+                        } else if (hasCoinAlly) {
+                            m.intentType = 'buff'; m.intent = '技能【撒钱】（为铜币系队友叠层）';
+                        } else {
+                            m.intentType = 'attack'; m.intent = '普通攻击（被动【大剑】全体伤害）';
+                        }
+                    } else {
+                        if (canSummonMore && Math.random() < 0.50) {
+                            m.intentType = 'summon'; m.intent = '技能【召唤山贼】';
+                        } else if (hasCoinAlly) {
+                            m.intentType = 'buff'; m.intent = '技能【撒钱】（为铜币系队友叠层）';
+                        } else {
+                            m.intentType = 'attack'; m.intent = '普通攻击（被动【大剑】全体伤害）';
+                        }
                     }
                 } else if (m.id === 'ten_thousand_poison_toad') {
                     const frogCnt = alive.filter(x => x.id === 'poison_frog').length;
-                    if (frogCnt < 2 && hasMp && Math.random() < 0.45) {
+                    if (canSummonMore && frogCnt < 2 && hasMp) {
                         m.intentType = 'summon'; m.intent = '技能【召唤毒蛙】';
-                    } else if (hasMp && Math.random() < 0.65) {
+                    } else if (hasMp && Math.random() < 0.50) {
                         m.intentType = 'atk_skill'; m.intent = '攻击技能【毒箭】（被动【万毒】）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【剧毒】）';
                     }
                 } else if (m.id === 'vampire_boss') {
-                    if (hasMp && (m.secondHpBar || 0) > 0 && Math.random() < 0.40) {
-                        m.intentType = 'atk_skill'; m.intent = '技能【初拥】（第二血条伤害+血毒10回死）';
-                    } else if (hasMp && (m.secondHpBar || 0) > 0 && Math.random() < 0.35) {
+                    const secBar = m.secondHpBar || 0;
+                    if (hasMp && secBar > m.maxHp) {
                         m.intentType = 'atk_skill'; m.intent = '技能【死缠烂打】（速力判定10连击）';
+                    } else if (hasMp && secBar > m.maxHp * 0.50 && Math.random() < 0.30) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【初拥】（第二血条伤害+血毒10回死）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【真·吸血】50%转第二血条）';
                     }
                 } else if (m.id === 'blood_clan_hero') {
-                    if (hasMp && !(m.bloodFormTurns > 0) && Math.random() < 0.35) {
+                    const secBar = m.secondHpBar || 0;
+                    if (hasMp && (m.bloodFormTurns || 0) > 0) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【初拥】（血化姿态必定造成伤害+血毒）';
+                    } else if (hasMp && !(m.bloodFormTurns > 0) && Math.random() < 0.30) {
                         m.intentType = 'buff'; m.intent = '技能【化血】（血化姿态2回合·减伤50%+吸血50%）';
-                    } else if (hasMp && (m.secondHpBar || 0) > 0 && Math.random() < 0.40) {
+                    } else if (hasMp && secBar > m.maxHp * 0.50 && Math.random() < 0.30) {
                         m.intentType = 'atk_skill'; m.intent = '技能【初拥】（第二血条伤害+血毒）';
-                    } else if (hasMp && Math.random() < 0.45) {
+                    } else if (hasMp && Math.random() < 0.80) {
                         m.intentType = 'atk_skill'; m.intent = '技能【想喝血了】（吸血效果+300%）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【真·吸血】）';
@@ -8201,20 +8271,24 @@
                 } else if (m.id === 'blind_follow_calamity') {
                     const wiseCnt = alive.filter(x => x.id === 'wise_man_hero').length;
                     const foolCnt = alive.filter(x => x.id === 'fool_elite').length;
-                    if (wiseCnt < 3 && m.mp >= 30 && Math.random() < 0.35) {
+                    const baseMpCost = getMonsterSkillMpCost(m);
+                    if (canSummonMore && wiseCnt < 3 && m.mp >= baseMpCost * 3) {
                         m.intentType = 'summon'; m.intent = '技能【召唤"智者"】×3';
-                    } else if (foolCnt < 10 && m.mp >= 50 && Math.random() < 0.40) {
+                    } else if (canSummonMore && foolCnt < 10 && m.mp >= baseMpCost * 10) {
                         m.intentType = 'summon'; m.intent = '技能【召唤愚者】×10';
-                    } else if (hasMp && Math.random() < 0.50) {
+                    } else if (hasMp && Math.random() < 0.30) {
                         m.intentType = 'debuff'; m.intent = '技能【引导】（叠加引导Debuff）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（【诱导】全军行动）';
                     }
                 } else if (m.id === 'wise_man_hero') {
                     const foolCnt = alive.filter(x => x.id === 'fool_elite').length;
-                    if (hasMp && foolCnt > 0 && Math.random() < 0.40) {
+                    const guideRate = foolCnt > 10 ? 0.30 : 0.50;
+                    const expRate = foolCnt > 10 ? 0.20 : 0.30;
+                    const rollW = Math.random();
+                    if (hasMp && foolCnt > 0 && rollW < guideRate) {
                         m.intentType = 'buff'; m.intent = '技能【指引】（触发全愚者盲从3次）';
-                    } else if (hasMp && foolCnt > 0 && Math.random() < 0.35) {
+                    } else if (hasMp && foolCnt > 0 && rollW < guideRate + expRate) {
                         m.intentType = 'buff'; m.intent = '技能【亲身经历】（强化愚者盲从次数）';
                     } else {
                         m.intentType = 'attack'; m.intent = `普通攻击（【案例】${1 + foolCnt}连击）`;
@@ -8224,8 +8298,10 @@
                 } else if (m.id === 'temp_imbalance_disaster') {
                     if (hasMp && Math.random() < 0.50) {
                         m.intentType = 'debuff'; m.intent = '技能【失衡】（互转高温/失温并触发）';
-                    } else {
+                    } else if (hasMp) {
                         m.intentType = 'debuff'; m.intent = '技能【失温】（叠加失温·满10层扣行动）';
+                    } else {
+                        m.intentType = 'attack'; m.intent = '普通攻击（蓝量不足）';
                     }
                 } else if (m.id === 'star_hero') {
                     if (hasMp && (battle.playerHighTempStacks || 0) > 0 && Math.random() < 0.50) {
@@ -8234,13 +8310,13 @@
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【火热】【打破平衡】）';
                     }
                 } else if (m.id === 'bone_emperor') {
-                    if (!m.boneDomainStacks && m.mp >= Math.round(m.maxMp * 0.5) && Math.random() < 0.55) {
+                    if (!m.boneDomainStacks && m.mp >= Math.round(m.maxMp * 0.5) && Math.random() < 0.30) {
                         m.intentType = 'buff'; m.intent = '技能【皇之领域】（耗50%蓝，全属性+20%）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【力大飞砖】全体高伤）';
                     }
                 } else if (m.id === 'end_wanderer') {
-                    if (hasMp && Math.random() < 0.65) {
+                    if (hasMp && Math.random() < 0.80) {
                         m.intentType = 'debuff'; m.intent = '技能【绝望吞噬】（汲取敌方主属性）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击';
@@ -8248,9 +8324,9 @@
                 } else if (m.id === 'end_soundwave') {
                     const selfDebuffs = (m.erosionStacks > 0 ? 1 : 0) + (m.bleedStacks > 0 ? 1 : 0) + (m.poisonStacks > 0 ? 1 : 0) + (m.miasmaStacks > 0 ? 1 : 0);
                     const playerDebuffLayers = (battle.playerBleedStacks || 0) + (battle.playerPoisonStacks || 0) + (battle.playerMiasmaStacks || 0);
-                    if (hasMp && selfDebuffs > 0 && Math.random() < 0.5) {
+                    if (hasMp && selfDebuffs > 0 && Math.random() < 0.80) {
                         m.intentType = 'buff'; m.intent = '技能【净化声波】（净化自身Debuff并驱散敌方Buff）';
-                    } else if (hasMp && playerDebuffLayers >= 4 && Math.random() < 0.65) {
+                    } else if (hasMp && playerDebuffLayers > 6 && Math.random() < 0.30) {
                         m.intentType = 'atk_skill'; m.intent = `技能【共鸣声波】（引爆${playerDebuffLayers}层Debuff×精神伤害）`;
                     } else if (hasMp) {
                         m.intentType = 'debuff'; m.intent = '技能【诡异波动】（随机施加多层Debuff）';
@@ -8261,28 +8337,26 @@
                     const swCount = alive.filter(x => x.id === 'end_soundwave').length;
                     if ((m.hp / m.maxHp) <= 0.10 && hasMp) {
                         m.intentType = 'atk_skill'; m.intent = '终极技能【终焉】（生命<10%解放，造成巨额精神伤害）';
-                    } else if (swCount < 2 && hasMp && Math.random() < 0.5) {
+                    } else if (canSummonMore && swCount < 3 && hasMp) {
                         m.intentType = 'summon'; m.intent = '技能【诡异声波】（召唤高等级末地声波）';
-                    } else if (hasMp && Math.random() < 0.6) {
-                        m.intentType = 'buff'; m.intent = '技能【精神同步】（全体友方提升全属性）';
                     } else {
-                        m.intentType = 'attack'; m.intent = '普通攻击（被动【同步】拉动全场怪行动）';
+                        m.intentType = 'attack'; m.intent = '普通攻击（被动【精神同步】【同步】生效中）';
                     }
-                } else 
-                
-                if (m.id === 'esper_elite') {
+                } else if (m.id === 'esper_elite') {
                     if (!hasMp) {
                         m.intentType = 'attack'; m.intent = '普通攻击';
-                    } else if (!battle.forcedTurnBasedTurns && Math.random() < 0.45) {
+                    } else if (!battle.forcedTurnBasedTurns) {
                         m.intentType = 'debuff'; m.intent = '技能【强制回合】（3回合强制1人1动）';
                     } else {
                         m.intentType = 'atk_skill'; m.intent = '技能【动的是gay】（敌方每次行动受精神差伤害）';
                     }
                 } else if (m.id === 'law_manipulator') {
                     const esperCnt = alive.filter(x => x.id === 'esper_elite').length;
-                    if (!m.invincibleTurns && hasMp && Math.random() < 0.45) {
+                    if (!m.invincibleTurns && hasMp && Math.random() < 0.30) {
                         m.intentType = 'def_skill'; m.intent = '技能【无敌】（免疫一切伤害与负面）';
-                    } else if (esperCnt < 2 && hasMp && Math.random() < 0.65) {
+                    } else if (canSummonMore && esperCnt < 3 && hasMp) {
+                        m.intentType = 'summon'; m.intent = '技能【召唤异能者】';
+                    } else if (canSummonMore && hasMp && Math.random() < 0.30) {
                         m.intentType = 'summon'; m.intent = '技能【召唤异能者】';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【规律】生效中）';
@@ -8291,26 +8365,28 @@
                     m.intentType = 'atk_skill';
                     m.intent = `【异世界至高】攻击（距20回合归纳还剩 ${Math.max(0, 20 - battle.round)} 回合）`;
                 } else if (m.id === 'visiting_demon_king') {
-                    if (!m.demonKingBiequTurns && hasMp && Math.random() < 0.35) {
+                    if (!m.demonKingBiequTurns && hasMp && Math.random() < 0.30) {
                         m.intentType = 'def_skill'; m.intent = '技能【憋屈】（加防并高概率反击）';
-                    } else if (!m.demonKingBuffUsed && hasMp && Math.random() < 0.45) {
+                    } else if (!m.demonKingBuffUsed && hasMp && Math.random() < 0.30) {
                         m.intentType = 'buff'; m.intent = '技能【忆往昔】（大幅提升攻击与暴击）';
-                    } else if (hasMp && Math.random() < 0.65) {
+                    } else if (!m.demonKingBuffUsed && hasMp) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【妖王三拳】（连续3次重拳）';
+                    } else if (m.demonKingBuffUsed && hasMp && Math.random() < 0.20) {
                         m.intentType = 'atk_skill'; m.intent = '技能【妖王三拳】（连续3次重拳）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【大掌】全体伤害）';
                     }
                 } else if (m.id === 'wolf_god') {
                     const wkCnt = alive.filter(x => x.id === 'wolf_king' || x.id === 'mutant_wolf_king').length;
-                    if (wkCnt < 2 && hasMp && Math.random() < 0.55) {
-                        m.intentType = 'summon'; m.intent = '技能【封王】（召唤狼王，5%变异狼王）';
-                    } else if (!alive.some(x => x.unityShared) && hasMp && Math.random() < 0.6) {
+                    if (!alive.some(x => x.unityShared) && hasMp) {
                         m.intentType = 'buff'; m.intent = '技能【团结】（最高生命3单位平摊伤害）';
+                    } else if (canSummonMore && wkCnt < 3 && hasMp) {
+                        m.intentType = 'summon'; m.intent = '技能【封王】（召唤狼王，5%变异狼王）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【神躯】减伤30%）';
                     }
                 } else if (m.id === 'thief_god') {
-                    if (m.stolenCoins >= 10 && Math.random() < 0.65) {
+                    if (canSummonMore && m.stolenCoins >= 10 && Math.random() < 0.80) {
                         m.intentType = 'summon'; m.intent = `技能【撒豆成兵】（消耗10%铜币召唤铜兵）`;
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击';
@@ -8324,7 +8400,8 @@
                         m.intentType = 'attack'; m.intent = '普通攻击';
                     }
                 } else if (m.id === 'lone_wolf' || m.id === 'werewolf_elite') {
-                    if ((m.id === 'werewolf_elite' || m.level >= 2) && hasMp && Math.random() < 0.55) {
+                    const biteRate = m.id === 'werewolf_elite' ? 0.70 : 0.55;
+                    if ((m.id === 'werewolf_elite' || m.level >= 2) && hasMp && Math.random() < biteRate) {
                         m.intentType = 'debuff';
                         m.intent = '攻击技能【撕咬】（附带流血）';
                     } else {
@@ -8346,8 +8423,7 @@
                         m.intent = '普通攻击';
                     }
                 } else if (m.id === 'wolf_king') {
-                    const packCount = alive.filter(x => x.id === 'wolf_pack').length;
-                    if (packCount === 0 && hasMp && Math.random() < 0.65) {
+                    if (canSummonMore && hasMp && Math.random() < 0.80) {
                         m.intentType = 'summon';
                         m.intent = '召唤技能【狼王呼唤】';
                     } else {
@@ -8355,12 +8431,13 @@
                         m.intent = '普通攻击';
                     }
                 } else if (m.id === 'mutant_wolf_king') {
-                    if (hasMp && Math.random() < 0.5) {
-                        m.intentType = 'summon';
-                        m.intent = '技能【狼王呼唤（变异）】（召唤狼人）';
-                    } else if (hasMp && Math.random() < 0.8) {
+                    const noRoarCnt = alive.filter(x => !(x.wolfRoarTurns > 0)).length;
+                    if (hasMp && noRoarCnt > 3) {
                         m.intentType = 'buff';
                         m.intent = '技能【狼王咆哮】（友方暴击+敌方减速20%）';
+                    } else if (canSummonMore && hasMp) {
+                        m.intentType = 'summon';
+                        m.intent = '技能【狼王呼唤（变异）】（召唤狼人）';
                     } else {
                         m.intentType = 'attack';
                         m.intent = '普通攻击';
@@ -8374,10 +8451,10 @@
                         m.intentType = 'attack';
                         m.intent = '普通攻击（被动【大剑】全体伤害）';
                     }
-                } else if (m.id === 'dart_frog_elite' || m.id === 'ten_thousand_poison_toad') {
-                    if (hasMp && Math.random() < 0.6) {
+                } else if (m.id === 'dart_frog_elite') {
+                    if (hasMp && (battle.round % 2 === 0)) {
                         m.intentType = 'atk_skill';
-                        m.intent = '攻击技能【毒箭】（叠加剧毒并引爆）';
+                        m.intent = '攻击技能【毒箭】（偶数回合必定释放）';
                     } else {
                         m.intentType = 'attack';
                         m.intent = '普通攻击（被动【剧毒】）';
@@ -8386,30 +8463,40 @@
                     m.intentType = hasMp ? 'atk_skill' : 'attack';
                     m.intent = hasMp ? '攻击技能【鬼刺】' : '普通攻击';
                 } else if (m.id === 'soul_manipulator') {
+                    const miasmaCap = 3 + (getMonsterSkillLevel(m) - 1);
                     if (!hasMp) {
                         m.intentType = 'attack';
                         m.intent = '普通攻击';
-                    } else if (Math.random() < 0.5) {
+                    } else if ((battle.playerMiasmaStacks || 0) < miasmaCap) {
                         m.intentType = 'debuff';
-                        m.intent = '技能【鬼气蔓延】（无视防御蓝量上限毒伤）';
+                        m.intent = '技能【鬼气蔓延】（先叠满层再放鬼刺）';
                     } else {
                         m.intentType = 'atk_skill';
                         m.intent = '攻击技能【鬼刺】';
                     }
                 } else if (m.id === 'soul_fallen') {
-                    const remCnt = alive.filter(x => x.id === 'remnant_soul').length;
-                    if (remCnt === 0 && hasMp && Math.random() < 0.5) {
-                        m.intentType = 'summon';
-                        m.intent = '技能【召唤残魂】';
-                    } else if (hasMp) {
+                    if (!hasMp) {
+                        m.intentType = 'attack';
+                        m.intent = '普通攻击';
+                    } else if (m.mp < m.maxMp * 0.30) {
+                        m.intentType = 'atk_skill';
+                        m.intent = '技能【魂力爆发】（蓝<30%必定释放）';
+                    } else if (m.mp < m.maxMp * 0.80 && Math.random() < 0.10) {
                         m.intentType = 'atk_skill';
                         m.intent = '技能【魂力爆发】（单目标2倍伤害）';
+                    } else if (canSummonMore) {
+                        m.intentType = 'summon';
+                        m.intent = '技能【召唤残魂】';
                     } else {
                         m.intentType = 'attack';
                         m.intent = '普通攻击';
                     }
                 } else if (m.id === 'rookie_doom') {
-                    if (hasMp && Math.random() < 0.45) {
+                    if (hasMp && !m.rookieFirstSkillDone) {
+                        m.rookieFirstSkillDone = true;
+                        m.intentType = 'atk_skill';
+                        m.intent = '攻击技能【连击】（开局必定10段连击）';
+                    } else if (hasMp && Math.random() < 0.30) {
                         m.intentType = 'atk_skill';
                         m.intent = '攻击技能【连击】（10段连击）';
                     } else {
@@ -8420,7 +8507,10 @@
                     if (!hasMp) {
                         m.intentType = 'attack';
                         m.intent = '普通攻击（蓝量耗尽）';
-                    } else if (Math.random() < 0.5) {
+                    } else if ((battle.playerChainTurns || 0) > 0 && canSummonMore) {
+                        m.intentType = 'summon';
+                        m.intent = '召唤技能【召唤骷髅怪】';
+                    } else if (canSummonMore && Math.random() < 0.50) {
                         m.intentType = 'summon';
                         m.intent = '召唤技能【召唤骷髅怪】';
                     } else {
@@ -8431,7 +8521,7 @@
                     if (!m.kingPressureUsed && hasMp) {
                         m.intentType = 'debuff';
                         m.intent = '技能【王之威压】（全属性固定-20%）';
-                    } else if (hasMp && Math.random() < 0.5) {
+                    } else if (hasMp && Math.random() < 0.30) {
                         m.intentType = 'buff';
                         m.intent = '技能【力量加强】（提升力量主属性）';
                     } else {
@@ -8442,12 +8532,15 @@
                     if (!hasMp) {
                         m.intentType = 'attack';
                         m.intent = '普通攻击（蓝量耗尽）';
-                    } else if (battle.enemyManaMarkStacks > 0 && Math.random() < 0.45) {
+                    } else if (battle.enemyManaMarkStacks > 0 && Math.random() < 0.30) {
                         m.intentType = 'debuff';
                         m.intent = '技能【魔力冲刷】（引爆印记并翻倍叠层）';
-                    } else {
+                    } else if (m.hp < m.maxHp * 0.30 || Math.random() < 0.10) {
                         m.intentType = 'atk_skill';
                         m.intent = '攻击技能【魔力乱舞】';
+                    } else {
+                        m.intentType = 'attack';
+                        m.intent = '普通攻击';
                     }
                 } else {
                     m.intentType = 'attack';
@@ -11102,7 +11195,20 @@
                     addBattleLog(battle, `🌑 你对【${t.name}】释放【绝望吞噬 Lv.${sk.level}】：削弱其 ${Math.round(weakenPct * 100)}% ${pick.name}（-${lossVal}），自身获取 ${Math.round(gainPct * 100)}% 转化为对应主属性 +${addDim}！`);
                 }
             } else if (sk.id === 'purify_soundwave') {
-                const debuffKeys = ['playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks', 'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff', 'playerDimPenalty', 'enemyManaMarkStacks', 'enemyManaFlushStacks', 'forcedTurnBasedTurns'];
+                const stackDebuffKeys = new Set([
+                    'playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks',
+                    'enemyManaMarkStacks', 'enemyManaFlushStacks',
+                    'playerPlagueStacks', 'playerFamineStacks', 'playerGuidedStacks',
+                    'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks'
+                ]);
+                const debuffKeys = [
+                    'playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks',
+                    'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff',
+                    'playerDimPenalty', 'enemyManaMarkStacks', 'enemyManaFlushStacks',
+                    'forcedTurnBasedTurns',
+                    'playerBloodPoisonTurns', 'playerPlagueStacks', 'playerFamineStacks',
+                    'playerGuidedStacks', 'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks'
+                ];
                 const activeDebuffs = debuffKeys.filter(k => {
                     if (k === 'playerDimPenalty') return battle.playerDimPenalty && Object.keys(battle.playerDimPenalty).length > 0;
                     return !!battle[k];
@@ -11111,8 +11217,11 @@
                 for (let i = 0; i < 2 && activeDebuffs.length > 0; i++) {
                     const pickIdx = Math.floor(Math.random() * activeDebuffs.length);
                     const k = activeDebuffs.splice(pickIdx, 1)[0];
-                    if (k === 'playerDimPenalty' || k === 'playerGayDebuff') battle[k] = null;
-                    else {
+                    if (k === 'playerDimPenalty' || k === 'playerGayDebuff') {
+                        battle[k] = null;
+                    } else if (stackDebuffKeys.has(k) && (battle[k] || 0) > 10) {
+                        battle[k] -= 10;
+                    } else {
                         battle[k] = 0;
                         if (k === 'enemyManaFlushStacks') battle.enemyManaFlushTurns = 0;
                     }
@@ -12608,8 +12717,11 @@
                 // 【恒星】被动【凋零】与【十日凌天】全灭触发
                 if (m.id === 'star_hero') {
                     if ((battle.playerHighTempStacks || 0) > 0 && p.hp > 0) {
-                        const htDmg = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi || 100) * 0.10 * battle.playerHighTempStacks));
-                        applyIncomingDamageToPlayer(battle, htDmg, null);
+                        const _dStar = getCombatPlayerStats(battle);
+                        const _effDefStar = Math.max(0, _dStar.def - (battle.playerDefPenalty || 0));
+                        const rawHt = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi || 100) * 0.10 * battle.playerHighTempStacks));
+                        const htDmg = calcDamageWithDefense(rawHt, _effDefStar, false, 1.0);
+                        if (htDmg > 0) applyIncomingDamageToPlayer(battle, htDmg, null);
                         addBattleLog(battle, `☀️ 【恒星】触发【凋零】：引动你身上的 ${battle.playerHighTempStacks} 层【高温】，造成 ${htDmg} 点伤害！`);
                     }
                     const remStars = getAliveMonsters(battle).filter(x => x.id === 'star_hero' && x.uid !== m.uid);
@@ -13230,6 +13342,19 @@
 
                 if (m.intentType === 'confused') {
                     addBattleLog(battle, `💫 【${m.name}】处于【迷茫】状态（未发现玩家），本次未行动。`);
+                    renderRunView();
+                    await combatSleep(220);
+                    continue;
+                }
+
+                if (m.intentType === 'rest') {
+                    const healHp = Math.max(1, Math.round(m.maxHp * 0.30));
+                    const healMp = Math.max(1, Math.round(m.maxMp * 0.30));
+                    m.hp = Math.min(m.maxHp, m.hp + healHp);
+                    m.mp = Math.min(m.maxMp, m.mp + healMp);
+                    playSignatureSfx('heal_chime');
+                    playSingleImpactVfx(mRect, 'heal', `+${healHp}血/+${healMp}蓝`);
+                    addBattleLog(battle, `💤 【${m.name}】蓝量不足选择休息，回复 ${healHp} 点生命与 ${healMp} 点蓝量！`);
                     renderRunView();
                     await combatSleep(220);
                     continue;
@@ -14140,7 +14265,14 @@
                     } else if (m.id === 'plague_kin') {
                         const viruses = getAliveMonsters(battle).filter(x => x.id === 'virus');
                         const corpses = battle.monsters.filter(x => x.isCorpse);
-                        if (viruses.length > 0 && corpses.length > 0 && Math.random() < 0.45) {
+                        if (getAliveMonsters(battle).length < 40) {
+                            const sumLv = skillLv * 2;
+                            battle.monsters.push(createMonsterInstance('virus', sumLv, 1.0, true));
+                            recalcMonstersDynamicStats(battle);
+                            playSignatureSfx('summon_portal');
+                            playSingleImpactVfx(mRect, 'summon', '🦠 召唤病毒');
+                            addBattleLog(battle, `🦠 【${m.name}】释放【召唤病毒 Lv.${skillLv}】：场上不足40怪，必定召唤 1 只【病毒 Lv.${sumLv}】！`);
+                        } else if (viruses.length > 0 && corpses.length > 0 && Math.random() < 0.45) {
                             viruses[0].hp = 0; viruses[0].isCorpse = true;
                             const cIdx = battle.monsters.indexOf(corpses[0]);
                             if (cIdx >= 0) battle.monsters.splice(cIdx, 1);
@@ -14237,7 +14369,7 @@
                             playSignatureSfx('summon_portal');
                             playSingleImpactVfx(mRect, 'summon', '⚖️ 平衡转化');
                             addBattleLog(battle, `⚖️ 【${m.name}】释放【平衡】：处决 ${killCnt} 个富人，召唤 ${killCnt * 2} 个【饥民 Lv.${sumLv}】！`);
-                        } else if (anyOver10 && Math.random() < 0.40) {
+                        } else if (anyOver10 && Math.random() < 0.30) {
                             const fDmg = calcDamageWithDefense(m.spi * Math.max(1, m.famineStacks || 1), effDef, false, finalHitMult);
                             playSignatureSfx('doomsday_laser');
                             playSingleImpactVfx(pRect, 'doomsday', `🍂 -${fDmg}`);
@@ -14245,16 +14377,16 @@
                             addBattleLog(battle, `🍂 【${m.name}】释放【饥荒之力】（自身 ${m.famineStacks || 1} 层），造成 ${actual} 点伤害！`);
                         } else if (Math.random() < 0.5) {
                             const sumLv = skillLv * 2;
-                            const room = Math.max(0, 15 - getAliveMonsters(battle).length);
+                            const room = Math.max(0, 100 - getAliveMonsters(battle).length);
                             const addCnt = Math.min(5, room);
                             for (let k = 0; k < addCnt; k++) battle.monsters.push(createMonsterInstance('rich_man', sumLv, 1.0, true));
                             recalcMonstersDynamicStats(battle);
                             playSignatureSfx('summon_portal');
                             playSingleImpactVfx(mRect, 'summon', addCnt > 0 ? `💰 召唤富人 ×${addCnt}` : '💰 场上已满');
-                            addBattleLog(battle, addCnt > 0 ? `💰 【${m.name}】释放【召唤富人 Lv.${skillLv}】：召唤了 ${addCnt} 个【富人 Lv.${sumLv}】！` : `💰 【${m.name}】尝试召唤富人，但场上怪物已达上限！`);
+                            addBattleLog(battle, addCnt > 0 ? `💰 【${m.name}】释放【召唤富人 Lv.${skillLv}】：召唤了 ${addCnt} 个【富人 Lv.${sumLv}】！` : `💰 【${m.name}】尝试召唤富人，但场上怪物已达100上限！`);
                         } else {
                             const sumLv = skillLv * 2;
-                            const room = Math.max(0, 15 - getAliveMonsters(battle).length);
+                            const room = Math.max(0, 100 - getAliveMonsters(battle).length);
                             const addCnt = Math.min(10, room);
                             for (let k = 0; k < addCnt; k++) battle.monsters.push(createMonsterInstance('starving_civilian', sumLv, 1.0, true));
                             recalcMonstersDynamicStats(battle);
@@ -14263,10 +14395,13 @@
                             addBattleLog(battle, addCnt > 0 ? `🔥 【${m.name}】释放【召唤饥民 Lv.${skillLv}】：召唤了 ${addCnt} 个【饥民 Lv.${sumLv}】！` : `🔥 【${m.name}】尝试召唤饥民，但场上怪物已达上限！`);
                         }
                     } else if (m.id === 'rich_man') {
-                        const fieldFamine = (battle.playerFamineStacks || 0);
-                        if (fieldFamine >= 5) {
+                        const richCnt = getAliveMonsters(battle).filter(x => x.id === 'rich_man').length;
+                        const starvListR = getAliveMonsters(battle).filter(x => x.id === 'starving_civilian');
+                        const starvCnt = starvListR.length;
+                        const castRate = starvCnt > richCnt * 2 ? 0.50 : (starvCnt > richCnt ? 0.30 : 0);
+                        if (castRate > 0 && Math.random() < castRate) {
                             battle.playerFamineStacks = 0;
-                            const rioters = getAliveMonsters(battle).filter(x => x.id === 'starving_civilian').slice(0, 5);
+                            const rioters = starvListR.slice(0, 5);
                             let riotTotal = 0;
                             rioters.forEach(c => {
                                 const rd = calcDamageWithDefense(c.atk, effDef, false, 1.0);
@@ -14274,9 +14409,11 @@
                             });
                             playSignatureSfx('taunt_roar');
                             playSingleImpactVfx(pRect, 'coins', `🍖 暴动 -${riotTotal}`);
-                            addBattleLog(battle, `🍖 【${m.name}】释放【何不食肉糜】：消耗所有饥荒，驱使 ${rioters.length} 个【饥民】暴动造成 ${riotTotal} 点伤害！`);
+                            addBattleLog(battle, `🍖 【${m.name}】释放【何不食肉糜】：驱使 ${rioters.length} 个【饥民】暴动造成 ${riotTotal} 点伤害！`);
                         } else {
-                            addBattleLog(battle, `💰 【${m.name}】冷眼旁观（等待饥荒叠至 5 层）。`);
+                            const dmgR = calcDamageWithDefense(m.atk || m.spi || 1, effDef, false, finalHitMult);
+                            const actualR = applyIncomingDamageToPlayer(battle, dmgR, m);
+                            addBattleLog(battle, `💰 【${m.name}】攻击造成 ${actualR} 点伤害！`);
                         }
                     } else if (m.id === 'vampire_boss' || m.id === 'blood_clan_hero') {
                         const vampHeal = (rawAmt) => {
@@ -14311,11 +14448,13 @@
                             if (m.spd >= combatD.spd * reqPct && (m.dims?.str || m.atk) >= pStr * reqPct) {
                                 const barPct = 0.10 + Math.floor((skillLv - 1) / 10) * 0.05;
                                 const atkMult = 1.0 + (skillLv - 1) * 0.50;
-                                const perHit = Math.max(1, Math.round((m.secondHpBar || 0) * barPct + m.atk * atkMult));
+                                const barDmg = calcDamageWithDefense(Math.round((m.secondHpBar || 0) * barPct), effDef, false, 1.0);
+                                const trueAtkDmg = Math.max(1, Math.round(m.atk * atkMult));
+                                const perHit = barDmg + trueAtkDmg;
                                 let tot = 0;
                                 for (let hi = 0; hi < 10; hi++) tot += applyIncomingDamageToPlayer(battle, perHit, m);
                                 vampHeal(tot);
-                                addBattleLog(battle, `🩸 【${m.name}】释放【死缠烂打 Lv.${skillLv}】判定成功，10 连击无视防御造成 ${tot} 点伤害！`);
+                                addBattleLog(battle, `🩸 【${m.name}】释放【死缠烂打 Lv.${skillLv}】判定成功，10 连击（第二血条扣防 + 攻击无视防御）共造成 ${tot} 点伤害！`);
                             } else {
                                 addBattleLog(battle, `💨 【${m.name}】尝试【死缠烂打】，但速度/力量判定未达标！`);
                             }
@@ -14336,11 +14475,14 @@
                             addBattleLog(battle, `🦇 【${m.name}】攻击造成 ${actual} 点伤害！`);
                         }
                     } else if (m.id === 'blind_follow_calamity') {
+                        const extraMpBase = getMonsterSkillMpCost(m);
                         if (m.intentType === 'summon' && m.intent && m.intent.includes('智者')) {
+                            m.mp = Math.max(0, m.mp - extraMpBase * 2);
                             for (let k = 0; k < 3; k++) battle.monsters.push(createMonsterInstance('wise_man_hero', m.level, 1.0, true));
                             recalcMonstersDynamicStats(battle);
                             addBattleLog(battle, `🧠 【盲从】消耗蓝量×3 召唤了 3 名【"智者"】！`);
                         } else if (m.intentType === 'summon') {
+                            m.mp = Math.max(0, m.mp - extraMpBase * 9);
                             for (let k = 0; k < 10; k++) battle.monsters.push(createMonsterInstance('fool_elite', m.level, 1.0, true));
                             recalcMonstersDynamicStats(battle);
                             addBattleLog(battle, `🤡 【盲从】消耗蓝量×10 召唤了 10 名【愚者】！`);
@@ -14382,14 +14524,16 @@
                     } else if (m.id === 'temp_imbalance_disaster') {
                         const triggerHighTemp = (mult = 1) => {
                             if ((battle.playerHighTempStacks || 0) <= 0) return 0;
-                            const dHt = Math.max(1, Math.round(m.spi * 0.10 * battle.playerHighTempStacks * mult));
-                            return applyIncomingDamageToPlayer(battle, dHt, null);
+                            const rawHt = Math.max(1, Math.round(m.spi * 0.10 * battle.playerHighTempStacks * mult));
+                            const dHt = calcDamageWithDefense(rawHt, effDef, false, 1.0);
+                            return dHt > 0 ? applyIncomingDamageToPlayer(battle, dHt, null) : 0;
                         };
                         const triggerHypo = (mult = 1) => {
                             if ((battle.playerHypoStacks || 0) <= 0) return 0;
                             const pct = 0.10 + Math.floor((skillLv - 1) / 3) * 0.05;
-                            const dHy = Math.max(1, Math.round(m.spi * pct * battle.playerHypoStacks * mult));
-                            return applyIncomingDamageToPlayer(battle, dHy, null);
+                            const rawHy = Math.max(1, Math.round(m.spi * pct * battle.playerHypoStacks * mult));
+                            const dHy = calcDamageWithDefense(rawHy, effDef, false, 1.0);
+                            return dHy > 0 ? applyIncomingDamageToPlayer(battle, dHy, null) : 0;
                         };
                         if (m.intent && m.intent.includes('失衡')) {
                             const maxImb = Math.max(1, 10 - Math.floor((skillLv - 1) / 5));
@@ -14429,8 +14573,9 @@
                             addBattleLog(battle, `☀️ 【恒星】攻击造成 ${actual} 点伤害！`);
                         }
                         if ((battle.playerHighTempStacks || 0) > 0) {
-                            const htTick = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi) * 0.10 * battle.playerHighTempStacks));
-                            applyIncomingDamageToPlayer(battle, htTick, null);
+                            const rawHtTick = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi) * 0.10 * battle.playerHighTempStacks));
+                            const htTick = calcDamageWithDefense(rawHtTick, effDef, false, 1.0);
+                            if (htTick > 0) applyIncomingDamageToPlayer(battle, htTick, null);
                             addBattleLog(battle, `🔥 【恒星】被动【火热】引爆高温造成 ${htTick} 点伤害！`);
                         }
                         if ((battle.playerImbalanceStacks || 0) > 0 && (battle.playerHypoStacks || 0) > 0) {
@@ -14715,12 +14860,14 @@
                     if (m.hp < m.maxHp * 0.30) m.willConvertToKin = true;
                 }
             });
+            const _endDef = Math.max(0, getCombatPlayerStats(battle).def - (battle.playerDefPenalty || 0));
             const tempDisBoss = getAliveMonsters(battle).find(m => m.id === 'temp_imbalance_disaster');
             if (tempDisBoss && p.hp > 0) {
                 battle.playerHighTempStacks = (battle.playerHighTempStacks || 0) + 1;
                 battle.playerHighTempSpi = tempDisBoss.spi;
-                const htDmg = Math.max(1, Math.round(tempDisBoss.spi * 0.10 * battle.playerHighTempStacks));
-                applyIncomingDamageToPlayer(battle, htDmg, null);
+                const rawHt = Math.max(1, Math.round(tempDisBoss.spi * 0.10 * battle.playerHighTempStacks));
+                const htDmg = calcDamageWithDefense(rawHt, _endDef, false, 1.0);
+                if (htDmg > 0) applyIncomingDamageToPlayer(battle, htDmg, null);
                 addBattleLog(battle, `🔥 天灾【温度失衡】被动【高温】：叠至 ${battle.playerHighTempStacks} 层，造成 ${htDmg} 点伤害！`);
             }
             const plagueBoss = getAliveMonsters(battle).find(m => m.id === 'plague_calamity');
@@ -14728,8 +14875,9 @@
                 const corpseCnt = battle.monsters.filter(x => x.isCorpse).length;
                 const dmgPerStack = Math.max(1, Math.round(plagueBoss.spi * 0.10 * (1 + corpseCnt)));
                 if ((battle.playerPlagueStacks || 0) > 0) {
-                    const pPlagueDmg = clampSafeCombatVal(dmgPerStack * battle.playerPlagueStacks);
-                    applyIncomingDamageToPlayer(battle, pPlagueDmg, null);
+                    const rawPlagueDmg = clampSafeCombatVal(dmgPerStack * battle.playerPlagueStacks);
+                    const pPlagueDmg = calcDamageWithDefense(rawPlagueDmg, _endDef, false, 1.0);
+                    if (pPlagueDmg > 0) applyIncomingDamageToPlayer(battle, pPlagueDmg, null);
                     addBattleLog(battle, `☣️ 【瘟疫】发作（${battle.playerPlagueStacks}层，尸体加成×${1 + corpseCnt}）：对你造成 ${formatBigNum(pPlagueDmg)} 点伤害！`);
                 }
                 getAliveMonsters(battle).forEach(m => {
@@ -17076,10 +17224,11 @@
                 if (diffId === 'inhuman') unlockAchievement('ach_epic2_inhuman', newly);
                 if (diffId === 'transcend') unlockAchievement('ach_epic2_transcend', newly);
             }
-            if (['epic_1', 'epic_2'].every(sid => state.stageClearRecords[sid]?.inhuman)) {
+            const allEpicIds = ['epic_1', 'epic_2', 'epic_3', 'epic_4', 'epic_5'];
+            if (allEpicIds.every(sid => state.stageClearRecords[sid]?.inhuman)) {
                 unlockAchievement('ach_epic_all_inhuman', newly);
             }
-            if (['epic_1', 'epic_2'].every(sid => state.stageClearRecords[sid]?.transcend)) {
+            if (allEpicIds.every(sid => state.stageClearRecords[sid]?.transcend)) {
                 unlockAchievement('ach_epic_all_transcend', newly);
             }
 
@@ -17207,7 +17356,7 @@
                     const cnt = getMultiStoryProgressCount(ach.multiStory);
                     progressBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-amber-500/30">剧情章节进度 ${cnt} / 5</span>`;
                 } else if (ach.multiEpic) {
-                    const epicIds = ['epic_1', 'epic_2'];
+                    const epicIds = ['epic_1', 'epic_2', 'epic_3', 'epic_4', 'epic_5'];
                     const cnt = epicIds.filter(sid => state.stageClearRecords[sid]?.[ach.multiEpic]).length;
                     progressBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-purple-300 border border-purple-500/30">史诗章节进度 ${cnt} / ${epicIds.length}</span>`;
                 }
@@ -17215,7 +17364,7 @@
                 const card = document.createElement('div');
                 card.className = `p-3.5 rounded-xl border transition flex items-center justify-between ${
                     isUnlocked
-                        ? (ach.tier === 'rainbow' ? 'ach-rainbow-box' : 'bg-slate-900/95 border-slate-700')
+                        ? (ach.tier === 'rainbow' ? 'ach-rainbow-box' : (ach.tier === 'red' ? 'ach-red-box' : 'bg-slate-900/95 border-slate-700'))
                         : 'bg-slate-950/60 border-slate-800/60 opacity-60'
                 }`;
 
@@ -19474,13 +19623,16 @@
                     const range = getStoryFloorLevelRange(run.floor, run.mode);
                     const eLv = range.max + 1;
                     const bLv = range.max + 2;
+                    const elitePool = ['robber_elite', 'disturbed_bear', 'wolf_king', 'werewolf_elite', 'skeleton_summoner', 'dart_frog_elite', 'soul_manipulator', 'tomb_raider', 'kings_guard', 'esper_elite', 'end_wanderer'];
+                    const heroPool = ['visiting_demon_king', 'wolf_god', 'thief_god', 'bone_emperor', 'future_challenge', 'fallen_soul', 'ten_thousand_curses', 'end_demise', 'time_walker', 'blood_clan_hero'];
+                    const pickRand = (arr) => arr[Math.floor(Math.random() * arr.length)];
                     let mList = [];
                     if (spent < 5000) {
-                        mList = [createMonsterInstance('soul_manipulator', eLv), createMonsterInstance('esper_elite', eLv), createMonsterInstance('end_wanderer', eLv)];
+                        mList = [createMonsterInstance(pickRand(elitePool), eLv), createMonsterInstance(pickRand(elitePool), eLv), createMonsterInstance(pickRand(elitePool), eLv)];
                     } else if (spent < 10000) {
-                        mList = [createMonsterInstance('blood_clan_hero', bLv, 1.0, true), createMonsterInstance('esper_elite', eLv), createMonsterInstance('end_wanderer', eLv)];
+                        mList = [createMonsterInstance(pickRand(heroPool), bLv, 1.0, true), createMonsterInstance(pickRand(elitePool), eLv), createMonsterInstance(pickRand(elitePool), eLv)];
                     } else {
-                        mList = [createMonsterInstance('blood_clan_hero', bLv, 1.0, true), createMonsterInstance('time_walker', bLv, 1.0, true), createMonsterInstance('end_demise', bLv, 1.0, true)];
+                        mList = [createMonsterInstance(pickRand(heroPool), bLv, 1.0, true), createMonsterInstance(pickRand(heroPool), bLv, 1.0, true), createMonsterInstance(pickRand(heroPool), bLv, 1.0, true)];
                     }
                     run.currentEvent = {
                         type: 'monster_encounter',
@@ -21296,7 +21448,7 @@
                     strength_boost: { cost: '标准公共蓝耗', cap: '可升级', detail: '本场战斗永久叠加 技能等级×4 点【力量】主属性，每满3级每次施放叠加层数+1。' },
                     absolute_first: { cost: '被动 0 耗', cap: '可升级', detail: '第1回合必定优先于敌方行动。' },
                     law_passive: { cost: '被动 0 耗', cap: '可升级', detail: '敌方每次行动后，对其造成 (我方精神-敌方精神)×Lv 无视防御伤害。' },
-                    purify_soundwave: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机净化自身2个Debuff，并随机驱散敌方1个Buff（每级驱散+1）。' },
+                    purify_soundwave: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机净化自身2个Debuff（含血毒/瘟疫/饥荒/高低温等；若层数>10则减少10层），并随机驱散敌方1个Buff（每级驱散+1）。' },
                     mind_sync: { cost: '被动 0 耗', cap: '基础1级（出神入化后解锁对应进阶）', detail: '为场上所有友方（不含自己）提升 精神×1 全属性（血/蓝×10）。' },
                     swift_motion: { cost: '标准公共蓝耗', cap: '可升级', detail: '施加1回合(+1回合/3级)Buff：每次行动对敌方造成 速度×Lv + 力量×0.5×Lv 伤害。' },
                     assassinate: { cost: '标准公共蓝耗', cap: '可升级', detail: '消耗剩余行动次数发动连斩，造成 (剩余行动次数 + 2×(Lv-1))×速度 伤害。' },
