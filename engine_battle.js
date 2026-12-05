@@ -4268,8 +4268,20 @@
                             recordPursuitTrigger(battle);
                         }
                     }
-                    // 2b. 连携卫士被动【连绵不绝】：普攻同步携带身上激活的 Buff 类额外攻击（速动 / 血环）
+                    // 2b. 连携卫士被动【连绵不绝】：普攻同步携带身上激活的 Buff 类额外攻击（应激 / 速动 / 血环）
                     if (isBasicAtk && hasPlayerClassPassive(p, 'combo_guard') && canTriggerInLine(_trigLine, 'combo_guard_buffs')) {
+                        if ((battle.stressStacks || 0) > 0) {
+                            const n = battle.stressStacks;
+                            let curT = target;
+                            for (let i = 0; i < n; i++) {
+                                curT = resolveComboTarget(battle, curT, p);
+                                if (!curT) break;
+                                const stDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.stressMult || 1.5) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                                addBattleLog(battle, `⚡ 被动【连绵不绝·应激】追击【${curT.name}】，造成 ${stDmg} 点伤害！`);
+                                checkMonsterDeathOrPhase(battle, curT);
+                                recordPursuitTrigger(battle);
+                            }
+                        }
                         if ((battle.swiftMotionTurns || 0) > 0) {
                             const curT = resolveComboTarget(battle, target, p);
                             if (curT) {
@@ -7717,14 +7729,16 @@
                     // 连携卫士【应激】：敌方任何行动均触发，叠 N 层反击 N 次 攻击×倍率
                     if ((battle.stressStacks || 0) > 0 && m && m.hp > 0 && p.hp > 0) {
                         const _stD = getCombatPlayerStats(battle);
+                        const _stFervor = getBattleFervorPursuitDmgMult(battle);
                         const n = battle.stressStacks;
                         let stTotal = 0;
                         let curT = m;
                         for (let si = 0; si < n; si++) {
                             curT = resolveComboTarget(battle, curT, p);
                             if (!curT) break;
-                            stTotal += dealPlayerDamageToMonster(battle, curT, _stD.atk * (battle.stressMult || 1.5), false, 1.0, false, { line: createTriggerLine() });
+                            stTotal += dealPlayerDamageToMonster(battle, curT, _stD.atk * (battle.stressMult || 1.5) * _stFervor, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             checkMonsterDeathOrPhase(battle, curT);
+                            recordPursuitTrigger(battle);
                         }
                         if (stTotal > 0) addBattleLog(battle, `🛡️ 【应激】触发！反击 ${n} 次共造成 ${stTotal} 点伤害！`);
                     }
