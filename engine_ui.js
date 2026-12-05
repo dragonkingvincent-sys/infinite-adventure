@@ -2748,7 +2748,7 @@
                 if (b.holdShieldTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-400/60">🛡️持盾(${b.holdShieldTurns}回)</span>`;
                 if (b.despairShieldTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-amber-200 border border-amber-400/60">🛡️绝望之盾(${b.despairShieldTurns}回)</span>`;
                 if (b.courtingDeathTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-rose-400/60">😈作死(${b.courtingDeathTurns}回)</span>`;
-                if (b.pursuitDmgRedPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🛡️乘胜减伤-${Math.round(b.pursuitDmgRedPct * 100)}%</span>`;
+                if (b.pursuitDmgRedPct > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/60">🛡️乘胜减伤-${Math.round(b.pursuitDmgRedPct)}%</span>`;
                 if (b.playerThornsTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">🌵反伤(${b.playerThornsTurns}回)</span>`;
                 if (b.playerThornsStanceTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400/60">🌵荆棘防(${b.playerThornsStanceTurns}回)</span>`;
                 if (b.superArmorTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400 font-black">🛡️霸体(${b.superArmorTurns}回)</span>`;
