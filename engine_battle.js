@@ -625,6 +625,7 @@
             const nextT = alive[0];
             const nextIdx = battle.monsters.indexOf(nextT);
             if (nextIdx >= 0) battle.selectedTargetIdx = nextIdx;
+            addPublicSkillProficiency('pursuit_combo', 1);
             addBattleLog(battle, `⚡ 被动【追击连击】触发！剩余连击自动转火至【${nextT.name}】！`);
             return nextT;
         }
