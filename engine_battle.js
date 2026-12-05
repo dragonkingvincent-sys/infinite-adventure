@@ -3715,46 +3715,92 @@
                 addBattleLog(battle, `☯️ 【掌气】耗蓝回蓝触发：回复 ${pqGain} 点真气（${Math.round(pqPct * 100)}%）！`);
             }
         }
-        function triggerFollowUpPursuits(battle, target, p) {
+        function getBattleFervorPursuitDmgMult(battle) {
+            if (!battle || !((battle.battleFervorTurns || 0) > 0)) return 1.0;
+            // 每3级所需追击-1（从5降至1共4档，13级达最低1），之后每3级追击伤害+50%
+            const tiers = Math.floor(((battle.battleFervorLv || 1) - 1) / 3);
+            const bonusTiers = Math.max(0, tiers - 4);
+            return 1 + bonusTiers * 0.5;
+        }
+        function recordPursuitTrigger(battle) {
+            if (!battle) return;
+            battle.turnPursuitCount = (battle.turnPursuitCount || 0) + 1;
+            if ((battle.battleFervorTurns || 0) > 0) {
+                battle.battleFervorPursuitCount = (battle.battleFervorPursuitCount || 0) + 1;
+                const need = Math.max(1, 5 - Math.floor(((battle.battleFervorLv || 1) - 1) / 3));
+                while (battle.battleFervorPursuitCount >= need) {
+                    battle.battleFervorPursuitCount -= need;
+                    battle.battleFervorNextBonusActs = (battle.battleFervorNextBonusActs || 0) + 1;
+                    addBattleLog(battle, `🔥 【战意沸腾】追击满 ${need} 次，下回合行动次数 +1！`);
+                }
+            }
+        }
+        function triggerFollowUpPursuits(battle, target, p, opts = null) {
             if (!battle || !target || target.hp <= 0 || battle._inPursuitHelper) return;
             battle._inPursuitHelper = true;
             try {
                 const d = getCombatPlayerStats(battle);
                 const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
-                const recordPursuit = () => {
-                    battle.turnPursuitCount = (battle.turnPursuitCount || 0) + 1;
-                    if ((battle.battleFervorTurns || 0) > 0) {
-                        battle.battleFervorPursuitCount = (battle.battleFervorPursuitCount || 0) + 1;
-                        const need = Math.max(1, 5 - Math.floor(((battle.battleFervorLv || 1) - 1) / 3));
-                        while (battle.battleFervorPursuitCount >= need) {
-                            battle.battleFervorPursuitCount -= need;
-                            battle.battleFervorNextBonusActs = (battle.battleFervorNextBonusActs || 0) + 1;
-                            addBattleLog(battle, `🔥 【战意沸腾】追击满 ${need} 次，下回合行动次数 +1！`);
-                        }
-                    }
+                const fervorDmgMult = getBattleFervorPursuitDmgMult(battle);
+                const fromSummon = !!(opts && opts.fromSummon);
+                let vfxDelay = 60;
+                const playPursuitVisual = (uid, label, badgeHtml, vfxType = 'slash') => {
+                    const delay = vfxDelay;
+                    vfxDelay += 70;
+                    setTimeout(() => {
+                        const tRect = typeof getElementCenterRect === 'function' ? getElementCenterRect(`monster-card-${uid}`) : null;
+                        if (typeof playSignatureSfx === 'function') playSignatureSfx('slash_single');
+                        if (typeof playSingleImpactVfx === 'function' && tRect) playSingleImpactVfx(tRect, vfxType, label);
+                        if (typeof triggerMonsterCardVisual === 'function') triggerMonsterCardVisual(uid, 'monster-hit-anim', badgeHtml);
+                    }, delay);
                 };
+
+                // 0. 友方召唤物攻击时同步触发连携卫士【连携】Buff（技能设定：我方含召唤物每次攻击均触发）
+                if (fromSummon && (battle.synergyStacks || 0) > 0 && target.hp > 0) {
+                    const n = battle.synergyStacks;
+                    let curT = target;
+                    for (let i = 0; i < n; i++) {
+                        curT = resolveComboTarget(battle, curT, p);
+                        if (!curT) break;
+                        const syDmg = dealPlayerDamageToMonster(battle, curT, d.atk * (battle.synergyMult || 1.5) * fervorDmgMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                        addBattleLog(battle, `⚔️ 【连携】响应召唤物攻击，金色追击命中【${curT.name}】，造成 ${syDmg} 点伤害！`);
+                        playPursuitVisual(curT.uid, `⚔️ -${syDmg}`, `<span class="bg-amber-950 text-amber-300 border-amber-400">⚔️ 连携 -${syDmg}</span>`, 'sword_qi');
+                        checkMonsterDeathOrPhase(battle, curT);
+                        recordPursuitTrigger(battle);
+                    }
+                }
+
                 // 1. 友方召唤物【追击者】被动【追击】
                 const pursuers = getAliveSummons(battle).filter(s => s.type === 'pursuer');
                 for (const ps of pursuers) {
-                    if (target.hp <= 0) break;
-                    const pAtk = Math.round(ps.atk * empMult);
-                    const pDmg = calcDamageWithDefense(pAtk, target.def, false, 1.0);
+                    const curT = resolveComboTarget(battle, target, p);
+                    if (!curT) break;
+                    const pAtk = Math.round(ps.atk * empMult * fervorDmgMult);
+                    const pDmg = calcDamageWithDefense(pAtk, curT.def, false, 1.0);
                     if (pDmg > 0) {
-                        inflictDirectDamageToMonster(battle, target, pDmg);
-                        addBattleLog(battle, `⚡ 召唤物【${ps.name}】触发【追击】：对【${target.name}】造成 ${pDmg} 点伤害！`);
-                        checkMonsterDeathOrPhase(battle, target);
+                        inflictDirectDamageToMonster(battle, curT, pDmg);
+                        addBattleLog(battle, `⚡ 召唤物【${ps.name}】触发【追击】：对【${curT.name}】造成 ${pDmg} 点伤害！`);
+                        playPursuitVisual(curT.uid, `⚡ -${pDmg}`, `<span class="bg-amber-950 text-amber-300 border-amber-400">⚡ 追击 -${pDmg}</span>`, 'slash');
+                        checkMonsterDeathOrPhase(battle, curT);
+                    } else {
+                        addBattleLog(battle, `🛡️ 召唤物【${ps.name}】触发【追击】：攻击【${curT.name}】未破防（0 点伤害）！`);
+                        playPursuitVisual(curT.uid, `🛡️ 未破防`, `<span class="bg-slate-900 text-slate-300 border-slate-500">⚡ 追击 0</span>`, 'slash');
                     }
-                    recordPursuit();
+                    recordPursuitTrigger(battle);
                 }
+
                 // 2. 连携师【追击】Buff：每次追击额外追击 1 + floor((Lv-1)/5) 次
                 if ((battle.pursuitLinkTurns || 0) > 0 && target.hp > 0) {
                     const extraP = 1 + Math.floor(((battle.pursuitLinkLv || 1) - 1) / 5);
+                    let curT = target;
                     for (let i = 0; i < extraP; i++) {
-                        if (target.hp <= 0) break;
-                        const lkDmg = dealPlayerDamageToMonster(battle, target, d.atk, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
-                        addBattleLog(battle, `⚔️ 【追击】追加攻击【${target.name}】，造成 ${lkDmg} 点伤害！`);
-                        checkMonsterDeathOrPhase(battle, target);
-                        recordPursuit();
+                        curT = resolveComboTarget(battle, curT, p);
+                        if (!curT) break;
+                        const lkDmg = dealPlayerDamageToMonster(battle, curT, d.atk * fervorDmgMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                        addBattleLog(battle, `⚔️ 【追击】追加攻击【${curT.name}】，造成 ${lkDmg} 点伤害！`);
+                        playPursuitVisual(curT.uid, `⚔️ -${lkDmg}`, `<span class="bg-amber-950 text-amber-200 border-amber-400">⚔️ 追击 -${lkDmg}</span>`, 'slash');
+                        checkMonsterDeathOrPhase(battle, curT);
+                        recordPursuitTrigger(battle);
                     }
                 }
             } finally {
@@ -4075,7 +4121,7 @@
                     if (isArch || (isAss && wasStealthBreak)) {
                         battle._inSwiftMotion = true;
                         const sLv = battle.swiftMotionLv || 1;
-                        let sRaw = Math.round(dNow.spd * (2 * sLv) * getPublicSkillProfInfo('swift_motion').mult);
+                        let sRaw = Math.round(dNow.spd * (2 * sLv) * getPublicSkillProfInfo('swift_motion').mult * getBattleFervorPursuitDmgMult(battle));
                         if (isAss && wasStealthBreak) sRaw *= 2;
                         const sDmg = calcDamageWithDefense(sRaw, target.def, false, 1.0);
                         if (sDmg > 0) {
@@ -4083,6 +4129,7 @@
                             addBattleLog(battle, `💨 【速动 Lv.${sLv}】附带追击，对【${target.name}】造成 ${sDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, target);
                         }
+                        recordPursuitTrigger(battle);
                         battle._inSwiftMotion = false;
                     }
                 }
@@ -4188,6 +4235,7 @@
                 battle._inFollowUpChain = true;
                 try {
                     const _fD = getCombatPlayerStats(battle);
+                    const _fervorMult = getBattleFervorPursuitDmgMult(battle);
                     // 1. 万箭【连发】Buff：叠N层每次攻击追加N次独立 速度×1 攻击
                     if ((battle.rapidBurstStacks || 0) > 0 && canTriggerInLine(_trigLine, 'rapid_burst')) {
                         const n = battle.rapidBurstStacks;
@@ -4195,9 +4243,10 @@
                         for (let i = 0; i < n; i++) {
                             curT = resolveComboTarget(battle, curT, p);
                             if (!curT) break;
-                            const rbDmg = dealPlayerDamageToMonster(battle, curT, _fD.spd * (battle.rapidBurstMult || 1), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                            const rbDmg = dealPlayerDamageToMonster(battle, curT, _fD.spd * (battle.rapidBurstMult || 1) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             addBattleLog(battle, `🏹 【连发】追加金色箭矢命中【${curT.name}】，造成 ${rbDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, curT);
+                            recordPursuitTrigger(battle);
                         }
                     }
                     const isBasicAtk = !!(opts && opts.isBasicAttack);
@@ -4208,9 +4257,10 @@
                         for (let i = 0; i < n; i++) {
                             curT = resolveComboTarget(battle, curT, p);
                             if (!curT) break;
-                            const syDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.synergyMult || 1.5), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                            const syDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.synergyMult || 1.5) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             addBattleLog(battle, `⚔️ 【连携】金色追击命中【${curT.name}】，造成 ${syDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, curT);
+                            recordPursuitTrigger(battle);
                         }
                     }
                     // 2b. 连携卫士被动【连绵不绝】：普攻同步携带身上激活的 Buff 类额外攻击（速动 / 血环）
@@ -4218,21 +4268,23 @@
                         if ((battle.swiftMotionTurns || 0) > 0) {
                             const curT = resolveComboTarget(battle, target, p);
                             if (curT) {
-                                const swDmg = dealPlayerDamageToMonster(battle, curT, Math.max(1, Math.round(_fD.spd * (1 + ((battle.swiftMotionLv || 1) - 1) * 0.5))), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                                const swDmg = dealPlayerDamageToMonster(battle, curT, Math.max(1, Math.round(_fD.spd * (1 + ((battle.swiftMotionLv || 1) - 1) * 0.5) * _fervorMult)), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                                 addBattleLog(battle, `🌀 被动【连绵不绝·速动】追击【${curT.name}】，造成 ${swDmg} 点伤害！`);
                                 checkMonsterDeathOrPhase(battle, curT);
+                                recordPursuitTrigger(battle);
                             }
                         }
                         if ((battle.bloodAuraStacks || 0) > 0) {
                             const curT = resolveComboTarget(battle, target, p);
                             if (curT) {
-                                const baRaw = Math.max(1, Math.round(_fD.maxHp * 0.05 * battle.bloodAuraStacks));
+                                const baRaw = Math.max(1, Math.round(_fD.maxHp * 0.05 * battle.bloodAuraStacks * _fervorMult));
                                 const baDmg = inflictDirectDamageToMonster(battle, curT, baRaw);
                                 if (baDmg > 0) {
                                     p.hp = Math.min(_fD.maxHp, p.hp + baDmg);
                                     addBattleLog(battle, `🩸 被动【连绵不绝·血环】虹吸【${curT.name}】，造成 ${baDmg} 点真伤并回复等额生命！`);
                                     checkMonsterDeathOrPhase(battle, curT);
                                 }
+                                recordPursuitTrigger(battle);
                             }
                         }
                     }
@@ -4240,9 +4292,10 @@
                     if (hasPlayerClassPassive(p, 'rifleman') && canTriggerInLine(_trigLine, 'rifleman_extra')) {
                         const curT = resolveComboTarget(battle, target, p);
                         if (curT) {
-                            const rfDmg = dealPlayerDamageToMonster(battle, curT, Math.max(1, _fD.hit), false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
+                            const rfDmg = dealPlayerDamageToMonster(battle, curT, Math.max(1, _fD.hit) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             addBattleLog(battle, `🔫 被动【步枪也准】追加点射【${curT.name}】，造成 ${rfDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, curT);
+                            recordPursuitTrigger(battle);
                         }
                     }
                     // 4. 追击者召唤物 / 连携师【追击】 / 好战神魔【战意沸腾】
@@ -4322,7 +4375,6 @@
                         }
 
                         addBattleLog(battle, `🐾 伙伴【${sumUnit.name} Lv.${sumUnit.level}】攻击【${target.name}】，造成 ${dmg} 点伤害${hitRes.tag ? ` [${hitRes.tag}]` : ''}！`);
-                        triggerFollowUpPursuits(battle, target, run.player);
 
                         checkBearCounterAttack(battle, target);
 
@@ -4333,6 +4385,7 @@
                         addBattleLog(battle, `🛡️ 伙伴【${sumUnit.name}】攻击【${target.name}】未破防（0 点伤害）！`);
 
                     }
+                    triggerFollowUpPursuits(battle, target, run.player, { fromSummon: true });
 
                     setTimeout(() => triggerMonsterCardVisual(target.uid, 'monster-hit-anim', `<span class="bg-amber-950 text-amber-300 border-amber-400">🐾 -${dmg}</span>`), 30);
 
@@ -6613,6 +6666,7 @@
                     target.burnStacks = (target.burnStacks || 0) + 1;
                 }
                 addBattleLog(battle, `🔥 伙伴【${sumUnit.name}】释放【炎爆术 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点无视防御火焰伤害并施加 1 层【燃烧】！`);
+                triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('arcane_beam');
@@ -6625,6 +6679,7 @@
                 const burnDmg = (target.burnStacks || 1) * 500;
                 inflictDirectDamageToMonster(battle, target, burnDmg);
                 addBattleLog(battle, `💥 伙伴【${sumUnit.name}】释放【点燃 Lv.${lv}】：叠加至 ${target.burnStacks || 1} 层【燃烧】并立即引爆造成 ${burnDmg} 点伤害！`);
+                triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('magic_explosion');
@@ -6638,6 +6693,7 @@
                     target.silencedActions = Math.max(target.silencedActions || 0, silCnt);
                 }
                 addBattleLog(battle, `🪨 伙伴【${sumUnit.name}】释放【泰山压顶 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点重击伤害并沉默 ${silCnt} 次行动！`);
+                triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('punch_heavy');
@@ -6662,6 +6718,7 @@
                 sumUnit.paladinDefMult = 1.0 + Math.floor(lv / 3) * 0.5;
                 inflictDirectDamageToMonster(battle, target, dmg);
                 addBattleLog(battle, `⚔️ 伙伴【${sumUnit.name}】释放【神圣盾击 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点伤害并举盾防守！`);
+                triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('punch_heavy');
@@ -6689,7 +6746,7 @@
                     const seg = calcDamageWithDefense(effAtk, target.def, false, 1.0);
                     inflictDirectDamageToMonster(battle, target, seg);
                     totalDmg += seg;
-                    if (typeof triggerFollowUpPursuits === 'function') triggerFollowUpPursuits(battle, target, p, effAtk);
+                    if (typeof triggerFollowUpPursuits === 'function') triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 }
                 addBattleLog(battle, `⚡ 伙伴【${sumUnit.name}】释放【连续普攻 Lv.${lv}】连击 3 次，共造成 ${totalDmg} 点伤害！`);
                 checkBearCounterAttack(battle, target);
@@ -6707,6 +6764,7 @@
                     target.bleedDmg = Math.max(1, Math.round(dmg * bleedPct));
                 }
                 addBattleLog(battle, `🐺 伙伴【${sumUnit.name}】释放【撕咬 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点伤害并叠加流血！`);
+                triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('bite_chomp');
@@ -6725,6 +6783,7 @@
                     const seg = calcDamageWithDefense(effAtk, target.def, false, 1.0);
                     inflictDirectDamageToMonster(battle, target, seg);
                     totalDmg += seg;
+                    triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                     setTimeout(() => {
                         playSignatureSfx('shadow_slice');
                         playSingleImpactVfx(targetRect, 'slash', `🩸 -${seg}`);
@@ -9502,4 +9561,3 @@
             showToast('💔 你的生命值归零，请查看战败死因复盘报告！');
             renderRunView();
         }
-
