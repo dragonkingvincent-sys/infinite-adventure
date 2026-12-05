@@ -1,8 +1,17 @@
-const CACHE_NAME = 'infinite-adventure-v63';
+const CACHE_NAME = 'infinite-adventure-v64';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './data_classes.js',
+  './data_skills.js',
+  './data_monsters.js',
+  './data_ach_state.js',
+  './engine_audio_vfx.js',
+  './engine_battle.js',
+  './engine_ui.js',
+  './online_firebase.js',
+  './i18n.js'
 ];
 
 self.addEventListener('install', (event) => {
