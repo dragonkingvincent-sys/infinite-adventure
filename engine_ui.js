@@ -165,7 +165,7 @@
                     awBox.innerHTML = `
                         <div class="pr-2">
                             <div class="text-xs font-black text-yellow-300">🌟 以【${curCls.name}·觉醒】形态开局</div>
-                            <div class="text-[10px] text-amber-100/80 mt-0.5">${curCls.id === 'wanfa_tianzun' ? '等级上限 300 级 · 全技能等级上限 +10' : '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定'}</div>
+                            <div class="text-[10px] text-amber-100/80 mt-0.5">${curCls.id === 'wanfa_tianzun' ? '等级上限 300 级 · 全技能等级上限 +10' : (curCls.id === 'war_god_demon' ? '等级上限 200 级 · 乘胜95%减伤+100%血盾 & 开局自动战神' : (curCls.id === 'arrow_sun_moon' ? '等级上限 200 级 · 连发+3 / 100%无视防闪 / 速度3段×1.5 & 开局箭神' : '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定'))}</div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg text-[11px] font-black flex-shrink-0 ${state.selectedAwakenedStart ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${state.selectedAwakenedStart ? '已启用 ✓' : '点击启用'}</span>
                     `;
@@ -182,8 +182,19 @@
                     listToRender = CLASSES.filter(c => c.isAdvanced && c.baseClassId === state.prepBaseClassId);
                     sectionHint = `【${baseClsObj.name}】可晋升的进阶职业（选定后可继续选择高级职业）：`;
                 } else {
-                    listToRender = CLASSES.filter(c => c.isHighTier);
-                    sectionHint = `由【${baseClsObj.name} → ${advClsObj?.name || ''}】晋升的高级职业（自动继承全部路线自带技能与被动）：`;
+                    const advId = state.prepAdvClassId;
+                    const canAdvanceToHigh = (c) => {
+                        if (!c || !c.isHighTier) return false;
+                        if (c.id === 'destiny_master') return ['gunslinger', 'rifleman'].includes(advId);
+                        if (c.id === 'war_god_demon') return ['berserker', 'combo_guard'].includes(advId);
+                        if (c.id === 'arrow_sun_moon') return ['ballista', 'myriad_arrows'].includes(advId);
+                        return true; // 万法天尊：任意进阶职业均可晋升
+                    };
+                    listToRender = CLASSES.filter(canAdvanceToHigh);
+                    if (curCls && curCls.isHighTier && !canAdvanceToHigh(curCls)) {
+                        state.selectedClassId = advId || state.prepBaseClassId || 'freelancer';
+                    }
+                    sectionHint = `由【${baseClsObj.name} → ${advClsObj?.name || ''}】可晋升的高级职业（仅显示符合下位职业血脉的高级职业）：`;
                 }
 
                 const hintEl = document.createElement('div');
@@ -3391,7 +3402,7 @@
                     </div>
                     <p class="text-xs text-amber-100 leading-relaxed">
                         神光降临！你的高级职业【${curCls.name}】可立即觉醒：等级上限提升至 <b class="text-yellow-300">${curCls.id === 'wanfa_tianzun' ? '300级（觉醒200+天尊100）' : '200级'}</b>，
-                        ${curCls.id === 'wanfa_tianzun' ? '【万法】额外解锁全技能等级上限 +10！' : '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！'}
+                        ${curCls.id === 'wanfa_tianzun' ? '【万法】额外解锁全技能等级上限 +10！' : (curCls.id === 'war_god_demon' ? '【乘胜追击】后手减伤跃升至 95%+100%血盾，开局自动触发【战神】！' : (curCls.id === 'arrow_sun_moon' ? '【日月同陨】连发+3、装弹100%无视防闪、速度就是力量3段×1.5，开局自动【箭神】！' : '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！'))}
                     </p>
                     <button id="btn-sanctuary-awaken" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 text-slate-950 font-black text-sm shadow-xl active:scale-95 transition">
                         ⚡ 立即觉醒【${curCls.name}·觉醒】
