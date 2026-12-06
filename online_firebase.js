@@ -315,11 +315,15 @@
                         endless: { maxFloor: 0, diffId: 'normal', byDiff: {} },
                         daily: null
                     };
+                    let prevCloudClassId = null;
 
                     try {
                         const existingSnap = await getDoc(userDocRef);
                         if (existingSnap.exists()) {
                             const cData = existingSnap.data();
+                            if (cData.currentClassId && cData.currentClassId !== 'freelancer') {
+                                prevCloudClassId = cData.currentClassId;
+                            }
                             const cloudChal = {
                                 ...(cData.challengeRecords || {}),
                                 damage: cData.challengeRecords?.damage || { maxDamage: cData.damageMax || 0, bestRounds: cData.damageRounds || 0, maxStage: cData.damageStage || 1, diffId: cData.damageDiff || 'normal' },
@@ -336,9 +340,18 @@
                     const stageSummary = computeStageProgressSummary(payload.stageClearRecords);
                     const topSkill = getTopSkillProfSummary(payload.skillProficiency || state.skillProficiency);
                     const topClass = getTopClassProfSummary(payload.classProficiency || state.classProficiency);
+                    const activeRunClass = state.run && state.run.player && state.run.player.classId;
+                    const bestRecordedClass = mergedChal.endless?.classId || mergedChal.damage?.classId || mergedChal.survival?.classId || null;
+                    const resolvedSyncClassId = activeRunClass
+                        || (state.selectedClassId && state.selectedClassId !== 'freelancer' ? state.selectedClassId : null)
+                        || bestRecordedClass
+                        || prevCloudClassId
+                        || (topClass && topClass.id && topClass.count > 0 ? topClass.id : null)
+                        || 'freelancer';
 
                     await setDoc(userDocRef, {
                         playerName,
+                        accountName: state.userAccount || null,
                         playerNickname: state.playerNickname || null,
                         unlockedClasses: payload.unlockedClasses || {},
                         bestiaryStatus: payload.bestiaryStatus || {},
@@ -376,7 +389,7 @@
                         topClassId: topClass.id,
                         topClassName: topClass.name,
                         topClassProf: topClass.count,
-                        currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || 'freelancer',
+                        currentClassId: resolvedSyncClassId,
                         updatedAt: Date.now()
                     }, { merge: true });
                 } catch (e) {
@@ -419,8 +432,22 @@
             function getLeaderboardClassLineage(classId) {
                 if (!classId) return 'freelancer';
                 if (classId === 'wanfa_tianzun' || classId === 'all_methods') return 'wanfa_tianzun';
-                const cls = getClassConfig(classId);
-                return cls && cls.baseClassId ? cls.baseClassId : classId;
+                if (classId === 'war_god_demon') return 'warrior';
+                if (classId === 'arrow_sun_moon') return 'archer';
+                if (classId === 'destiny_master') return 'sniper';
+                const cls = (typeof CLASSES !== 'undefined' && Array.isArray(CLASSES))
+                    ? CLASSES.find(c => c.id === classId)
+                    : getClassConfig(classId);
+                return cls && cls.baseClassId ? cls.baseClassId : (cls ? cls.id : 'freelancer');
+            }
+            function resolveLeaderboardEntryClassId(entry, mode) {
+                if (!entry) return 'freelancer';
+                const modeCls = entry.challengeRecords && entry.challengeRecords[mode] && entry.challengeRecords[mode].classId;
+                if (modeCls) return modeCls;
+                if (entry.currentClassId && entry.currentClassId !== 'freelancer') return entry.currentClassId;
+                if (entry.classId && entry.classId !== 'freelancer') return entry.classId;
+                if (entry.topClassId && (entry.topClassProf || 0) > 0 && entry.topClassId !== 'freelancer') return entry.topClassId;
+                return entry.currentClassId || entry.classId || 'freelancer';
             }
             const CLASS_LINEAGE_TABS = [
                 { id: 'all', name: '全职业' },
@@ -550,7 +577,7 @@
                     listData = listData.filter(p => p.isMe || (p.dailyClearDate === todayDailyKey && (p.dailyMinRounds || 0) > 0));
                 }
                 if (['damage', 'survival', 'endless'].includes(currentLeaderboardTab) && currentLeaderboardDiff !== 'all') {
-                    listData = listData.filter(p => getLeaderboardClassLineage(p.currentClassId || p.classId) === currentLeaderboardDiff);
+                    listData = listData.filter(p => getLeaderboardClassLineage(resolveLeaderboardEntryClassId(p, currentLeaderboardTab)) === currentLeaderboardDiff);
                 }
 
                 // 1. 排序逻辑
@@ -757,9 +784,58 @@
                     endless: { maxFloor: 0, diffId: 'normal', byDiff: {} }
                 };
                 const myName = state.userAccount ? getPlayerDisplayName() : '未登录游客（仅本地预览）';
-                const myCloudDocId = (auth.currentUser && !auth.currentUser.isAnonymous)
-                    ? auth.currentUser.uid
-                    : (state.userAccount ? `acc_${encodeURIComponent(state.userAccount)}` : null);
+                const normKey = (s) => (s ? String(s).trim().toLowerCase() : '');
+                const mergeLeaderboardRow = (a, b) => {
+                    if (!a) return b;
+                    if (!b) return a;
+                    const bestChal = mergeBestChallengeRecords(a.challengeRecords, b.challengeRecords);
+                    const todayKey = getDailyChallengeMods().dateStr;
+                    const aDailyOk = a.dailyClearDate === todayKey && (a.dailyMinRounds || 0) > 0;
+                    const bDailyOk = b.dailyClearDate === todayKey && (b.dailyMinRounds || 0) > 0;
+                    const bestDailyRounds = (aDailyOk && bDailyOk)
+                        ? Math.min(a.dailyMinRounds, b.dailyMinRounds)
+                        : (aDailyOk ? a.dailyMinRounds : (bDailyOk ? b.dailyMinRounds : 0));
+                    const pickNonFreeClass = (...ids) => ids.find(id => id && id !== 'freelancer') || 'freelancer';
+                    return {
+                        playerName: a.isMe ? (a.playerName || b.playerName) : (b.playerName || a.playerName),
+                        achievementCount: Math.max(a.achievementCount || 0, b.achievementCount || 0),
+                        stageScore: Math.max(a.stageScore || 0, b.stageScore || 0),
+                        stageProgressLabel: (a.stageScore || 0) >= (b.stageScore || 0) ? a.stageProgressLabel : b.stageProgressLabel,
+                        clearedBadgesCount: Math.max(a.clearedBadgesCount || 0, b.clearedBadgesCount || 0),
+                        challengeRecords: bestChal,
+                        damageMax: bestChal.damage?.maxDamage || 0,
+                        damageRounds: bestChal.damage?.bestRounds || 0,
+                        damageStage: bestChal.damage?.maxStage || 0,
+                        damageDiff: bestChal.damage?.diffId || 'normal',
+                        survivalRounds: bestChal.survival?.maxRounds || 0,
+                        survivalDamageTaken: bestChal.survival?.totalDamageTaken || 0,
+                        survivalStage: bestChal.survival?.maxStage || 0,
+                        survivalDiff: bestChal.survival?.diffId || 'normal',
+                        endlessMaxFloor: bestChal.endless?.maxFloor || 0,
+                        endlessDiff: bestChal.endless?.diffId || 'normal',
+                        dailyClearDate: (aDailyOk || bDailyOk) ? todayKey : (a.dailyClearDate || b.dailyClearDate || null),
+                        dailyMinRounds: bestDailyRounds,
+                        equippedAchievementId: a.equippedAchievementId || b.equippedAchievementId || null,
+                        topSkillId: (a.topSkillProf || 0) >= (b.topSkillProf || 0) ? a.topSkillId : b.topSkillId,
+                        topSkillName: (a.topSkillProf || 0) >= (b.topSkillProf || 0) ? a.topSkillName : b.topSkillName,
+                        topSkillProf: Math.max(a.topSkillProf || 0, b.topSkillProf || 0),
+                        skillTierCounts: (a.skillProfTotal || 0) >= (b.skillProfTotal || 0) ? a.skillTierCounts : b.skillTierCounts,
+                        skillProfTotal: Math.max(a.skillProfTotal || 0, b.skillProfTotal || 0),
+                        topClassId: (a.topClassProf || 0) >= (b.topClassProf || 0) ? a.topClassId : b.topClassId,
+                        topClassName: (a.topClassProf || 0) >= (b.topClassProf || 0) ? a.topClassName : b.topClassName,
+                        topClassProf: Math.max(a.topClassProf || 0, b.topClassProf || 0),
+                        classTierCounts: (a.classProfTotal || 0) >= (b.classProfTotal || 0) ? a.classTierCounts : b.classTierCounts,
+                        classProfTotal: Math.max(a.classProfTotal || 0, b.classProfTotal || 0),
+                        currentClassId: pickNonFreeClass(a.currentClassId, b.currentClassId, bestChal.endless?.classId, bestChal.damage?.classId, bestChal.survival?.classId, a.topClassId, b.topClassId),
+                        isMe: !!(a.isMe || b.isMe)
+                    };
+                };
+
+                const myInitClassId = (state.run && state.run.player && state.run.player.classId)
+                    || (state.selectedClassId && state.selectedClassId !== 'freelancer' ? state.selectedClassId : null)
+                    || myChal.endless?.classId || myChal.damage?.classId || myChal.survival?.classId
+                    || (myTopClass && myTopClass.count > 0 ? myTopClass.id : null)
+                    || 'freelancer';
 
                 const playersMap = new Map();
                 playersMap.set('ME_LOCAL', {
@@ -792,12 +868,20 @@
                     topClassProf: myTopClass.count,
                     classTierCounts: computeClassProfTierSummary(state.classProficiency).counts,
                     classProfTotal: computeClassProfTierSummary(state.classProficiency).total,
-                    currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || 'freelancer',
+                    currentClassId: myInitClassId,
                     isMe: true
                 });
 
                 try {
-                    await ensureCloudAuth();
+                    const authedUser = await ensureCloudAuth();
+                    const activeAuthUser = authedUser || auth.currentUser;
+                    const myCloudDocId = (activeAuthUser && !activeAuthUser.isAnonymous)
+                        ? activeAuthUser.uid
+                        : (state.userAccount ? `acc_${encodeURIComponent(state.userAccount)}` : null);
+                    const myAccountDocId = state.userAccount ? `acc_${encodeURIComponent(state.userAccount)}` : null;
+                    const myAccNorm = normKey(state.userAccount);
+                    const myNameNorm = state.userAccount ? normKey(myName) : '';
+
                     if (state.userAccount && typeof window.__syncToCloud === 'function') {
                         await window.__syncToCloud({
                             unlockedClasses: state.unlockedClasses,
@@ -846,79 +930,56 @@
 
                         const cTopSk = d.topSkillProf ? { id: d.topSkillId, name: d.topSkillName, count: d.topSkillProf } : getTopSkillProfSummary(d.skillProficiency);
                         const cTopCl = d.topClassProf ? { id: d.topClassId, name: d.topClassName, count: d.topClassProf } : getTopClassProfSummary(d.classProficiency);
-                        const isCurrentUser = !!(myCloudDocId && docSnap.id === myCloudDocId);
+                        const docAccNorm = normKey(d.accountName || (docSnap.id.startsWith('acc_') ? decodeURIComponent(docSnap.id.slice(4)) : ''));
+                        const docNameNorm = normKey(pName);
+                        const isCurrentUser = !!(
+                            (myCloudDocId && docSnap.id === myCloudDocId)
+                            || (myAccountDocId && docSnap.id === myAccountDocId)
+                            || (myAccNorm && docAccNorm && myAccNorm === docAccNorm)
+                            || (myNameNorm && docNameNorm && myNameNorm === docNameNorm)
+                        );
+                        const cloudRow = {
+                            playerName: pName,
+                            achievementCount: achCnt,
+                            stageScore: stSum.totalScore,
+                            stageProgressLabel: stSum.bestLabel,
+                            clearedBadgesCount: stSum.clearedBadgesCount,
+                            challengeRecords: cloudChalObj,
+                            damageMax: dMax,
+                            damageRounds: dRds,
+                            damageStage: dStg,
+                            damageDiff: dDiff,
+                            survivalRounds: sRds,
+                            survivalDamageTaken: sTaken,
+                            survivalStage: sStg,
+                            survivalDiff: sDiff,
+                            endlessMaxFloor: eFl,
+                            endlessDiff: eDiff,
+                            dailyClearDate: d.dailyClearDate || null,
+                            dailyMinRounds: d.dailyMinRounds || 0,
+                            equippedAchievementId: d.equippedAchievementId || null,
+                            topSkillId: cTopSk.id,
+                            topSkillName: cTopSk.name,
+                            topSkillProf: cTopSk.count,
+                            skillTierCounts: computeSkillProfTierSummary(d.skillProficiency).counts,
+                            skillProfTotal: computeSkillProfTierSummary(d.skillProficiency).total,
+                            topClassId: cTopCl.id,
+                            topClassName: cTopCl.name,
+                            topClassProf: cTopCl.count,
+                            classTierCounts: computeClassProfTierSummary(d.classProficiency).counts,
+                            classProfTotal: computeClassProfTierSummary(d.classProficiency).total,
+                            currentClassId: (d.currentClassId && d.currentClassId !== 'freelancer')
+                                ? d.currentClassId
+                                : (cloudChalObj.endless?.classId || cloudChalObj.damage?.classId || cloudChalObj.survival?.classId || (cTopCl.count > 0 ? cTopCl.id : null) || d.classId || 'freelancer'),
+                            isMe: isCurrentUser
+                        };
                         if (isCurrentUser) {
-                            const bestMergedChal = mergeBestChallengeRecords(myChal, cloudChalObj);
-                            state.challengeRecords = bestMergedChal;
-                            playersMap.set('ME_LOCAL', {
-                                playerName: pName,
-                                achievementCount: Math.max(myAchCount, achCnt),
-                                stageScore: Math.max(myStageSummary.totalScore, stSum.totalScore),
-                                stageProgressLabel: myStageSummary.totalScore >= stSum.totalScore ? myStageSummary.bestLabel : stSum.bestLabel,
-                                clearedBadgesCount: Math.max(myStageSummary.clearedBadgesCount, stSum.clearedBadgesCount),
-                                challengeRecords: bestMergedChal,
-                                damageMax: bestMergedChal.damage?.maxDamage || 0,
-                                damageRounds: bestMergedChal.damage?.bestRounds || 0,
-                                damageStage: bestMergedChal.damage?.maxStage || 0,
-                                damageDiff: bestMergedChal.damage?.diffId || 'normal',
-                                survivalRounds: bestMergedChal.survival?.maxRounds || 0,
-                                survivalDamageTaken: bestMergedChal.survival?.totalDamageTaken || 0,
-                                survivalStage: bestMergedChal.survival?.maxStage || 0,
-                                survivalDiff: bestMergedChal.survival?.diffId || 'normal',
-                                endlessMaxFloor: bestMergedChal.endless?.maxFloor || 0,
-                                endlessDiff: bestMergedChal.endless?.diffId || 'normal',
-                                dailyClearDate: d.dailyClearDate || myChal.daily?.dateStr || null,
-                                dailyMinRounds: (d.dailyClearDate === getDailyChallengeMods().dateStr && myChal.daily?.dateStr === getDailyChallengeMods().dateStr)
-                                    ? Math.min(d.dailyMinRounds || 999999, myChal.daily?.minRounds || 999999)
-                                    : (d.dailyClearDate === getDailyChallengeMods().dateStr ? (d.dailyMinRounds || 0) : (myChal.daily?.minRounds || 0)),
-                                equippedAchievementId: state.equippedAchievementId || d.equippedAchievementId,
-                                topSkillId: myTopSkill.count >= cTopSk.count ? myTopSkill.id : cTopSk.id,
-                                topSkillName: myTopSkill.count >= cTopSk.count ? myTopSkill.name : cTopSk.name,
-                                topSkillProf: Math.max(myTopSkill.count, cTopSk.count),
-                                skillTierCounts: computeSkillProfTierSummary(state.skillProficiency).counts,
-                                skillProfTotal: computeSkillProfTierSummary(state.skillProficiency).total,
-                                topClassId: myTopClass.count >= cTopCl.count ? myTopClass.id : cTopCl.id,
-                                topClassName: myTopClass.count >= cTopCl.count ? myTopClass.name : cTopCl.name,
-                                topClassProf: Math.max(myTopClass.count, cTopCl.count),
-                                classTierCounts: computeClassProfTierSummary(state.classProficiency).counts,
-                                classProfTotal: computeClassProfTierSummary(state.classProficiency).total,
-                                currentClassId: (state.run && state.run.player && state.run.player.classId) || state.selectedClassId || d.currentClassId || d.classId || 'freelancer',
-                                isMe: true
-                            });
+                            const mergedMe = mergeLeaderboardRow(playersMap.get('ME_LOCAL'), cloudRow);
+                            state.challengeRecords = mergedMe.challengeRecords;
+                            playersMap.set('ME_LOCAL', mergedMe);
                         } else {
-                            playersMap.set(docSnap.id, {
-                                playerName: pName,
-                                achievementCount: achCnt,
-                                stageScore: stSum.totalScore,
-                                stageProgressLabel: stSum.bestLabel,
-                                clearedBadgesCount: stSum.clearedBadgesCount,
-                                challengeRecords: cloudChalObj,
-                                damageMax: dMax,
-                                damageRounds: dRds,
-                                damageStage: dStg,
-                                damageDiff: dDiff,
-                                survivalRounds: sRds,
-                                survivalDamageTaken: sTaken,
-                                survivalStage: sStg,
-                                survivalDiff: sDiff,
-                                endlessMaxFloor: eFl,
-                                endlessDiff: eDiff,
-                                dailyClearDate: d.dailyClearDate || null,
-                                dailyMinRounds: d.dailyMinRounds || 0,
-                                equippedAchievementId: d.equippedAchievementId || null,
-                                topSkillId: cTopSk.id,
-                                topSkillName: cTopSk.name,
-                                topSkillProf: cTopSk.count,
-                                skillTierCounts: computeSkillProfTierSummary(d.skillProficiency).counts,
-                                skillProfTotal: computeSkillProfTierSummary(d.skillProficiency).total,
-                                topClassId: cTopCl.id,
-                                topClassName: cTopCl.name,
-                                topClassProf: cTopCl.count,
-                                classTierCounts: computeClassProfTierSummary(d.classProficiency).counts,
-                                classProfTotal: computeClassProfTierSummary(d.classProficiency).total,
-                                currentClassId: d.currentClassId || d.classId || cTopCl.id || 'freelancer',
-                                isMe: false
-                            });
+                            const dedupKey = docAccNorm || docNameNorm || docSnap.id;
+                            playersMap.set(dedupKey, mergeLeaderboardRow(playersMap.get(dedupKey), cloudRow));
                         }
                     });
 

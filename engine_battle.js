@@ -9348,7 +9348,8 @@
             }
             if (!state.challengeRecords.endless.byDiff) state.challengeRecords.endless.byDiff = {};
 
-            const newRec = { maxFloor: run.floor || 1, diffId };
+            const runClassId = (run.player && run.player.classId) || state.selectedClassId || 'freelancer';
+            const newRec = { maxFloor: run.floor || 1, diffId, classId: runClassId };
             const curBest = state.challengeRecords.endless;
             const diffBest = curBest.byDiff[diffId];
             let updated = false;
@@ -9359,7 +9360,10 @@
             if (isBetterEndlessRecord(newRec, curBest, false)) {
                 curBest.maxFloor = newRec.maxFloor;
                 curBest.diffId = diffId;
+                curBest.classId = runClassId;
                 updated = true;
+            } else if ((curBest.maxFloor || 0) === newRec.maxFloor && !curBest.classId && runClassId) {
+                curBest.classId = runClassId;
             }
             savePersistedGameData();
             return updated;
@@ -9381,6 +9385,9 @@
                         res.damage.bestRounds = src.damage.bestRounds || 0;
                         res.damage.maxStage = src.damage.maxStage || 1;
                         res.damage.diffId = src.damage.diffId || 'normal';
+                        if (src.damage.classId) res.damage.classId = src.damage.classId;
+                    } else if (!res.damage.classId && src.damage.classId && (src.damage.maxDamage || 0) === (res.damage.maxDamage || 0)) {
+                        res.damage.classId = src.damage.classId;
                     }
                     if (src.damage.byDiff) {
                         Object.entries(src.damage.byDiff).forEach(([dKey, dRec]) => {
@@ -9392,6 +9399,7 @@
                                 res.damage.bestRounds = res.damage.byDiff[dKey].bestRounds;
                                 res.damage.maxStage = res.damage.byDiff[dKey].maxStage || 1;
                                 res.damage.diffId = dKey;
+                                if (res.damage.byDiff[dKey].classId) res.damage.classId = res.damage.byDiff[dKey].classId;
                             }
                         });
                     }
@@ -9402,6 +9410,9 @@
                         res.survival.totalDamageTaken = src.survival.totalDamageTaken || 0;
                         res.survival.maxStage = src.survival.maxStage || 1;
                         res.survival.diffId = src.survival.diffId || 'normal';
+                        if (src.survival.classId) res.survival.classId = src.survival.classId;
+                    } else if (!res.survival.classId && src.survival.classId && (src.survival.maxRounds || 0) === (res.survival.maxRounds || 0)) {
+                        res.survival.classId = src.survival.classId;
                     }
                     if (src.survival.byDiff) {
                         Object.entries(src.survival.byDiff).forEach(([dKey, dRec]) => {
@@ -9413,6 +9424,7 @@
                                 res.survival.totalDamageTaken = res.survival.byDiff[dKey].totalDamageTaken;
                                 res.survival.maxStage = res.survival.byDiff[dKey].maxStage || 1;
                                 res.survival.diffId = dKey;
+                                if (res.survival.byDiff[dKey].classId) res.survival.classId = res.survival.byDiff[dKey].classId;
                             }
                         });
                     }
@@ -9421,6 +9433,9 @@
                     if (isBetterEndlessRecord(src.endless, res.endless, false)) {
                         res.endless.maxFloor = src.endless.maxFloor || 0;
                         res.endless.diffId = src.endless.diffId || 'normal';
+                        if (src.endless.classId) res.endless.classId = src.endless.classId;
+                    } else if (!res.endless.classId && src.endless.classId && (src.endless.maxFloor || 0) === (res.endless.maxFloor || 0)) {
+                        res.endless.classId = src.endless.classId;
                     }
                     if (src.endless.byDiff) {
                         Object.entries(src.endless.byDiff).forEach(([dKey, dRec]) => {
@@ -9430,6 +9445,7 @@
                             if (isBetterEndlessRecord(res.endless.byDiff[dKey], res.endless, false)) {
                                 res.endless.maxFloor = res.endless.byDiff[dKey].maxFloor;
                                 res.endless.diffId = dKey;
+                                if (res.endless.byDiff[dKey].classId) res.endless.classId = res.endless.byDiff[dKey].classId;
                             }
                         });
                     }
@@ -9469,13 +9485,15 @@
             if (!state.challengeRecords.damage.byDiff) state.challengeRecords.damage.byDiff = {};
             if (!state.challengeRecords.survival.byDiff) state.challengeRecords.survival.byDiff = {};
 
+            const runClassId = (run.player && run.player.classId) || state.selectedClassId || 'freelancer';
             let isNewRecord = false;
             if (run.mode === 'damage') {
                 const newRec = {
                     maxDamage: clampChallengeSettlementVal(run.challengeTotalDamage || 0),
                     bestRounds: run.challengeTotalRounds || 1,
                     maxStage: run.floor || 1,
-                    diffId
+                    diffId,
+                    classId: runClassId
                 };
                 const curBest = state.challengeRecords.damage;
                 const diffBest = curBest.byDiff[diffId];
@@ -9488,6 +9506,7 @@
                     curBest.bestRounds = newRec.bestRounds;
                     curBest.maxStage = newRec.maxStage;
                     curBest.diffId = diffId;
+                    curBest.classId = runClassId;
                     isNewRecord = true;
                 }
             } else if (run.mode === 'survival') {
@@ -9495,7 +9514,8 @@
                     maxRounds: run.survivalTotalRounds || 0,
                     totalDamageTaken: clampChallengeSettlementVal(run.survivalTotalDamageTaken || 0),
                     maxStage: run.floor || 1,
-                    diffId
+                    diffId,
+                    classId: runClassId
                 };
                 const curBest = state.challengeRecords.survival;
                 const diffBest = curBest.byDiff[diffId];
@@ -9508,6 +9528,7 @@
                     curBest.totalDamageTaken = newRec.totalDamageTaken;
                     curBest.maxStage = newRec.maxStage;
                     curBest.diffId = diffId;
+                    curBest.classId = runClassId;
                     isNewRecord = true;
                 }
             }
