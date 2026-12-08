@@ -568,33 +568,50 @@
         }
 
         function switchHomeTab(tab) {
-            state.homeTab = tab === 'shop' ? 'shop' : 'stages';
+            const validTabs = ['stages', 'challenge', 'online', 'shop'];
+            const normTab = validTabs.includes(tab) ? tab : 'stages';
+            state.homeNavTab = normTab;
+            state.homeTab = normTab === 'shop' ? 'shop' : 'stages';
             const stageList = document.getElementById('stage-scroll-list');
             const shopPanel = document.getElementById('home-shop-panel');
             const diffPanel = document.getElementById('home-difficulty-panel');
-            const btnStages = document.getElementById('btn-home-nav-stages');
-            const btnShop = document.getElementById('btn-home-nav-shop');
             const titleH1 = document.querySelector('#view-home h1');
             const titleP = titleH1 ? titleH1.nextElementSibling : null;
 
-            if (state.homeTab === 'shop') {
+            const navBtns = {
+                stages: document.getElementById('btn-home-nav-stages'),
+                challenge: document.getElementById('btn-home-nav-challenge'),
+                online: document.getElementById('btn-home-nav-online'),
+                shop: document.getElementById('btn-home-nav-shop')
+            };
+            Object.entries(navBtns).forEach(([k, btn]) => {
+                if (!btn) return;
+                btn.className = (k === normTab)
+                    ? 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center gap-1'
+                    : 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-black text-xs transition flex items-center justify-center gap-1';
+            });
+
+            if (normTab === 'shop') {
                 if (stageList) stageList.classList.add('hidden');
                 if (diffPanel) diffPanel.classList.add('hidden');
                 if (shopPanel) shopPanel.classList.remove('hidden');
                 if (titleH1) titleH1.textContent = '勋章商店';
                 if (titleP) titleP.textContent = '消耗局外勋章提升技能/职业熟练度，或定制专属称号';
-                if (btnStages) btnStages.className = 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-black text-xs transition flex items-center justify-center space-x-1.5';
-                if (btnShop) btnShop.className = 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5';
                 renderMedalShopPanel();
             } else {
-                if (shopPanel) shopPanel.classList.add('hidden');
                 if (stageList) stageList.classList.remove('hidden');
-                if (titleH1) titleH1.textContent = '关卡选择';
-                if (titleP) titleP.textContent = '点击关卡展开难度并开战，每关 5 枚勋章对应 5 大难度';
-                if (btnStages) btnStages.className = 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5';
-                if (btnShop) btnShop.className = 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center space-x-1.5';
-                renderStageList();
-                renderDifficultySection();
+                if (shopPanel) shopPanel.classList.add('hidden');
+                if (diffPanel) {
+                    if (normTab === 'online') diffPanel.classList.add('hidden');
+                    else diffPanel.classList.remove('hidden');
+                }
+                const titles = {
+                    stages: ['关卡选择', '教程、剧情、史诗与自定义沙盒测试'],
+                    challenge: ['挑战模式', '每日挑战、伤害挑战、生存挑战与挑战无限'],
+                    online: ['联机大厅', '实时 PvP 对战、史诗多人联机与全服排行榜']
+                };
+                if (titleH1) titleH1.textContent = titles[normTab][0];
+                if (titleP) titleP.textContent = titles[normTab][1];
             }
             updateHomeMedalBadge();
         }

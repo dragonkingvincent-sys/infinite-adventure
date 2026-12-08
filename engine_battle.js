@@ -855,10 +855,7 @@
         function hasPlayerClassPassive(p, targetClassId) {
             if (!p) return false;
             if (p.classId === targetClassId) return true;
-            if (p.classId === 'destiny_master' && (targetClassId === 'sniper' || targetClassId === 'gunslinger')) return true;
-            if (p.classId === 'arrow_sun_moon' && ['archer', 'ballista', 'myriad_arrows'].includes(targetClassId)) return true;
-            if (p.classId === 'war_god_demon' && ['warrior', 'combo_guard'].includes(targetClassId)) return true;
-            if (p.classId === 'holy_angel' && ['priest', 'summoner', 'inquisitor'].includes(targetClassId)) return true;
+            // 高阶职业只继承实际转职路径上的那 1 个进阶职业（保存在 p.inheritedClasses），绝不同时继承同系两个进阶职业
             if (Array.isArray(p.inheritedClasses) && p.inheritedClasses.includes(targetClassId)) return true;
             const cls = getClassConfig(p.classId);
             return !!(cls && cls.baseClassId === targetClassId);
@@ -2204,7 +2201,7 @@
                 battle.activeActorUid = 'player';
                 return;
             }
-            const nextSum = getAliveSummons(battle).find(s => s.actionsLeft > 0);
+            const nextSum = getAliveSummons(battle).find(s => s.actionsLeft > 0 && !s.autoAttack);
             if (nextSum) {
                 battle.activeActorUid = nextSum.uid;
             } else {
@@ -3559,10 +3556,10 @@
                     addBattleLog(battle, `🌊 【${m.name}】受到【${miasmaName}(${m.miasmaStacks}层)】无视防御伤害 -${mDmg}！`);
                     checkMonsterDeathOrPhase(battle, m);
                 }
-                if (m.burnStacks > 0 && m.hp > 0) {
-                    const burnDmg = m.burnStacks * 500;
-                    inflictDirectDamageToMonster(battle, m, burnDmg);
-                    addBattleLog(battle, `🔥 【${m.name}】受到【燃烧(${m.burnStacks}层)】伤害 -${burnDmg}！`);
+                if ((m.fireSpiritFireStacks || 0) > 0 && m.hp > 0) {
+                    const fsFireDmg = Math.max(1, Math.round((m.fireSpiritFireSpi || 100) * m.fireSpiritFireStacks));
+                    inflictDirectDamageToMonster(battle, m, fsFireDmg);
+                    addBattleLog(battle, `🔥 【${m.name}】受到火精灵【火(${m.fireSpiritFireStacks}层)】灼烧伤害 -${fsFireDmg}！`);
                     checkMonsterDeathOrPhase(battle, m);
                 }
                 if (m.heavyWoundTurns > 0) {
@@ -4050,6 +4047,15 @@
 
             let mult = customMult;
 
+            if (skipHitCheck || ignoreDodge) {
+                // 无视闪避也正常计算命中压制增伤（仅跳过闪避判定）
+                const dIgn = getCombatPlayerStats(battle);
+                if (target.id !== 'world_consciousness' && p.classId !== 'mind_controller') {
+                    const pHitMultIgn = getPlayerHitBonusMult(p);
+                    const hitResIgn = resolveHitAndEvade(dIgn.hit, target.eva, [], 9999, pHitMultIgn, 1);
+                    if (hitResIgn && hitResIgn.dmgMult > 1) mult *= hitResIgn.dmgMult;
+                }
+            }
             if (!skipHitCheck && !ignoreDodge) {
                 const d = getCombatPlayerStats(battle);
                 const pHitMult = getPlayerHitBonusMult(p);
@@ -4885,7 +4891,7 @@
                 return;
             }
 
-            const singleTargetSkills = ['rapid_snipe', 'one_shot_snipe', 'destined_hit', 'roll_dice', 'mana_erosion', 'heavy_strike', 'assassinate', 'five_elements', 'mana_bomb', 'raging_strike', 'assault', 'qigong_wave', 'ten_thousand_swords', 'poison_arrow', 'wolf_bite', 'ghost_spike', 'despair_devour', 'purify_soundwave', 'charged_shot', 'mana_impact', 'mind_trauma', 'shadow_flurry', 'shadow_erase', 'boundless_sword_qi', 'phantom_threat', 'myriad_swords_one'];
+            const singleTargetSkills = ['ignite_fire', 'spark_fire', 'borrow_fire', 'wildfire_spread', 'interrupt_skill', 'predict_dodge', 'rapid_snipe', 'one_shot_snipe', 'destined_hit', 'roll_dice', 'mana_erosion', 'heavy_strike', 'assassinate', 'five_elements', 'mana_bomb', 'raging_strike', 'assault', 'qigong_wave', 'ten_thousand_swords', 'poison_arrow', 'wolf_bite', 'ghost_spike', 'despair_devour', 'purify_soundwave', 'charged_shot', 'mana_impact', 'mind_trauma', 'shadow_flurry', 'shadow_erase', 'boundless_sword_qi', 'phantom_threat', 'myriad_swords_one'];
             const isEnemySingleHeal = forcedSide === 'enemy' && hasPlayerClassPassive(p, 'inquisitor') && ['holy_heal', 'slow_heal', 'holy_rain'].includes(sk.id);
             const target = getValidTargetMonster(battle);
             if ((singleTargetSkills.includes(sk.id) || isEnemySingleHeal) && (!target || !canTargetMonster(battle, target))) {
@@ -5120,7 +5126,7 @@
            addBattleLog(battle, `🏹 【毒箭 Lv.${sk.level}】：【剧毒】${target.poisonStacks}/${maxPoison} 层（3回合），触发造成 ${tickDmg} 点无视防御伤害！`);
            checkMonsterDeathOrPhase(battle, target);
             } else if (sk.id === 'mana_shield') {
-                const shieldAmt = Math.round(d.spi * (2 + (sk.level - 1)));
+                const shieldAmt = Math.round(d.spi * (2 + (sk.level - 1)) * getHolyAngelBuffMult(p)); recordAngelBuffDebuff(battle, 1);
                 const shieldDef = Math.round(d.spi * (1 + Math.floor((sk.level - 1) / 3) * 0.5));
                 battle.manaShieldVal = (battle.manaShieldVal || 0) + shieldAmt;
                 battle.manaShieldDef = Math.max(battle.manaShieldDef || 0, shieldDef);
@@ -6051,7 +6057,7 @@
                         const mult2 = (isDouble ? 2 : 1) * mMult;
                         const tLen = Math.max(1, db.turns || baseTurns);
                         if (elKey === 'fire') {
-                            const burstDmg = Math.round(d.spi * 5 * tLen * mult2);
+                            const burstDmg = Math.round(d.spi * Math.max(1, db.stacks || 5) * tLen * 2 * mult2);
                             inflictDirectDamageToMonster(battle, mObj, burstDmg);
                             addBattleLog(battle, `🔥 五行【火行】${isDouble ? '相生双倍' : '满层'}引爆！造成 ${burstDmg} 点真伤！`);
                         } else if (elKey === 'water') {
@@ -6069,7 +6075,7 @@
                             db.double = isDouble || db.double;
                             addBattleLog(battle, `⚔️ 五行【金行】${isDouble ? '相生双倍' : '满层'}触发！【${mObj.name}】受到伤害 +${isDouble ? 200 : 100}% 持续 ${vTurns} 回合！`);
                         } else if (elKey === 'wood') {
-                            const healAll = Math.round(d.spi * 5 * tLen * mult2);
+                            const healAll = Math.round(d.spi * Math.max(1, db.stacks || 5) * tLen * 2 * mult2);
                             const over = (p.hp + healAll) - d.maxHp;
                             p.hp = Math.min(d.maxHp, p.hp + healAll);
                             if (over > 0) battle.playerShield = (battle.playerShield || 0) + over;
@@ -6505,7 +6511,7 @@
                 'shadow_blessing', 'man_sword_unity', 'burn_origin', 'enhance_summons', 'contemplate_all',
                 'hit_intercept', 'precision_hit', 'stress_response', 'synergy_strike', 'rapid_burst',
                 'phantom_mirage', 'despair_shield', 'courting_death', 'enlightened', 'quick_reload',
-                'wolf_king_call_mutant', 'summon_stone_spirit'
+                'wolf_king_call_mutant', 'summon_stone_spirit', 'block_shield', 'mass_purify', 'summon_mass_sword', 'summon_detonate_puppet', 'holy_blessing'
             ].includes(sk.id) || (['slow_heal', 'holy_rain'].includes(sk.id) && forcedSide !== 'enemy');
             if (!isSelfBuffForFallenResonance) {
                 getAliveMonsters(battle).forEach(fm => {
@@ -6561,8 +6567,8 @@
             // 触发受击怪物卡片专属物理动作（多段残影 / 重创压扁 / 奥术脉冲 / 毒蚀震颤）
             const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'shadow_flurry', 'boundless_sword_qi', 'assassinate', 'five_elements'];
             const heavyAnimSkills = ['heavy_strike', 'raging_strike', 'cleave_sweep', 'charged_shot', 'dimension_slash', 'assault', 'all_methods'];
-            const magicAnimSkills = ['mana_bomb', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit'];
-            const debuffAnimSkills = ['mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'chain_link', 'shadow_erase', 'despair_devour', 'taunt'];
+            const magicAnimSkills = ['ignite_fire', 'holy_judgment', 'holy_blessing', 'mass_purify', 'block_shield', 'mana_bomb', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit'];
+            const debuffAnimSkills = ['spark_fire', 'borrow_fire', 'wildfire_spread', 'interrupt_skill', 'predict_dodge', 'mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'chain_link', 'shadow_erase', 'despair_devour', 'taunt'];
             let hitAnimCls = '';
             if (multiAnimSkills.includes(sk.id)) hitAnimCls = 'monster-multihit-anim';
             else if (heavyAnimSkills.includes(sk.id)) hitAnimCls = 'monster-heavy-anim';
@@ -6724,6 +6730,17 @@
                 }
             }
             if (dmg <= 0) return 0;
+            // 【神圣天使】被动【神圣】：非直接物理/怪物直伤的 Debuff 伤害（attackerMonster === null）减免 90%，觉醒后反转为等额回复！
+            if (!attackerMonster && p && hasPlayerClassPassive(p, 'holy_angel') && dmg > 0) {
+                const _hd = getCombatPlayerStats(battle);
+                if (p.isAwakened) {
+                    p.hp = Math.min(_hd.maxHp, p.hp + dmg);
+                    addBattleLog(battle, `👼 觉醒【神圣】反转负面伤害：回复 ${dmg} 点生命！`);
+                    return 0;
+                } else {
+                    dmg = Math.max(1, Math.round(dmg * 0.10));
+                }
+            }
             // 自定义测试关锁血开关
             if (state.run && state.run.isCustomSandbox && state.run.customGodMode) {
                 addBattleLog(battle, `🧪 【测试锁血】免疫本次 ${dmg} 点伤害！`);
@@ -7008,7 +7025,7 @@
                         icon: '🔥',
                         cd: 0,
                         singleTarget: true,
-                        desc: `无视防御对单体造成 攻击×${(2.0 + (lv - 1) * 1.0).toFixed(1)} 火焰伤害（被动：每次攻击挂1层【燃烧】，每回合层数×500伤）`
+                        desc: `无视防御对单体造成 精神强度×${(2.0 + (lv - 1) * 1.0).toFixed(1)} 火焰伤害（被动：火精灵所有伤害均叠1层火精灵【火】）`
                     },
                     {
                         id: 'fire_ignite',
@@ -7016,7 +7033,7 @@
                         icon: '💥',
                         cd: 1,
                         singleTarget: true,
-                        desc: `立刻触发目标【燃烧】伤害并额外施加1层【燃烧】（冷却1回）`
+                        desc: `不清除层数，立即同时触发目标身上的火精灵【火】与玩家【火】（冷却1回）`
                     }
                 ];
             } else if (sumUnit.type === 'stone_spirit') {
@@ -7058,6 +7075,10 @@
                         desc: `对我方全体施加 防御×${lv} 护盾并清除所有Debuff（冷却${palBlessCd}回）`
                     }
                 ];
+            } else if (sumUnit.type === 'mass_sword') {
+                return [{ id: 'auto_passive_tip', name: '自动·量产剑', icon: '⚔️', cd: 0, singleTarget: false, desc: '被动【自动】：每回合自动普攻并施加1层【金】，无需手动操作。' }];
+            } else if (sumUnit.type === 'detonate_puppet') {
+                return [{ id: 'auto_passive_tip', name: '自动·引爆傀儡', icon: '🤖', cd: 0, singleTarget: false, desc: '被动【自动】：每回合自动普攻并随机引爆目标可爆发Debuff（效果+100%）。' }];
             } else if (sumUnit.type === 'pursuer') {
                 return [
                     {
@@ -8022,7 +8043,11 @@
             } else {
                 // 【脚滑】被命中：下回合行动次数 -1
                 if (battle.slipperyFootTurns > 0) {
-                    battle.slipperyPenaltyNextActs = (battle.slipperyPenaltyNextActs || 0) + 1;
+                    battle.slipperyFootHitsTaken = (battle.slipperyFootHitsTaken || 0) + 1;
+                        if (battle.slipperyFootHitsTaken >= (battle.slipperyFootHitThresh || 1)) {
+                            battle.slipperyFootHitsTaken = 0;
+                            battle.slipperyPenaltyNextActs = (battle.slipperyPenaltyNextActs || 0) + 1;
+                        }
                 }
             }
             return hitRes;
@@ -8262,7 +8287,27 @@
                     }
            };
 
-                if (m.intentType === 'summon') {
+// 坦克【打断】：若敌方本回合使用技能，直接跳过其回合
+                        if (m.interruptedNextSkill && m.intentType && m.intentType !== 'attack') {
+                            m.interruptedNextSkill = false;
+                            addBattleLog(battle, `🛡️ 【打断】生效！打断了【${m.name}】的技能并直接跳过其本回合行动！`);
+                            if (typeof playSlowMoActionVfx === 'function') playSlowMoActionVfx(mRect, 'shield', '🛡️ 打断跳过!', false);
+                            renderRunView();
+                            await combatSleep(320);
+                            continue;
+                        }
+                        m.interruptedNextSkill = false;
+                        // 射手【预判】：若敌方本回合使用技能，必定闪避
+                        if (m.predictedNextSkill && m.intentType && m.intentType !== 'attack') {
+                            m.predictedNextSkill = false;
+                            addBattleLog(battle, `🏹 【预判】生效！完美预判并必定闪避了【${m.name}】的技能！`);
+                            if (typeof playSlowMoActionVfx === 'function') playSlowMoActionVfx(pRect, 'slash', '🏹 预判闪避!', false);
+                            renderRunView();
+                            await combatSleep(300);
+                            continue;
+                        }
+                        m.predictedNextSkill = false;
+                                        if (m.intentType === 'summon') {
                     if (m.id === 'wolf_king') {
                         playSignatureSfx('summon_portal');
                         playSingleImpactVfx(mRect, 'summon', '📯 狼王呼唤');
@@ -8465,7 +8510,8 @@
                     playSignatureSfx('doomsday_laser');
                     if (Math.random() < 0.10) {
                         p.hp = 0;
-                        playSingleImpactVfx(pRect, 'doomsday', '💀 魂力摆渡·斩杀!');
+                        if (battle.superArmorTurns > 0) { addBattleLog(battle, `🛡️ 【霸体】免疫了【${m.name}】的【魂力摆渡】斩杀！`); renderRunView(); await combatSleep(220); continue; }
+                                    playSingleImpactVfx(pRect, 'doomsday', '💀 魂力摆渡·斩杀!');
                         addBattleLog(battle, `💀 【${m.name}】释放【魂力摆渡】触发 10% 斩杀判定，直接斩杀了你！`);
                         renderRunView();
                         if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
@@ -10203,6 +10249,22 @@
         }
 
         function handlePlayerDefeated(killerId) {
+            const _pDef = state.run && state.run.player;
+            const _bDef = state.run && state.run.battle;
+            if (_pDef && _bDef && _pDef.learnedSkills && _pDef.learnedSkills.some(s => s.id === 'life_death_line')) {
+                if ((_bDef.lifeDeathLineTurns || 0) > 0) {
+                    _pDef.hp = 1;
+                    renderRunView();
+                    return;
+                } else if (!_bDef.lifeDeathLineTriggered) {
+                    _bDef.lifeDeathLineTriggered = true;
+                    _bDef.lifeDeathLineTurns = 2;
+                    _pDef.hp = 1;
+                    addBattleLog(_bDef, `⚔️ 被动【生死一线】触发！强行锁血 1 点持续 2 回合（2 回合内未获胜将直接死亡）！`);
+                    renderRunView();
+                    return;
+                }
+            }
             if (state.run && state.run.battle && Array.isArray(state.run.battle.monsters)) {
                 const tg = state.run.battle.monsters.find(m => m.id === 'thief_god' && (m.stolenCoins || 0) > 0);
                 if (tg) state.thiefGodRevengeCoins = (state.thiefGodRevengeCoins || 0) + tg.stolenCoins;

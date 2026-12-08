@@ -1,4 +1,4 @@
-const CACHE_NAME = 'infinite-adventure-v73';
+const CACHE_NAME = 'infinite-adventure-v74';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -218,7 +218,7 @@
                     awBox.innerHTML = `
                         <div class="pr-2">
                             <div class="text-xs font-black text-yellow-300">🌟 以【${curCls.name}·觉醒】形态开局</div>
-                            <div class="text-[10px] text-amber-100/80 mt-0.5">${curCls.id === 'wanfa_tianzun' ? '等级上限 300 级 · 全技能等级上限 +10' : (curCls.id === 'war_god_demon' ? '等级上限 200 级 · 乘胜95%减伤+100%血盾 & 开局自动战神' : (curCls.id === 'arrow_sun_moon' ? '等级上限 200 级 · 连发+3 / 100%无视防闪 / 速度3段×1.5 & 开局箭神' : '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定'))}</div>
+                            <div class="text-[10px] text-amber-100/80 mt-0.5">${curCls.id === 'wanfa_tianzun' ? '等级上限 300 级 · 全技能等级上限 +10' : (curCls.id === 'war_god_demon' ? '等级上限 200 级 · 乘胜95%减伤+100%血盾 & 开局自动战神' : (curCls.id === 'arrow_sun_moon' ? '等级上限 200 级 · 连发+3 / 100%无视防闪 / 速度3段×1.5 & 开局箭神' : (curCls.id === 'holy_angel' ? '等级上限 200 级 · 觉醒【神圣】反转Debuff & 觉醒【神圣庇佑】无限回合不爆发' : '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定')))}</div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg text-[11px] font-black flex-shrink-0 ${state.selectedAwakenedStart ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${state.selectedAwakenedStart ? '已启用 ✓' : '点击启用'}</span>
                     `;
@@ -458,7 +458,7 @@
                 ? 4
                 : (targetModeForFloor === 'endless'
                     ? 999999
-                    : ((targetModeForFloor === 'epic_1' || targetModeForFloor === 'epic_2')
+                    : ((targetModeForFloor === 'epic_1' || targetModeForFloor === 'epic_2' || targetModeForFloor === 'epic_3')
                         ? 110
                         : ((targetModeForFloor === 'story_5' || targetModeForFloor === 'daily')
                             ? 60
@@ -794,11 +794,12 @@
                 }
                 if (floor > 80 && isS5) {
                     types.push('废弃教堂');
+                if (floor >= 100) types.push('魔界');
                 }
                 if (run.forcedOtherworldChoicesLeft && run.forcedOtherworldChoicesLeft > 0) {
                     types = ['异界'];
                 }
-                const iconMap = { '山洞': '⛰️', '树林': '🌲', '小路': '🛤️', '废墟': '🏚️', '沼泽': '🐸', '墓地': '🪦', '异界': '🌌', '末地': '🌑', '时空乱流': '⏳', '废弃教堂': '⛪' };
+                const iconMap = { '山洞': '⛰️', '树林': '🌲', '小路': '🛤️', '废墟': '🏚️', '沼泽': '🐸', '墓地': '🪦', '异界': '🌌', '末地': '🌑', '时空乱流': '⏳', '废弃教堂': '⛪', '魔界': '😈' };
                 run.roads = [0, 1, 2].map(() => {
                     const t = types[Math.floor(Math.random() * types.length)];
                     const outcome = rollRoadOutcome(t, floor);
@@ -853,6 +854,25 @@
 
             const forceMonster = state.selectedDifficultyId === 'challenge' || (run.forcedMonsterChoicesLeft && run.forcedMonsterChoicesLeft > 0);
 
+            if (roadType === '魔界') {
+                // 【魔界】100层后出现：首领60%(火元素)、英雄10%(元素生命·五行)、魔法传承5%、高级商店10%、危险5%、奇遇5%、魔力剥夺5%
+                const rM = Math.random() * 100;
+                if (rM < 60) {
+                    return { type: '魔界', eventType: 'battle', monsters: [createMonsterInstance('fire_elemental_boss', floor + 5, 1.0, true)], summary: '魔界遭遇首领【火元素】（法师被动在魔界叠加×2）' };
+                } else if (rM < 70) {
+                    return { type: '魔界', eventType: 'battle', monsters: [createMonsterInstance('five_elements_hero', floor + 10, 1.0, true)], summary: '魔界遭遇英雄【元素生命（五行）】！' };
+                } else if (rM < 75) {
+                    return { type: '魔界', eventType: 'event', eventKey: 'mage_inheritance', summary: '专属奇遇【魔法传承】：非法师职业解锁法师系技能，可从自选技能书学习魔法技能！' };
+                } else if (rM < 85) {
+                    return { type: '魔界', eventType: 'shop', isHighShop: true, summary: '魔界高级商店（出售高阶药水与自选技能书）' };
+                } else if (rM < 90) {
+                    return { type: '魔界', eventType: 'danger', summary: '魔界危险区域（突发陷阱或强敌）' };
+                } else if (rM < 95) {
+                    return { type: '魔界', eventType: 'adventure', summary: '魔界奇遇（随机获得祝福或稀有技能书）' };
+                } else {
+                    return { type: '魔界', eventType: 'event', eventKey: 'mana_deprivation', summary: '专属危险【魔力剥夺】：仅法师职业触发，法师被动加成 -90%！' };
+                }
+            }
             if (roadType === '废弃教堂') {
                 const r = Math.random();
                 if (forceMonster) {
@@ -2020,13 +2040,14 @@
         }
         
         function checkAndUnlockStageAchievements(run) {
+            if (run && run.isCustomSandbox) return;
             const stageId = run.mode;
             const diffId = run.difficultyId || state.selectedDifficultyId;
             const p = run.player;
             const newly = [];
 
             // 先检查【超越极限】：在没通关后续关卡（story_2 ~ story_5）的情况下使用初阶职业通关剧情～1地狱模式
-            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5', 'epic_1', 'epic_2'].some(sid => {
+            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5', 'epic_1', 'epic_2', 'epic_3'].some(sid => {
                 const rec = state.stageClearRecords[sid];
                 return rec && Object.keys(rec).some(k => rec[k]);
             });
@@ -2074,6 +2095,13 @@
                 if (diffId === 'inhuman') unlockAchievement('ach_epic2_inhuman', newly);
                 if (diffId === 'transcend') unlockAchievement('ach_epic2_transcend', newly);
             }
+                if (stageId === 'epic_3') {
+                    if (diffId === 'hard') unlockAchievement('ach_epic3_hard', newly);
+                    if (diffId === 'challenge') unlockAchievement('ach_epic3_challenge', newly);
+                    if (diffId === 'hell') unlockAchievement('ach_epic3_hell', newly);
+                    if (diffId === 'inhuman') unlockAchievement('ach_epic3_inhuman', newly);
+                    if (diffId === 'transcend') unlockAchievement('ach_epic3_transcend', newly);
+                }
             const allEpicIds = ['epic_1', 'epic_2', 'epic_3', 'epic_4', 'epic_5'];
             if (allEpicIds.every(sid => state.stageClearRecords[sid]?.inhuman)) {
                 unlockAchievement('ach_epic_all_inhuman', newly);
@@ -3517,7 +3545,7 @@
                     </div>
                     <p class="text-xs text-amber-100 leading-relaxed">
                         神光降临！你的高级职业【${curCls.name}】可立即觉醒：等级上限提升至 <b class="text-yellow-300">${curCls.id === 'wanfa_tianzun' ? '300级（觉醒200+天尊100）' : '200级'}</b>，
-                        ${curCls.id === 'wanfa_tianzun' ? '【万法】额外解锁全技能等级上限 +10！' : (curCls.id === 'war_god_demon' ? '【乘胜追击】后手减伤跃升至 95%+100%血盾，开局自动触发【战神】！' : (curCls.id === 'arrow_sun_moon' ? '【日月同陨】连发+3、装弹100%无视防闪、速度就是力量3段×1.5，开局自动【箭神】！' : '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！'))}
+                        ${curCls.id === 'wanfa_tianzun' ? '【万法】额外解锁全技能等级上限 +10！' : (curCls.id === 'war_god_demon' ? '【乘胜追击】后手减伤跃升至 95%+100%血盾，开局自动触发【战神】！' : (curCls.id === 'arrow_sun_moon' ? '【日月同陨】连发+3、装弹100%无视防闪、速度就是力量3段×1.5，开局自动【箭神】！' : (curCls.id === 'holy_angel' ? '【神圣】反转所有伤害与减属性类Debuff，【神圣庇佑】期间被挂Debuff持续无限且不爆发！' : '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！')))}
                     </p>
                     <button id="btn-sanctuary-awaken" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 text-slate-950 font-black text-sm shadow-xl active:scale-95 transition">
                         ⚡ 立即觉醒【${curCls.name}·觉醒】
@@ -5045,7 +5073,7 @@
                 </div>
                 <div class="flex-shrink-0 text-xs font-black ${epicUnlocked ? 'text-purple-300' : 'text-slate-500'}">${epicUnlocked ? '进入 ▸' : '🔒'}</div>
             `;
-            container.appendChild(epicCoopCard);
+            if (activeTab === 'online') container.appendChild(epicCoopCard);
 
             // 首页关卡最下方：实时 PvP【切磋邀请】入口卡片
             const pvpCard = document.createElement('div');
@@ -5804,6 +5832,7 @@
                         name: sk.name,
                         level: initLv,
                         maxCap: initCap,
+                        bookMaxCap: tierCap,
                         uses: 0,
                         maxUses: initMaxUses,
                         desc: sk.desc,
@@ -6242,6 +6271,18 @@
                     { key: 'adventure', pct: 5, label: '通用【奇遇事件】' }
                 ]
             },
+                    {
+                        id: '魔界', name: '😈 魔界', unlockHint: '第 100 关起开放（法师被动叠加×2）',
+                        events: [
+                            { key: 'boss', pct: 60, label: '首领战【火元素】' },
+                            { key: 'hero', pct: 10, label: '英雄战【元素生命（五行）】' },
+                            { key: 'mage_inheritance', pct: 5, label: '专属奇遇【魔法传承】（非法师解锁法师系自选书）' },
+                            { key: 'shop', pct: 10, label: '魔界高级商店' },
+                            { key: 'danger', pct: 5, label: '魔界危险事件' },
+                            { key: 'adventure', pct: 5, label: '魔界奇遇事件' },
+                            { key: 'mana_deprivation', pct: 5, label: '专属危险【魔力剥夺】（仅法师，被动加成-90%）' }
+                        ]
+                    },
             {
                 id: '末地', name: '🌑 末地', unlockHint: '第 41 关起开放',
                 subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
@@ -6456,11 +6497,24 @@
                     quick_reload: { cost: '0精准', cap: '进阶6级', detail: '步枪手专属：瞬间回满精准，本战命中扣除 max(20, 100-(Lv-1)*5)；降至最低扣除20（Lv.17+）后使用额外获得2回合每回+3精准Buff（之后每级+1回合，每3级每回精准+1）。' },
                     all_methods: { cost: '须100%满万能(消耗全部)', cap: '高阶15级(+天尊5/+觉醒10)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
                     destined_hit: { cost: '须满精准(消耗全部精准)', cap: '高阶15级', detail: '命运我定专属：未觉醒时发动5段独立攻击，每段90%(命运95%)概率额外+1段；觉醒后改为无限连续攻击直到敌方闪避！每段造成 命中×当前段数 伤害，且所有怪物（含0闪避/世界意识）均固定保留1%闪避率。' },
+                    block_shield: { cost: '标准公共蓝耗', cap: '跟随技能书上限', detail: '全职业通用：施加 最高五维主属性×5 的护盾，每级+1倍，15级开局自动施加1次。' },
+                    life_death_line: { cost: '被动 0 耗(二级书+)', cap: '不可升级(1级)', detail: '战士系专属被动：生命跌破0点时强制锁1血持续2回合，2回合未胜直接死亡。' },
+                    ignite_fire: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：直接引爆敌方【火】，爆发效果+200%，每5级+1倍。' },
+                    spark_fire: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：3回合不可叠加，【火】爆发强留1层且上限/爆发门槛提至10层，每级+1回、每3级+1上限。' },
+                    borrow_fire: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '法师系专属：消除敌方全部【火】并转化为等量【土】。' },
+                    wildfire_spread: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：施加3层延迟【木】下回合引爆【火】（+200%伤），提前引爆触发双重爆发；每级+1木、每5级+100%伤。' },
+                    interrupt_skill: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '坦克系专属：选定1敌，下回合若其使用技能则直接跳过其1回合。' },
+                    predict_dodge: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '射手系专属：选定1敌，下回合若其使用技能则必定闪避。' },
+                    mass_purify: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：净化我方全体1个Debuff（超10层减10层），每级+1上限、每10级+1净化数。' },
+                    summon_mass_sword: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：召唤自动普攻并挂【金】的【量产剑】，每次召唤全场量产剑齐射1次。' },
+                    summon_detonate_puppet: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：召唤自动攻击并随机引爆目标可爆发Debuff（+100%效果）的【引爆傀儡】。' },
+                    holy_judgment: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：清全场Buff/Debuff并造成 总层数×精神 伤害，每3级保留10%，每10级伤+100%。' },
+                    holy_blessing: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：1层(上限10层/10回)免疫攻击，带状态攻击额外+1层；觉醒持有期间被挂Debuff变无限回合且不爆发。' },
                     roll_dice: { cost: '10点精准', cap: '高阶15级', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
                 };
                 const getSkillDetailBoxHtml = (sk) => {
                     const info = SKILL_FULL_DETAIL_MAP[sk.id];
-                    const isUnupg = ['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened'].includes(sk.id);
+                    const isUnupg = ['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge'].includes(sk.id);
                     const autoCost = sk.isPassive ? '被动（0 消耗）' : (info ? info.cost : (sk.isHighSkill ? '高阶专属消耗' : '标准能量消耗'));
                     const autoCap = info ? info.cap : (isUnupg ? '不可升级（固定 1 级）' : (sk.isHighSkill ? '高阶基础上限 15 级' : (sk.isAdvSkill ? '进阶基础上限 6 级' : '初阶基础上限 3 级')));
                     const detailTxt = info ? info.detail : sk.desc;
@@ -6965,7 +7019,7 @@
         // =========================================================================
         // v72 大更新核心扩展：4导航栏、更新公告弹窗、自定义沙盒测试关、一键升级技能、跳层与魔界
         // =========================================================================
-        const CURRENT_CHANGELOG_VERSION = 'v72';
+        const CURRENT_CHANGELOG_VERSION = 'v74';
         function showUpdateChangelogModal(force = false) {
             try {
                 const seen = localStorage.getItem('ia_seen_changelog_ver');
@@ -7095,6 +7149,27 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                <div class="font-bold text-emerald-300">3. 额外五维加点 & 开局天赋 & 预设技能</div>
+                                <div class="grid grid-cols-5 gap-1 text-[10px]">
+                                    ${[['str','力'],['vit','体'],['agi','敏'],['int','智'],['wis','慧']].map(([k,n]) => `<label class="flex flex-col items-center text-slate-400">${n}<input id="sb-${k}" type="number" min="0" value="${(preset.extraDims && preset.extraDims[k]) || 0}" class="w-full p-1 rounded bg-slate-900 border border-slate-700 text-center text-amber-300"></label>`).join('')}
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-slate-400">天赋:</span>
+                                    <select id="sb-talent" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
+                                        <option value="">无天赋</option>
+                                        ${TALENTS.map(t => `<option value="${t.id}" ${preset.talentId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <select id="sb-add-sk-sel" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
+                                        ${unlockedSkList.map(sk => `<option value="${sk.id}">${sk.name}</option>`).join('')}
+                                    </select>
+                                    <input id="sb-add-sk-lv" type="number" min="1" max="99" value="15" class="w-14 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                                    <button id="sb-add-sk-btn" type="button" class="px-2 py-1.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">+技能</button>
+                                </div>
+                                <div class="flex flex-wrap gap-1">${(preset.skills || []).map((sk, si) => `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40 text-[10px]">${ALL_SKILLS[sk.id]?.name || sk.id} Lv.${sk.level} <button data-rmsk="${si}" class="sb-rm-sk text-rose-400 ml-0.5">×</button></span>`).join('')}</div>
+                            </div>
                             <div class="text-[10px] text-slate-400">※ 测试关自动记住本次配置，且不计入排行榜、成就与局外奖励；进战后背包自动配发 50 本三级自选技能书方便自由配招与一键升级。</div>
                         </div>
                         <div class="p-3 border-t border-slate-800 bg-slate-950 flex gap-2">
@@ -7103,6 +7178,19 @@
                     </div>
                 `;
                 modal.querySelector('#btn-close-sandbox').onclick = () => modal.classList.add('hidden');
+                const addSkBtn = modal.querySelector('#sb-add-sk-btn');
+                if (addSkBtn) addSkBtn.onclick = () => {
+                    const sid = modal.querySelector('#sb-add-sk-sel').value;
+                    const slv = Math.max(1, parseInt(modal.querySelector('#sb-add-sk-lv').value, 10) || 1);
+                    if (!preset.skills) preset.skills = [];
+                    const ex = preset.skills.find(x => x.id === sid);
+                    if (ex) ex.level = slv; else preset.skills.push({ id: sid, level: slv });
+                    renderSandboxForm();
+                };
+                modal.querySelectorAll('.sb-rm-sk').forEach(b => b.onclick = () => {
+                    preset.skills.splice(parseInt(b.getAttribute('data-rmsk'), 10), 1);
+                    renderSandboxForm();
+                });
                 modal.querySelector('#sb-add-mon').onclick = () => {
                     if (preset.monsters.length >= 5) return showToast('最多同时编队 5 只怪物');
                     preset.monsters.push({ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 });
@@ -7130,7 +7218,25 @@
                     });
                     try { localStorage.setItem('ia_custom_sandbox_preset', JSON.stringify(preset)); } catch (e) {}
                     modal.classList.add('hidden');
-                    const p = initPlayerStats(null, preset.classId, preset.level, []);
+                    preset.talentId = modal.querySelector('#sb-talent') ? modal.querySelector('#sb-talent').value : null;
+                    preset.extraDims = {
+                        str: parseInt(modal.querySelector('#sb-str')?.value, 10) || 0,
+                        vit: parseInt(modal.querySelector('#sb-vit')?.value, 10) || 0,
+                        agi: parseInt(modal.querySelector('#sb-agi')?.value, 10) || 0,
+                        int: parseInt(modal.querySelector('#sb-int')?.value, 10) || 0,
+                        wis: parseInt(modal.querySelector('#sb-wis')?.value, 10) || 0
+                    };
+                    try { localStorage.setItem('ia_custom_sandbox_preset', JSON.stringify(preset)); } catch (e) {}
+                    const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level, []);
+                    p.str += preset.extraDims.str; p.vit += preset.extraDims.vit; p.agi += preset.extraDims.agi; p.int += preset.extraDims.int; p.wis += preset.extraDims.wis;
+                    (preset.skills || []).forEach(skObj => {
+                        const cfg = ALL_SKILLS[skObj.id];
+                        if (!cfg) return;
+                        const ex = p.learnedSkills.find(s => s.id === skObj.id);
+                        if (ex) ex.level = skObj.level;
+                        else p.learnedSkills.push({ id: cfg.id, name: cfg.name, level: skObj.level, maxCap: Math.max(15, skObj.level), bookMaxCap: 15, uses: 0, maxUses: 10, desc: cfg.desc, isExclusive: !cfg.isPublic });
+                    });
+                    const _sbD = computePlayerDerived(p); p.hp = _sbD.maxHp; p.mp = _sbD.maxMp;
                     if (preset.awakened && getClassConfig(preset.classId).isHighTier) {
                         p.isAwakened = true;
                         p.className = `${getClassConfig(preset.classId).name}·觉醒`;

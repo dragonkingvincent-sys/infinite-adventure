@@ -145,7 +145,8 @@
                 if (fl <= 50) return 'normal';
                 if (fl <= 100) return 'hard';
                 if (fl <= 500) return 'hell';
-                return 'inhuman';
+                if (fl <= 1000) return 'inhuman';
+                return 'transcend';
             }
             return r.difficultyId || state.selectedDifficultyId || 'normal';
         }
