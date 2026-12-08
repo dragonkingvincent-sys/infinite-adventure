@@ -2520,6 +2520,15 @@
                                 : (run.mode === 'story_4'
                                     ? '剧情～4'
                                     : (run.mode === 'story_3' ? '剧情～3' : (run.mode === 'story_2' ? '剧情～2' : (run.mode === 'story_1' ? '剧情～1' : '新手教程'))))))));
+            const _tcBtn = document.getElementById('btn-open-training-camp');
+            if (_tcBtn) {
+                if (run.isCustomSandbox) {
+                    _tcBtn.classList.remove('hidden');
+                    _tcBtn.onclick = () => { playClickSfx(); openTrainingCampPanel(); };
+                } else {
+                    _tcBtn.classList.add('hidden');
+                }
+            }
             document.getElementById('run-stage-title').textContent = run.phase === 'village'
                 ? `${modeTitle} · 【村庄休整】（不算关卡数）`
                 : (run.phase === 'town'
@@ -4088,7 +4097,7 @@
                             return `
                                 <button data-sk="${sk.id}" class="btn-cast-skill py-1.5 px-2.5 rounded-xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/50 text-left transition shadow">
                                     <div class="flex items-center justify-between gap-1">
-                                        <span class="text-xs font-black text-indigo-300 truncate">✨ ${dispName} Lv.${sk.level}</span><button type="button" onclick="event.stopPropagation(); openQuickUpgradeSkillModal('${sk.id}')" class="ml-1 px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-bold flex-shrink-0">⚡升</button>
+                                        <span class="text-xs font-black text-indigo-300 truncate">✨ ${dispName} Lv.${sk.level}</span>
                                         <span class="text-[10px] text-sky-400 flex-shrink-0">-${cost}</span>
                                     </div>
                                     <div class="text-[10px] text-slate-400 truncate">快捷${sIdx + 1} · ${sk.desc}</div>
@@ -6008,7 +6017,7 @@
             if (currentStage.noDiffSelect) {
                 btnContainer.classList.add('hidden');
                 if (currentStage.id === 'custom') {
-                    diffTitle.textContent = '🧪 自定义测试关（沙盒配置）';
+                    diffTitle.textContent = '🛠️ 自定义训练营（测试房）';
                     diffDesc.textContent = '点击下方按钮自由配置已解锁职业、高阶继承、技能等级、五维与怪物编队（不计入排行榜与成就）。';
                 } else {
                     diffTitle.textContent = currentStage.id === 'endless' ? '♾️ 自动升阶难度（无需手动选择）' : '📊 按职业分类排行（无需选择难度）';
@@ -7231,49 +7240,22 @@
             modal.classList.remove('hidden');
         }
 
-        // 自定义测试关（沙盒模式）配置弹窗：仅限已解锁职业/技能/图鉴怪物，自动保存上次预设
+        // 自定义测试房（王者训练营模式）：简洁开局选人选怪，局内随时打开训练营指令面板实时调试
         function launchCustomSandboxRun(preset) {
-            const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level, []);
+            const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level || 1, []);
             const clsCfg = getClassConfig(preset.classId);
             if (clsCfg && clsCfg.isHighTier && preset.inheritedAdvClassId) {
                 p.inheritedClasses = [preset.inheritedAdvClassId];
-                if (preset.autoClassSkills !== false) {
-                    Object.values(CLASS_SKILLS).forEach(sk => {
-                        if (sk.classId === preset.inheritedAdvClassId && !p.learnedSkills.some(x => x.id === sk.id)) {
-                            p.learnedSkills.push({
-                                id: sk.id, name: sk.name, level: 1,
-                                maxCap: sk.isUnupgradable ? 1 : (sk.isAdvSkill ? 6 : 3),
-                                bookMaxCap: 0, uses: 0, maxUses: 10,
-                                desc: sk.desc, isExclusive: true, isPassive: !!sk.isPassive, classId: sk.classId
-                            });
-                        }
-                    });
-                }
-            }
-            if (preset.autoClassSkills === false) {
-                p.learnedSkills = [];
-            }
-            const ed = preset.extraDims || {};
-            p.str += ed.str || 0; p.vit += ed.vit || 0; p.agi += ed.agi || 0; p.int += ed.int || 0; p.wis += ed.wis || 0;
-            (preset.skills || []).forEach(skObj => {
-                const cfg = ALL_SKILLS[skObj.id];
-                if (!cfg) return;
-                const ex = p.learnedSkills.find(s => s.id === skObj.id);
-                if (ex) {
-                    ex.level = skObj.level;
-                    ex.maxCap = Math.max(ex.maxCap || 15, skObj.level);
-                } else {
-                    p.learnedSkills.push({
-                        id: cfg.id, name: cfg.name, level: skObj.level,
-                        maxCap: Math.max(15, skObj.level), bookMaxCap: 15,
-                        uses: 0, maxUses: 10, desc: cfg.desc,
-                        isExclusive: !cfg.isPublic, isPassive: !!cfg.isPassive, classId: cfg.classId || null
-                    });
-                }
-            });
-            if (preset.awakened && clsCfg && clsCfg.isHighTier) {
-                p.isAwakened = true;
-                p.className = `${clsCfg.name}·觉醒`;
+                Object.values(CLASS_SKILLS).forEach(sk => {
+                    if (sk.classId === preset.inheritedAdvClassId && !p.learnedSkills.some(x => x.id === sk.id)) {
+                        p.learnedSkills.push({
+                            id: sk.id, name: sk.name, level: 1,
+                            maxCap: sk.isUnupgradable ? 1 : (sk.isAdvSkill ? 6 : 3),
+                            bookMaxCap: 0, uses: 0, maxUses: 10,
+                            desc: sk.desc, isExclusive: true, isPassive: !!sk.isPassive, classId: sk.classId
+                        });
+                    }
+                });
             }
             const _sbD = computePlayerDerived(p);
             p.hp = _sbD.maxHp;
@@ -7281,13 +7263,14 @@
             p.bag.selectSkillBook1 = 50;
             p.bag.selectSkillBook2 = 50;
             p.bag.selectSkillBook3 = 50;
-            const mons = (preset.monsters || []).map(mo => createMonsterInstance(mo.id, mo.level, preset.diffId));
+            const mons = (preset.monsters || []).map(mo => createMonsterInstance(mo.id, mo.level || 1, preset.diffId || 'normal'));
             state.run = {
                 mode: 'custom',
                 isCustomSandbox: true,
-                customGodMode: !!preset.godMode,
-                customInfMp: !!preset.infMp,
-                customFullProf: !!preset.fullProf,
+                customGodMode: false,
+                customInfMp: false,
+                customFullProf: false,
+                customPreset: JSON.parse(JSON.stringify(preset)),
                 difficultyId: preset.diffId || 'normal',
                 floor: 1,
                 maxFloor: 1,
@@ -7308,30 +7291,18 @@
             const makeDefaultPreset = () => ({
                 classId: unlockedClsList[0]?.id || 'freelancer',
                 inheritedAdvClassId: '',
-                level: 60,
-                awakened: false,
-                autoClassSkills: true,
-                fullProf: false,
-                godMode: false,
-                infMp: false,
+                level: 1,
                 diffId: 'normal',
                 talentId: '',
-                extraDims: { str: 0, vit: 0, agi: 0, int: 0, wis: 0 },
-                monsters: [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 }],
-                skills: []
+                monsters: [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 1 }]
             });
             let preset = null;
             try {
                 const raw = localStorage.getItem('ia_custom_sandbox_preset');
                 if (raw) preset = JSON.parse(raw);
             } catch (e) {}
-            if (!preset || !unlockedClsList.some(c => c.id === preset.classId)) {
-                preset = makeDefaultPreset();
-            }
-            if (!preset.monsters || preset.monsters.length === 0) {
-                preset.monsters = [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 }];
-            }
-            if (preset.autoClassSkills === undefined) preset.autoClassSkills = true;
+            if (!preset || !unlockedClsList.some(c => c.id === preset.classId)) preset = makeDefaultPreset();
+            if (!preset.monsters || preset.monsters.length === 0) preset.monsters = [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 1 }];
 
             let modal = document.getElementById('custom-sandbox-modal');
             if (!modal) {
@@ -7341,7 +7312,7 @@
                 document.body.appendChild(modal);
             }
 
-            const getAdvLineageForHighTier = (highClsId) => {
+            const getAdvLineage = (highClsId) => {
                 const highCfg = getClassConfig(highClsId);
                 if (!highCfg || !highCfg.isHighTier) return [];
                 const advMap = {
@@ -7355,190 +7326,278 @@
                 return ids.map(id => getClassConfig(id)).filter(Boolean);
             };
 
-            const syncFormToPreset = () => {
+            const syncForm = () => {
                 const clsEl = modal.querySelector('#sb-class');
                 if (!clsEl) return;
                 preset.classId = clsEl.value;
                 const inhEl = modal.querySelector('#sb-inherit-adv');
                 preset.inheritedAdvClassId = inhEl ? inhEl.value : '';
-                preset.level = Math.max(1, parseInt(modal.querySelector('#sb-lv')?.value, 10) || 60);
-                preset.awakened = !!modal.querySelector('#sb-aw')?.checked;
-                preset.autoClassSkills = !!modal.querySelector('#sb-auto-cls-sk')?.checked;
-                preset.godMode = !!modal.querySelector('#sb-god')?.checked;
-                preset.infMp = !!modal.querySelector('#sb-mp')?.checked;
-                preset.fullProf = !!modal.querySelector('#sb-prof')?.checked;
-                preset.diffId = modal.querySelector('#sb-diff')?.value || 'normal';
                 preset.talentId = modal.querySelector('#sb-talent')?.value || '';
-                preset.extraDims = {
-                    str: Math.max(0, parseInt(modal.querySelector('#sb-str')?.value, 10) || 0),
-                    vit: Math.max(0, parseInt(modal.querySelector('#sb-vit')?.value, 10) || 0),
-                    agi: Math.max(0, parseInt(modal.querySelector('#sb-agi')?.value, 10) || 0),
-                    int: Math.max(0, parseInt(modal.querySelector('#sb-int')?.value, 10) || 0),
-                    wis: Math.max(0, parseInt(modal.querySelector('#sb-wis')?.value, 10) || 0)
-                };
+                preset.diffId = modal.querySelector('#sb-diff')?.value || 'normal';
                 modal.querySelectorAll('.sb-mon-sel').forEach(sel => {
                     const i = parseInt(sel.getAttribute('data-mi'), 10);
                     if (preset.monsters[i]) preset.monsters[i].id = sel.value;
                 });
                 modal.querySelectorAll('.sb-mon-lv').forEach(inp => {
                     const i = parseInt(inp.getAttribute('data-mi'), 10);
-                    if (preset.monsters[i]) preset.monsters[i].level = Math.max(1, parseInt(inp.value, 10) || 50);
+                    if (preset.monsters[i]) preset.monsters[i].level = Math.max(1, parseInt(inp.value, 10) || 1);
                 });
             };
 
-            const renderSandboxForm = () => {
+            const renderForm = () => {
                 const curCls = getClassConfig(preset.classId) || unlockedClsList[0];
                 const isHigh = !!(curCls && curCls.isHighTier);
-                const advOptions = isHigh ? getAdvLineageForHighTier(curCls.id) : [];
-                if (isHigh && advOptions.length > 0 && !advOptions.some(a => a.id === preset.inheritedAdvClassId)) {
-                    preset.inheritedAdvClassId = advOptions[0].id;
+                const advOpts = isHigh ? getAdvLineage(curCls.id) : [];
+                if (isHigh && advOpts.length > 0 && !advOpts.some(a => a.id === preset.inheritedAdvClassId)) {
+                    preset.inheritedAdvClassId = advOpts[0].id;
                 }
-                if (!isHigh) {
-                    preset.inheritedAdvClassId = '';
-                    preset.awakened = false;
-                }
-                const unlockedSkList = Object.values(ALL_SKILLS).filter(sk => {
-                    if (sk.isPublic) return !state.skillBestiaryStatus || !!state.skillBestiaryStatus[sk.id];
-                    return sk.classId && (sk.classId === curCls.id || sk.classId === preset.inheritedAdvClassId || !!(state.unlockedClasses && state.unlockedClasses[sk.classId]));
-                });
-                const clsNameMapLocal = {};
-                CLASSES.forEach(c => { clsNameMapLocal[c.id] = c.name; });
+                if (!isHigh) preset.inheritedAdvClassId = '';
 
                 modal.innerHTML = `
-                    <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-slate-900 border border-sky-500/60 shadow-2xl overflow-hidden">
+                    <div class="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl bg-slate-900 border border-sky-500/60 shadow-2xl overflow-hidden">
                         <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-                            <span class="text-sm font-black text-sky-300">🧪 自定义测试关（沙盒模式）</span>
-                            <div class="flex items-center gap-1.5">
-                                <button id="btn-reset-sandbox" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">重置</button>
-                                <button id="btn-close-sandbox" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
-                            </div>
+                            <span class="text-sm font-black text-sky-300">🛠️ 自定义训练营</span>
+                            <button id="btn-close-sandbox" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
                         </div>
                         <div class="p-4 overflow-y-auto space-y-3 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                                <div class="font-bold text-amber-300">1. 已解锁职业与状态</div>
+                            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                <div class="font-bold text-amber-300">1. 选择出战职业与天赋</div>
                                 <select id="sb-class" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
                                     ${unlockedClsList.map(c => `<option value="${c.id}" ${preset.classId === c.id ? 'selected' : ''}>${c.name}${c.isHighTier ? ' [高阶]' : ((c.isAdvanced || c.baseClassId) ? ' [进阶]' : '')}</option>`).join('')}
                                 </select>
-                                ${isHigh && advOptions.length > 0 ? `
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-purple-300 font-bold whitespace-nowrap">继承进阶:</span>
-                                        <select id="sb-inherit-adv" class="flex-1 p-1.5 rounded bg-slate-900 border border-purple-500/50 text-purple-200 text-[11px]">
-                                            ${advOptions.map(a => `<option value="${a.id}" ${preset.inheritedAdvClassId === a.id ? 'selected' : ''}>${a.name}（单线继承）</option>`).join('')}
-                                        </select>
-                                    </div>
+                                ${isHigh && advOpts.length > 0 ? `
+                                    <select id="sb-inherit-adv" class="w-full p-1.5 rounded bg-slate-900 border border-purple-500/50 text-purple-200 text-[11px]">
+                                        ${advOpts.map(a => `<option value="${a.id}" ${preset.inheritedAdvClassId === a.id ? 'selected' : ''}>继承进阶：${a.name}</option>`).join('')}
+                                    </select>
                                 ` : ''}
-                                <div class="flex items-center gap-2">
-                                    <span class="text-slate-400">角色等级:</span>
-                                    <input id="sb-lv" type="number" min="1" max="9999" value="${preset.level || 60}" class="w-24 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-bold">
-                                    <label class="flex items-center gap-1 ${isHigh ? 'text-yellow-300' : 'text-slate-600'}">
-                                        <input id="sb-aw" type="checkbox" ${preset.awakened ? 'checked' : ''} ${isHigh ? '' : 'disabled'}>
-                                        <span>觉醒${isHigh ? '' : '(仅高阶)'}</span>
-                                    </label>
-                                </div>
-                                <div class="flex flex-wrap gap-3 text-[11px] text-slate-300">
-                                    <label class="flex items-center gap-1"><input id="sb-auto-cls-sk" type="checkbox" ${preset.autoClassSkills !== false ? 'checked' : ''}>自带职业技能</label>
-                                    <label class="flex items-center gap-1"><input id="sb-god" type="checkbox" ${preset.godMode ? 'checked' : ''}>测试锁血</label>
-                                    <label class="flex items-center gap-1"><input id="sb-mp" type="checkbox" ${preset.infMp ? 'checked' : ''}>无限蓝</label>
-                                    <label class="flex items-center gap-1"><input id="sb-prof" type="checkbox" ${preset.fullProf ? 'checked' : ''}>满熟练度</label>
-                                </div>
+                                <select id="sb-talent" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
+                                    <option value="">开局天赋：无</option>
+                                    ${TALENTS.map(t => `<option value="${t.id}" ${preset.talentId === t.id ? 'selected' : ''}>天赋：${t.name}</option>`).join('')}
+                                </select>
                             </div>
-                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-bold text-rose-300">2. 图鉴已解锁怪物编队 (1-5只)</span>
-                                    <button id="sb-add-mon" type="button" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">+ 添加怪物</button>
+                                    <span class="font-bold text-rose-300">2. 选择训练对手 (1-5只)</span>
+                                    <button id="sb-add-mon" type="button" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">+ 添加</button>
                                 </div>
-                                ${unlockedMonList.length === 0 ? '<p class="text-[10px] text-amber-400">※ 暂无已遭遇怪物图鉴，暂以孤狼供测试</p>' : ''}
-                                <div id="sb-mon-list" class="space-y-1.5">
+                                <div class="space-y-1.5">
                                     ${(preset.monsters || []).map((mo, idx) => `
                                         <div class="flex items-center gap-1.5">
                                             <select data-mi="${idx}" class="sb-mon-sel flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
                                                 ${(unlockedMonList.length ? unlockedMonList : MONSTER_BESTIARY.slice(0, 1)).map(m => `<option value="${m.id}" ${mo.id === m.id ? 'selected' : ''}>${m.name} (${m.tier})</option>`).join('')}
                                             </select>
-                                            <input data-mi="${idx}" type="number" min="1" max="9999" value="${mo.level || 50}" class="sb-mon-lv w-16 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                                            <input data-mi="${idx}" type="number" min="1" max="9999" value="${mo.level || 1}" class="sb-mon-lv w-16 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
                                             ${preset.monsters.length > 1 ? `<button data-rm="${idx}" type="button" class="sb-rm-mon px-1.5 py-1 rounded bg-slate-800 text-rose-400 text-[10px]">删</button>` : ''}
                                         </div>
                                     `).join('')}
                                 </div>
                                 <div class="flex items-center gap-2 pt-1">
-                                    <span class="text-slate-400">难度倍率:</span>
+                                    <span class="text-slate-400">难度:</span>
                                     <select id="sb-diff" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
                                         ${DIFFICULTIES.map(df => `<option value="${df.id}" ${preset.diffId === df.id ? 'selected' : ''}>${df.shortName}</option>`).join('')}
                                     </select>
                                 </div>
                             </div>
-                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                                <div class="font-bold text-emerald-300">3. 额外五维加点 & 开局天赋 & 额外/覆盖技能</div>
-                                <div class="grid grid-cols-5 gap-1 text-[10px]">
-                                    ${[['str','力'],['vit','体'],['agi','敏'],['int','智'],['wis','慧']].map(([k,n]) => `<label class="flex flex-col items-center text-slate-400">${n}<input id="sb-${k}" type="number" min="0" value="${(preset.extraDims && preset.extraDims[k]) || 0}" class="w-full p-1 rounded bg-slate-900 border border-slate-700 text-center text-amber-300"></label>`).join('')}
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-slate-400">天赋:</span>
-                                    <select id="sb-talent" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
-                                        <option value="">无天赋</option>
-                                        ${TALENTS.map(t => `<option value="${t.id}" ${preset.talentId === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
-                                    </select>
-                                </div>
-                                <div class="flex items-center gap-1.5">
-                                    <select id="sb-add-sk-sel" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
-                                        ${unlockedSkList.map(sk => `<option value="${sk.id}">[${sk.isPublic ? '公共' : (clsNameMapLocal[sk.classId] || '专属')}] ${sk.name}</option>`).join('')}
-                                    </select>
-                                    <input id="sb-add-sk-lv" type="number" min="1" max="99" value="15" class="w-14 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
-                                    <button id="sb-add-sk-btn" type="button" class="px-2 py-1.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">+技能</button>
-                                </div>
-                                <div class="flex flex-wrap gap-1">${(preset.skills || []).map((sk, si) => `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40 text-[10px]">${ALL_SKILLS[sk.id]?.name || sk.id} Lv.${sk.level} <button data-rmsk="${si}" type="button" class="sb-rm-sk text-rose-400 ml-0.5">×</button></span>`).join('')}</div>
-                            </div>
-                            <div class="text-[10px] text-slate-400">※ 测试关自动记住本次配置，且不计入排行榜、成就与局外奖励；进战后背包自动配发一/二/三级自选技能书各 50 本。</div>
+                            <p class="text-[11px] text-slate-400">💡 进场后点击右上角 <b class="text-sky-300">【🛠️ 训练营】</b> 即可像训练营一样随时升级、无敌、无限蓝、回满状态、切换/刷新怪物！</p>
                         </div>
-                        <div class="p-3 border-t border-slate-800 bg-slate-950 flex gap-2">
-                            <button id="btn-launch-sandbox" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🚀 立即进入自定义测试战</button>
+                        <div class="p-3 border-t border-slate-800 bg-slate-950">
+                            <button id="btn-launch-sandbox" type="button" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🚀 进入训练营</button>
                         </div>
                     </div>
                 `;
-                modal.querySelector('#btn-close-sandbox').onclick = () => { syncFormToPreset(); modal.classList.add('hidden'); };
-                modal.querySelector('#btn-reset-sandbox').onclick = () => {
-                    playClickSfx();
-                    preset = makeDefaultPreset();
-                    try { localStorage.removeItem('ia_custom_sandbox_preset'); } catch (e) {}
-                    renderSandboxForm();
-                };
-                modal.querySelector('#sb-class').onchange = () => {
-                    syncFormToPreset();
-                    renderSandboxForm();
-                };
-                const addSkBtn = modal.querySelector('#sb-add-sk-btn');
-                if (addSkBtn) addSkBtn.onclick = () => {
-                    syncFormToPreset();
-                    const sid = modal.querySelector('#sb-add-sk-sel').value;
-                    const slv = Math.max(1, parseInt(modal.querySelector('#sb-add-sk-lv').value, 10) || 1);
-                    if (!preset.skills) preset.skills = [];
-                    const ex = preset.skills.find(x => x.id === sid);
-                    if (ex) ex.level = slv; else preset.skills.push({ id: sid, level: slv });
-                    renderSandboxForm();
-                };
-                modal.querySelectorAll('.sb-rm-sk').forEach(b => b.onclick = () => {
-                    syncFormToPreset();
-                    preset.skills.splice(parseInt(b.getAttribute('data-rmsk'), 10), 1);
-                    renderSandboxForm();
-                });
+                modal.querySelector('#btn-close-sandbox').onclick = () => { syncForm(); modal.classList.add('hidden'); };
+                modal.querySelector('#sb-class').onchange = () => { syncForm(); renderForm(); };
                 modal.querySelector('#sb-add-mon').onclick = () => {
-                    syncFormToPreset();
+                    syncForm();
                     if (preset.monsters.length >= 5) return showToast('最多同时编队 5 只怪物');
-                    preset.monsters.push({ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 });
-                    renderSandboxForm();
+                    preset.monsters.push({ id: unlockedMonList[0]?.id || 'lone_wolf', level: 1 });
+                    renderForm();
                 };
                 modal.querySelectorAll('.sb-rm-mon').forEach(b => b.onclick = () => {
-                    syncFormToPreset();
+                    syncForm();
                     preset.monsters.splice(parseInt(b.getAttribute('data-rm'), 10), 1);
-                    renderSandboxForm();
+                    renderForm();
                 });
                 modal.querySelector('#btn-launch-sandbox').onclick = () => {
-                    syncFormToPreset();
+                    syncForm();
                     try { localStorage.setItem('ia_custom_sandbox_preset', JSON.stringify(preset)); } catch (e) {}
                     modal.classList.add('hidden');
                     launchCustomSandboxRun(JSON.parse(JSON.stringify(preset)));
                 };
             };
-            renderSandboxForm();
+            renderForm();
+            modal.classList.remove('hidden');
+        }
+
+        // 局内训练营控制面板（类似王者训练营快捷指令）
+        function openTrainingCampPanel() {
+            const run = state.run;
+            if (!run || !run.isCustomSandbox || !run.player) return;
+            const p = run.player;
+            const clsCfg = getClassConfig(p.classId);
+            const isHigh = !!(clsCfg && clsCfg.isHighTier);
+            const unlockedMonList = MONSTER_BESTIARY.filter(m => state.bestiaryStatus && state.bestiaryStatus[m.id] && state.bestiaryStatus[m.id] !== 'unmet');
+            const unlockedSkList = Object.values(ALL_SKILLS).filter(sk => {
+                if (sk.isPublic) return !state.skillBestiaryStatus || !!state.skillBestiaryStatus[sk.id];
+                return sk.classId && (sk.classId === p.classId || (p.inheritedClasses && p.inheritedClasses.includes(sk.classId)) || !!(state.unlockedClasses && state.unlockedClasses[sk.classId]));
+            });
+
+            let modal = document.getElementById('training-camp-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'training-camp-modal';
+                modal.className = 'fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3';
+                document.body.appendChild(modal);
+            }
+
+            const renderPanel = () => {
+                const d = computePlayerDerived(p);
+                const b = run.battle;
+                const monList = unlockedMonList.length ? unlockedMonList : MONSTER_BESTIARY.slice(0, 1);
+                const curMon0 = (b && b.monsters && b.monsters[0]) || null;
+
+                modal.innerHTML = `
+                    <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl bg-slate-900 border border-sky-500/60 shadow-2xl overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                            <span class="text-sm font-black text-sky-300">🛠️ 训练营指令面板</span>
+                            <button id="btn-close-tc" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+                        </div>
+                        <div class="p-3.5 overflow-y-auto space-y-3 text-xs">
+                            <!-- 我方快捷指令 -->
+                            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-black text-amber-300">👤 我方调节（${p.className} Lv.${p.level}）</span>
+                                    <span class="text-[10px] text-slate-400">可用属性点: ${p.freePoints || 0}</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                    <button data-tc-lv="1" class="btn-tc-lv py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 font-bold text-[11px]">+1级</button>
+                                    <button data-tc-lv="10" class="btn-tc-lv py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 font-bold text-[11px]">+10级</button>
+                                    <button data-tc-lv="100" class="btn-tc-lv py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 font-bold text-[11px]">+100级</button>
+                                    <button id="btn-tc-maxlv" class="py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-[11px]">一键满级</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button id="btn-tc-heal" class="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 font-bold">💚 回满血蓝</button>
+                                    <button id="btn-tc-nocd" class="py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/40 font-bold">⚡ 清空冷却</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button id="btn-tc-god" class="py-1.5 rounded-lg border font-bold ${run.customGodMode ? 'bg-rose-500 text-white border-rose-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">🛡️ 无敌锁血：${run.customGodMode ? '开' : '关'}</button>
+                                    <button id="btn-tc-infmp" class="py-1.5 rounded-lg border font-bold ${run.customInfMp ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">💧 无限蓝：${run.customInfMp ? '开' : '关'}</button>
+                                    <button id="btn-tc-prof" class="py-1.5 rounded-lg border font-bold ${run.customFullProf ? 'bg-indigo-500 text-white border-indigo-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">📘 满熟练度：${run.customFullProf ? '开' : '关'}</button>
+                                    ${isHigh ? `<button id="btn-tc-awaken" class="py-1.5 rounded-lg border font-bold ${p.isAwakened ? 'bg-yellow-500 text-slate-950 border-yellow-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">✨ 高阶觉醒：${p.isAwakened ? '已觉醒' : '未觉醒'}</button>` : `<button id="btn-tc-books" class="py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 font-bold">📚 补满技能书</button>`}
+                                </div>
+                                <div class="flex items-center gap-1.5 pt-1">
+                                    <select id="tc-add-sk-sel" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
+                                        ${unlockedSkList.map(sk => `<option value="${sk.id}">${sk.name}</option>`).join('')}
+                                    </select>
+                                    <input id="tc-add-sk-lv" type="number" min="1" max="99" value="15" class="w-14 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                                    <button id="btn-tc-add-sk" class="px-2.5 py-1.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[11px]">学习/设置</button>
+                                </div>
+                            </div>
+
+                            <!-- 敌方 / 木桩快捷指令 -->
+                            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                <div class="font-black text-rose-300">👾 对手调节（当前：${curMon0 ? `${curMon0.name} Lv.${curMon0.level}` : '无'}）</div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button id="btn-tc-heal-mon" class="py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 font-bold">❤️ 敌方回满血</button>
+                                    <button id="btn-tc-reset-battle" class="py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/40 font-bold">🔄 重置本场战斗</button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <select id="tc-mon-sel" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
+                                        ${monList.map(m => `<option value="${m.id}" ${curMon0 && curMon0.id === m.id ? 'selected' : ''}>${m.name} (${m.tier})</option>`).join('')}
+                                    </select>
+                                    <input id="tc-mon-lv" type="number" min="1" max="9999" value="${curMon0 ? curMon0.level : 50}" class="w-16 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                                    <button id="btn-tc-spawn-mon" class="px-2.5 py-1.5 rounded bg-rose-500 text-white font-black text-[11px]">换怪</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                modal.querySelector('#btn-close-tc').onclick = () => modal.classList.add('hidden');
+                const applyLevelGain = (addLv) => {
+                    const prevD = computePlayerDerived(p);
+                    p.level += addLv;
+                    p.freePoints = (p.freePoints || 0) + addLv * 5;
+                    const newD = computePlayerDerived(p);
+                    p.hp = Math.min(newD.maxHp, p.hp + Math.max(0, newD.maxHp - prevD.maxHp));
+                    p.mp = Math.min(newD.maxMp, p.mp + Math.max(0, newD.maxMp - prevD.maxMp));
+                    showToast(`⬆️ 升至 Lv.${p.level}（可用属性点 +${addLv * 5}，点击左侧人物面板可加点）`);
+                    renderPanel();
+                    renderRunView();
+                };
+                modal.querySelectorAll('.btn-tc-lv').forEach(btn => {
+                    btn.onclick = () => applyLevelGain(parseInt(btn.getAttribute('data-tc-lv'), 10) || 1);
+                });
+                modal.querySelector('#btn-tc-maxlv').onclick = () => {
+                    const targetLv = isHigh ? 400 : (p.classId === 'freelancer' ? 400 : 120);
+                    const delta = Math.max(10, targetLv - p.level);
+                    applyLevelGain(delta);
+                };
+                modal.querySelector('#btn-tc-heal').onclick = () => {
+                    p.hp = d.maxHp; p.mp = d.maxMp;
+                    showToast('💚 我方血量与能量已回满！');
+                    renderRunView();
+                };
+                modal.querySelector('#btn-tc-nocd').onclick = () => {
+                    if (p.skillCooldowns) p.skillCooldowns = {};
+                    p.learnedSkills.forEach(s => { s.cdLeft = 0; });
+                    showToast('⚡ 我方技能冷却已全部清空！');
+                    renderRunView();
+                };
+                modal.querySelector('#btn-tc-god').onclick = () => { run.customGodMode = !run.customGodMode; renderPanel(); };
+                modal.querySelector('#btn-tc-infmp').onclick = () => { run.customInfMp = !run.customInfMp; renderPanel(); renderRunView(); };
+                modal.querySelector('#btn-tc-prof').onclick = () => { run.customFullProf = !run.customFullProf; renderPanel(); renderRunView(); };
+                const awBtn = modal.querySelector('#btn-tc-awaken');
+                if (awBtn) awBtn.onclick = () => {
+                    p.isAwakened = !p.isAwakened;
+                    p.className = p.isAwakened ? `${clsCfg.name}·觉醒` : clsCfg.name;
+                    const nd = computePlayerDerived(p);
+                    p.hp = Math.min(nd.maxHp, p.hp); p.mp = Math.min(nd.maxMp, p.mp);
+                    renderPanel(); renderRunView();
+                };
+                const bkBtn = modal.querySelector('#btn-tc-books');
+                if (bkBtn) bkBtn.onclick = () => {
+                    p.bag.selectSkillBook1 = 50; p.bag.selectSkillBook2 = 50; p.bag.selectSkillBook3 = 50;
+                    showToast('📚 已补满一/二/三级自选技能书各 50 本！');
+                };
+                modal.querySelector('#btn-tc-add-sk').onclick = () => {
+                    const sid = modal.querySelector('#tc-add-sk-sel').value;
+                    const slv = Math.max(1, parseInt(modal.querySelector('#tc-add-sk-lv').value, 10) || 1);
+                    const cfg = ALL_SKILLS[sid];
+                    if (!cfg) return;
+                    const ex = p.learnedSkills.find(s => s.id === sid);
+                    if (ex) { ex.level = slv; ex.maxCap = Math.max(ex.maxCap || 15, slv); }
+                    else p.learnedSkills.push({ id: cfg.id, name: cfg.name, level: slv, maxCap: Math.max(15, slv), bookMaxCap: 15, uses: 0, maxUses: 10, desc: cfg.desc, isExclusive: !cfg.isPublic, isPassive: !!cfg.isPassive, classId: cfg.classId || null });
+                    showToast(`📘 已习得/设置【${cfg.name} Lv.${slv}】`);
+                    renderRunView();
+                };
+                modal.querySelector('#btn-tc-heal-mon').onclick = () => {
+                    if (b && b.monsters) {
+                        b.monsters.forEach(m => { if (m.hp > 0) { m.hp = m.maxHp; m.mp = m.maxMp; m.shield = 0; } });
+                        showToast('❤️ 敌方已回满血蓝！');
+                        renderRunView();
+                    }
+                };
+                modal.querySelector('#btn-tc-reset-battle').onclick = () => {
+                    const nd = computePlayerDerived(p);
+                    p.hp = nd.maxHp; p.mp = nd.maxMp;
+                    if (b && b.monsters) {
+                        const freshMons = b.monsters.map(m => createMonsterInstance(m.id, m.level, run.difficultyId || 'normal'));
+                        initCombatState(freshMons, false, false);
+                    }
+                    modal.classList.add('hidden');
+                    renderRunView();
+                };
+                modal.querySelector('#btn-tc-spawn-mon').onclick = () => {
+                    const mid = modal.querySelector('#tc-mon-sel').value;
+                    const mlv = Math.max(1, parseInt(modal.querySelector('#tc-mon-lv').value, 10) || 50);
+                    const freshMons = [createMonsterInstance(mid, mlv, run.difficultyId || 'normal')];
+                    initCombatState(freshMons, false, false);
+                    modal.classList.add('hidden');
+                    renderRunView();
+                };
+            };
+            renderPanel();
             modal.classList.remove('hidden');
         }
 
