@@ -4903,48 +4903,120 @@
                 return card;
             };
 
-            const tutStage = STAGES.find(s => s.id === 'tutorial');
-            if (tutStage) container.appendChild(buildSingleStageCard(tutStage));
-
-            const storyStages = STAGES.filter(s => s.id.startsWith('story_'));
-            let storyMedalTotal = 0;
-            storyStages.forEach(s => {
-                const rec = (state.stageClearRecords && state.stageClearRecords[s.id]) || {};
-                storyMedalTotal += Object.values(rec).filter(Boolean).length;
-            });
-            const storyWrapper = document.createElement('div');
-            storyWrapper.className = 'rounded-2xl border border-amber-500/40 bg-slate-900/90 overflow-hidden';
-            const storyHeader = document.createElement('div');
-            storyHeader.className = 'p-4 cursor-pointer flex items-center justify-between hover:bg-slate-800/60 transition';
-            storyHeader.onclick = () => {
-                playClickSfx();
-                state.storyExpanded = !state.storyExpanded;
-                renderStageList();
+            const activeTab = state.homeNavTab || 'stages';
+            // 同步更新底部 4 导航高亮
+            const _navMap = {
+                stages: document.getElementById('btn-home-nav-stages'),
+                challenge: document.getElementById('btn-home-nav-challenge'),
+                online: document.getElementById('btn-home-nav-online'),
+                shop: document.getElementById('btn-home-nav-shop')
             };
-            storyHeader.innerHTML = `
-                <div class="space-y-1 pr-3">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-sm font-black text-amber-400">📖 剧情模式（第 1～5 章）</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🏅 ${storyMedalTotal} / 25</span>
-                    </div>
-                    <p class="text-xs text-slate-400">已合并收纳剧情～1至剧情～5 · 点击${state.storyExpanded ? '收起' : '展开选择章节'}</p>
-                </div>
-                <span class="text-xs font-black text-amber-400 flex-shrink-0">${state.storyExpanded ? '收起 ▴' : '展开 ▾'}</span>
-            `;
-            storyWrapper.appendChild(storyHeader);
-            if (state.storyExpanded) {
-                const subList = document.createElement('div');
-                subList.className = 'px-3 pb-3 space-y-2 border-t border-slate-800/80 pt-2.5 bg-slate-950/50';
-                storyStages.forEach(st => subList.appendChild(buildSingleStageCard(st, true)));
-                storyWrapper.appendChild(subList);
-            }
-            container.appendChild(storyWrapper);
-
-            STAGES.filter(s => s.id !== 'tutorial' && !s.id.startsWith('story_')).forEach(stage => {
-                container.appendChild(buildSingleStageCard(stage));
+            Object.entries(_navMap).forEach(([k, btn]) => {
+                if (!btn) return;
+                if (k === activeTab) {
+                    btn.className = 'py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center gap-1';
+                } else {
+                    btn.className = 'py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-black text-xs transition flex items-center justify-center gap-1';
+                }
             });
 
-            // 史诗剧情～1 实时联机（2~4人，仅限已解锁史诗玩家）
+            if (activeTab === 'stages') {
+                const tutStage = STAGES.find(s => s.id === 'tutorial');
+                if (tutStage) container.appendChild(buildSingleStageCard(tutStage));
+
+                const storyStages = STAGES.filter(s => s.id.startsWith('story_'));
+                let storyMedalTotal = 0;
+                storyStages.forEach(s => {
+                    const rec = (state.stageClearRecords && state.stageClearRecords[s.id]) || {};
+                    storyMedalTotal += Object.values(rec).filter(Boolean).length;
+                });
+                const storyWrapper = document.createElement('div');
+                storyWrapper.className = 'rounded-2xl border border-amber-500/40 bg-slate-900/90 overflow-hidden';
+                const storyHeader = document.createElement('div');
+                storyHeader.className = 'p-4 cursor-pointer flex items-center justify-between hover:bg-slate-800/60 transition';
+                storyHeader.onclick = () => {
+                    playClickSfx();
+                    state.storyExpanded = !state.storyExpanded;
+                    renderStageList();
+                };
+                storyHeader.innerHTML = `
+                    <div class="space-y-1 pr-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm font-black text-amber-400">📖 剧情模式（第 1～5 章）</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black">🏅 ${storyMedalTotal} / 25</span>
+                        </div>
+                        <p class="text-xs text-slate-400">已合并收纳剧情～1至剧情～5 · 点击${state.storyExpanded ? '收起' : '展开选择章节'}</p>
+                    </div>
+                    <span class="text-xs font-black text-amber-400 flex-shrink-0">${state.storyExpanded ? '收起 ▴' : '展开 ▾'}</span>
+                `;
+                storyWrapper.appendChild(storyHeader);
+                if (state.storyExpanded) {
+                    const subList = document.createElement('div');
+                    subList.className = 'px-3 pb-3 space-y-2 border-t border-slate-800/80 pt-2.5 bg-slate-950/50';
+                    storyStages.forEach(st => subList.appendChild(buildSingleStageCard(st, true)));
+                    storyWrapper.appendChild(subList);
+                }
+                container.appendChild(storyWrapper);
+
+                // 可折叠史诗关卡（史诗～1 至 史诗～3）
+                const epicStages = STAGES.filter(s => s.isEpic);
+                let epicMedalTotal = 0;
+                epicStages.forEach(s => {
+                    const rec = (state.stageClearRecords && state.stageClearRecords[s.id]) || {};
+                    epicMedalTotal += Object.values(rec).filter(Boolean).length;
+                });
+                const epicWrapper = document.createElement('div');
+                epicWrapper.className = 'rounded-2xl border border-purple-500/50 bg-slate-900/90 overflow-hidden';
+                const epicHeader = document.createElement('div');
+                epicHeader.className = 'p-4 cursor-pointer flex items-center justify-between hover:bg-slate-800/60 transition';
+                epicHeader.onclick = () => {
+                    playClickSfx();
+                    state.epicStagesExpanded = !state.epicStagesExpanded;
+                    renderStageList();
+                };
+                epicHeader.innerHTML = `
+                    <div class="space-y-1 pr-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm font-black text-purple-300">👑 史诗模式（第 1～${epicStages.length} 章）</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/40 font-black">🏅 ${epicMedalTotal} / ${epicStages.length * 5}</span>
+                        </div>
+                        <p class="text-xs text-slate-400">已合并收纳史诗～1至史诗～${epicStages.length} · 点击${state.epicStagesExpanded ? '收起' : '展开选择章节'}</p>
+                    </div>
+                    <span class="text-xs font-black text-purple-300 flex-shrink-0">${state.epicStagesExpanded ? '收起 ▴' : '展开 ▾'}</span>
+                `;
+                epicWrapper.appendChild(epicHeader);
+                if (state.epicStagesExpanded) {
+                    const subEpic = document.createElement('div');
+                    subEpic.className = 'px-3 pb-3 space-y-2 border-t border-slate-800/80 pt-2.5 bg-slate-950/50';
+                    epicStages.forEach(st => subEpic.appendChild(buildSingleStageCard(st, true)));
+                    epicWrapper.appendChild(subEpic);
+                }
+                container.appendChild(epicWrapper);
+
+                // 自定义测试关放在史诗关卡下方
+                const customStage = STAGES.find(s => s.id === 'custom');
+                if (customStage) container.appendChild(buildSingleStageCard(customStage));
+            } else if (activeTab === 'challenge') {
+                ['daily', 'damage', 'survival', 'endless'].forEach(cid => {
+                    const st = STAGES.find(s => s.id === cid);
+                    if (st) container.appendChild(buildSingleStageCard(st));
+                });
+            } else if (activeTab === 'online') {
+                // 联机分页：直接展示联机 PvP、排行榜与史诗联机入口
+                const pvpQuick = document.createElement('div');
+                pvpQuick.className = 'p-4 rounded-2xl border-2 border-sky-500/60 bg-slate-900/90 cursor-pointer flex items-center justify-between';
+                pvpQuick.onclick = () => { playClickSfx(); const b = document.getElementById('btn-open-pvp'); if (b) b.click(); };
+                pvpQuick.innerHTML = `<div><div class="text-sm font-black text-sky-300">⚔️ 实时联机 PvP 对战大厅</div><p class="text-xs text-slate-400 mt-0.5">与全服冒险者实时匹配、组建房间切磋</p></div><span class="text-xs font-black text-sky-400">进入 ▸</span>`;
+                container.appendChild(pvpQuick);
+
+                const lbQuick = document.createElement('div');
+                lbQuick.className = 'p-4 rounded-2xl border border-amber-500/50 bg-slate-900/90 cursor-pointer flex items-center justify-between';
+                lbQuick.onclick = () => { playClickSfx(); const b = document.getElementById('btn-open-leaderboard'); if (b) b.click(); };
+                lbQuick.innerHTML = `<div><div class="text-sm font-black text-amber-300">🏆 全服联机排行榜</div><p class="text-xs text-slate-400 mt-0.5">查看无限、伤害、生存、每日与职业/技能熟练度排名</p></div><span class="text-xs font-black text-amber-400">查看 ▸</span>`;
+                container.appendChild(lbQuick);
+            }
+
+            // 史诗剧情～1 实时联机（仅在联机页或关卡页显示）
             const epicUnlocked = isEpicUnlocked();
             const epicCoopCard = document.createElement('div');
             epicCoopCard.className = `p-4 rounded-2xl border-2 transition cursor-pointer flex items-center justify-between shadow-lg ${
@@ -5210,9 +5282,13 @@
                     const dispName = getFormattedSkillName(p, s.id, s.name);
                     const cap = getSkillMaxLevelCap(p, s);
                     const isSummonSk = ['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit'].includes(s.id);
-                    const sumInspectBtn = isSummonSk
-                        ? `<button data-preview-sum="${s.id}" data-preview-lv="${s.level}" type="button" class="btn-preview-summon px-2 py-0.5 rounded-lg text-[10px] font-black bg-sky-950 text-sky-300 border border-sky-500/50">🔍 召唤物属性</button>`
+                    const canQuickUpg = cap > 1 && s.level < cap;
+                    const quickUpgBtn = canQuickUpg
+                        ? `<button type="button" onclick="openQuickUpgradeSkillModal('${s.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/50">⚡ 一键升级</button>`
                         : '';
+                    const sumInspectBtn = (isSummonSk
+                        ? `<button data-preview-sum="${s.id}" data-preview-lv="${s.level}" type="button" class="btn-preview-summon px-2 py-0.5 rounded-lg text-[10px] font-black bg-sky-950 text-sky-300 border border-sky-500/50">🔍 召唤物属性</button>`
+                        : '') + quickUpgBtn;
                     const toggleBtnHtml = s.id === 'great_sword_passive'
                         ? `<button id="btn-toggle-greatsword" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-black border ${
                             p.greatSwordEnabled !== false ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-800 text-slate-400 border-slate-600'
@@ -5412,7 +5488,9 @@
                 if (!sk || !sk.isPublic) return false;
                 if (sk.tankExclusiveOnly && !isTank) return false;
                 if (sk.highSelectOnly && bookTier < 3) return false;
+                if (sk.classExclusiveTier2 && bookTier < 2) return false;
                 if (isWanfa || p.ignoreSkillClassLimit || p.classId === 'freelancer') return true;
+                if (p.hasMageInheritance && sk.allowedClasses && sk.allowedClasses.includes('mage')) return true;
                 if (!sk.allowedClasses) return true;
                 return sk.allowedClasses.some(cid => hasPlayerClassPassive(p, cid));
             };
@@ -5422,7 +5500,7 @@
 
             const UNUPGRADABLE_SKILL_IDS = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge']);
             const getUpgradableForTier = (bookTier) => {
-                const tierCap = bookTier === 3 ? 9 : (bookTier === 2 ? 6 : 3);
+                const tierCap = bookTier === 3 ? 15 : (bookTier === 2 ? 6 : 3);
                 return p.learnedSkills.filter(s => {
                     const cfg = ALL_SKILLS[s.id];
                     if (UNUPGRADABLE_SKILL_IDS.has(s.id) || (cfg && cfg.maxLevelBase === 1)) return false;
@@ -5440,7 +5518,7 @@
 
             const renderSelectTierBlock = (tierNum, count, title, borderCls, titleCls) => {
                 if (!count || count <= 0) return '';
-                const capNum = tierNum * 3;
+                const capNum = tierNum === 3 ? 15 : (tierNum === 2 ? 6 : 3);
                 const unlearned = getUnlearnedForTier(tierNum);
                 const upgradable = getUpgradableForTier(tierNum);
                 const learnModeKey = `sel_${tierNum}_learn`;
@@ -6670,12 +6748,7 @@
             const navShopBtn = document.getElementById('btn-home-nav-shop');
             if (navStagesBtn) navStagesBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'stages'; switchHomeTab('stages'); renderStageList(); };
             if (navChalBtn) navChalBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'challenge'; switchHomeTab('stages'); renderStageList(); };
-            if (navOnlineBtn) navOnlineBtn.onclick = () => {
-                playClickSfx();
-                const pvpBtn = document.getElementById('btn-open-pvp') || document.getElementById('btn-open-leaderboard');
-                if (pvpBtn) pvpBtn.click();
-                else showToast('联机大厅就绪');
-            };
+            if (navOnlineBtn) navOnlineBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'online'; switchHomeTab('stages'); renderStageList(); };
             if (navShopBtn) navShopBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'shop'; switchHomeTab('shop'); };
             setTimeout(() => showUpdateChangelogModal(false), 450);
 
@@ -7079,11 +7152,8 @@
                         battle: null
                     };
                     switchView('view-run');
-                    if (typeof startBattleWithMonsters === 'function') {
-                        startBattleWithMonsters(mons, '🧪 自定义沙盒测试战');
-                    } else {
-                        renderRunView();
-                    }
+                    initCombatState(mons, false, false);
+                    renderRunView();
                 };
             };
             renderSandboxForm();
