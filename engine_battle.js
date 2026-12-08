@@ -418,6 +418,48 @@
                 hit = 200 * lvScale; eva = 200 * lvScale;
                 baseDims = { vit: 200, int: 100, str: 0, agi: 100, wis: 100 };
                 intentType = 'debuff'; intentText = '天灾【热寂】/【失衡】/【失温】/【十日凌天】';
+                        } else if (monsterId === 'fire_elemental_boss') {
+                name = '火元素（首领）'; tier = '首领';
+                hp = 100 * lvScale; spi = 40 * lvScale; spd = 20 * lvScale; mp = 300 * lvScale;
+                hit = 10 * lvScale; eva = 10 * lvScale;
+                baseDims = { vit: 2, int: 3, str: 0, agi: 2, wis: 3 };
+                intentType = 'atk_skill'; intentText = '被动【元素生命(火)】【火元素】/ 技能【玩火】';
+            } else if (monsterId === 'five_elements_hero') {
+                name = '元素生命（五行）（英雄）'; tier = '英雄';
+                hp = 1000 * lvScale; mp = 1000 * lvScale; spd = 100 * lvScale; spi = 150 * lvScale; def = 50 * lvScale;
+                hit = 30 * lvScale; eva = 20 * lvScale;
+                baseDims = { vit: 10, int: 10, str: 0, agi: 10, wis: 20 };
+                intentType = 'atk_skill'; intentText = '被动【元素生命(五行)】/ 技能【五行】【五行轮回】';
+            } else if (monsterId === 'war_calamity') {
+                name = '战争（人祸）'; tier = '人祸';
+                hp = 40000 * lvScale; def = 200 * lvScale; spd = 200 * lvScale; mp = 6000 * lvScale;
+                hit = 100 * lvScale; eva = 100 * lvScale;
+                baseDims = { vit: 150, int: 50, str: 0, agi: 50, wis: 50 };
+                intentType = 'summon'; intentText = '人祸【战争】【共苦】【战争罪】/ 召唤战争军团';
+            } else if (monsterId === 'war_god_hero') {
+                name = '战神（英雄）'; tier = '英雄';
+                hp = 2000 * lvScale; def = 150 * lvScale; spd = 50 * lvScale; mp = 1000 * lvScale;
+                hit = 25 * lvScale; eva = 25 * lvScale;
+                baseDims = { vit: 20, int: 10, str: 0, agi: 10, wis: 10 };
+                intentType = 'atk_skill'; intentText = '被动【军团】【同甘】/ 技能【军阵】【团结】';
+            } else if (monsterId === 'war_general_boss') {
+                name = '战将（首领）'; tier = '首领';
+                hp = 500 * lvScale; def = 30 * lvScale; spd = 10 * lvScale; mp = 100 * lvScale;
+                hit = 10 * lvScale; eva = 10 * lvScale;
+                baseDims = { vit: 5, int: 1, str: 0, agi: 2, wis: 2 };
+                intentType = 'atk_skill'; intentText = '被动【同苦】【军队】/ 技能【指挥】【消耗】';
+            } else if (monsterId === 'war_slave_elite') {
+                name = '战奴（精英）'; tier = '精英';
+                hp = 200 * lvScale; def = 20 * lvScale; spd = 0; mp = 0;
+                hit = 0; eva = 0;
+                baseDims = { vit: 5, int: 0, str: 0, agi: 0, wis: 3 };
+                intentType = 'buff'; intentText = '被动【同苦】【苦命人】【同归于尽】';
+            } else if (monsterId === 'plate_tectonics_disaster') {
+                name = '板块运动（天灾）'; tier = '天灾';
+                hp = 85000 * lvScale; spi = 300 * lvScale; spd = 300 * lvScale; def = 300 * lvScale; mp = 6000 * lvScale;
+                hit = 200 * lvScale; eva = 200 * lvScale;
+                baseDims = { vit: 200, int: 100, str: 0, agi: 100, wis: 100 };
+                intentType = 'atk_skill'; intentText = '天灾【多灾多难】【地壳重塑】（地震/火山/海啸三形态）';
             } else if (monsterId === 'star_hero') {
                 name = '恒星（英雄）'; tier = '英雄';
                 hp = 2000 * lvScale; spi = 100 * lvScale; spd = 100 * lvScale; def = 100 * lvScale; mp = 1000 * lvScale;
@@ -816,6 +858,7 @@
             if (p.classId === 'destiny_master' && (targetClassId === 'sniper' || targetClassId === 'gunslinger')) return true;
             if (p.classId === 'arrow_sun_moon' && ['archer', 'ballista', 'myriad_arrows'].includes(targetClassId)) return true;
             if (p.classId === 'war_god_demon' && ['warrior', 'combo_guard'].includes(targetClassId)) return true;
+            if (p.classId === 'holy_angel' && ['priest', 'summoner', 'inquisitor'].includes(targetClassId)) return true;
             if (Array.isArray(p.inheritedClasses) && p.inheritedClasses.includes(targetClassId)) return true;
             const cls = getClassConfig(p.classId);
             return !!(cls && cls.baseClassId === targetClassId);
@@ -1252,6 +1295,15 @@
                 spi += wis * 4;
                 hit += str * 2 + agi * 2 + wis * 8;
                 eva += vit * 2 + agi * 2 + int * 6;
+            } else if (p.classId === 'holy_angel') {
+                maxHp += str * 20 + vit * 60;
+                maxMp += vit * 20 + int * 70 + wis * 10;
+                atk += str * 6;
+                def += vit * 2;
+                spd += agi * 7;
+                spi += int * 2 + wis * 8;
+                hit += str * 4 + agi * 2 + wis * 2;
+                eva += agi * 4 + int * 2;
             }
 
             if (p.spdPctBonus > 0) {
@@ -1483,18 +1535,29 @@
             }
         }
 
-        const SUMMON_SKILL_IDS = ['wolf_king_call', 'wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit', 'summon_pursuer'];
+        const SUMMON_SKILL_IDS = ['wolf_king_call', 'wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit', 'summon_pursuer', 'summon_mass_sword', 'summon_detonate_puppet'];
+        const GLOBAL_UNUPGRADABLE_SKILLS = [
+            'guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage',
+            'sword_awe', 'enlightened', 'myriad_swords_one',
+            'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all',
+            'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror',
+            'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge'
+        ];
         function getSkillMaxLevelCap(p, skill) {
             const cfg = ALL_SKILLS[skill.id];
-            // 【守护】固定 1 级不可升级
-            if (['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one'].includes(skill.id)) return 1;
-            // 【链接锁链】【精神同步】基础不可升级，仅【法师】（含进阶/继承法师）可以升级
+            if (GLOBAL_UNUPGRADABLE_SKILLS.includes(skill.id) || (cfg && cfg.maxLevelBase === 1)) return 1;
             if ((skill.id === 'chain_link' || skill.id === 'mind_sync') && !isSkillExclusiveActive(p, skill.id, 'mage')) {
                 return 1;
             }
             if (p.classId === 'freelancer' || p.unboundedLevel) return 9999;
             const cls = getClassConfig(p.classId);
-            let baseCap = cls.isHighTier ? 15 : ((cfg && cfg.isAdvSkill) ? 6 : 3);
+            // 通过技能书学习的技能，基础上限跟随所用技能书上限（非职业上限）；职业自带技能按职业阶位
+            let baseCap;
+            if (skill.bookMaxCap) {
+                baseCap = skill.bookMaxCap;
+            } else {
+                baseCap = cls.isHighTier ? 15 : ((cfg && cfg.isAdvSkill) ? 6 : 3);
+            }
             const starCapBonus = (!cls.isHighTier && skill.isExclusive) ? getClassProfInfo(p.classId).stars : 0;
             let finalCap = Math.max(baseCap, skill.maxCap || baseCap) + starCapBonus;
             if (p.classId === 'summoner' && SUMMON_SKILL_IDS.includes(skill.id)) {
@@ -1681,6 +1744,7 @@
                     skillCooldowns: {},
                     hp: Math.round(400 * finalLv * empHpMult), maxHp: Math.round(400 * finalLv * empHpMult),
                     atk: 100 * finalLv,
+                    spi: 100 * finalLv,
                     def: 40 * finalLv,
                     spd: 20 * finalLv,
                     hit: 10 * finalLv,
@@ -1723,6 +1787,46 @@
                     spd: 10 * finalLv,
                     hit: 8 * finalLv,
                     eva: 2 * finalLv,
+                    speedAcc: 0,
+                    actionsLeft: 1,
+                    defStance: false,
+                    reviveTimer: 0
+                };
+            } else if (type === 'mass_sword') {
+                return {
+                    uid: 'msword_' + Math.random().toString(36).slice(2, 7),
+                    type: 'mass_sword',
+                    name: '量产剑',
+                    level: finalLv,
+                    skillLv: skLv,
+                    skillCooldowns: {},
+                    autoAttack: true,
+                    hp: Math.round(100 * finalLv * empHpMult), maxHp: Math.round(100 * finalLv * empHpMult),
+                    atk: 20 * finalLv,
+                    def: 0,
+                    spd: 10 * finalLv,
+                    hit: 10 * finalLv,
+                    eva: 10 * finalLv,
+                    speedAcc: 0,
+                    actionsLeft: 1,
+                    defStance: false,
+                    reviveTimer: 0
+                };
+            } else if (type === 'detonate_puppet') {
+                return {
+                    uid: 'dpuppet_' + Math.random().toString(36).slice(2, 7),
+                    type: 'detonate_puppet',
+                    name: '引爆傀儡',
+                    level: finalLv,
+                    skillLv: skLv,
+                    skillCooldowns: {},
+                    autoAttack: true,
+                    hp: Math.round(200 * finalLv * empHpMult), maxHp: Math.round(200 * finalLv * empHpMult),
+                    atk: 10 * finalLv,
+                    def: 0,
+                    spd: 15 * finalLv,
+                    hit: 10 * finalLv,
+                    eva: 5 * finalLv,
                     speedAcc: 0,
                     actionsLeft: 1,
                     defStance: false,
@@ -1966,8 +2070,24 @@
                 logs: []
             };
 
+            // 【格挡】15级开局自动施加1次护盾
+            const blkSk = p.learnedSkills.find(s => s.id === 'block_shield');
+            if (blkSk && blkSk.level >= 15) {
+                const maxAttr = Math.max(p.str || 0, p.vit || 0, p.agi || 0, p.int || 0, p.wis || 0);
+                const autoSh = Math.max(10, Math.round(maxAttr * 5 * blkSk.level * getHolyAngelBuffMult(p)));
+                run.battle.playerShield = clampSafeCombatVal((run.battle.playerShield || 0) + autoSh);
+                addBattleLog(run.battle, `🛡️ 【格挡 Lv.${blkSk.level}】开局自动触发：获得 ${autoSh} 点护盾！`);
+            }
             const initSnapshot = [...getAliveMonsters(run.battle)];
             initSnapshot.forEach(m => {
+                if (m.id === 'plate_tectonics_disaster') {
+                    const forms = ['quake', 'volcano', 'tsunami'];
+                    const formNames = { quake: '地震', volcano: '火山爆发', tsunami: '海啸' };
+                    m.plateForm = forms[Math.floor(Math.random() * 3)];
+                    m.plateRevivesLeft = 2;
+                    m.name = `板块运动·${formNames[m.plateForm]}（天灾）`;
+                    addBattleLog(run.battle, `🌍 天灾【板块运动】触发【多灾多难】：进场化为【${formNames[m.plateForm]}】形态（剩余复活 2 次）！`);
+                }
                 if (m.id === 'returning_demon_bear') {
                     triggerDemonBearEntrance(run.battle, m);
                 } else if (m.id === 'fallen_soul' && !m.isFallenClone && !m.isFallenComplete) {
@@ -2530,7 +2650,152 @@
                     }
                 } else if (m.id === 'fool_elite') {
                     m.intentType = 'attack'; m.intent = '普通攻击（被动【盲从】/【被引导】）';
-                } else if (m.id === 'temp_imbalance_disaster') {
+                                    } else if (m.id === 'fire_elemental_boss') {
+                        const rawFire = Math.max(1, Math.round(m.spi * (2 + (skillLv - 1) * 0.5)));
+                        battle.playerEnemyFireStacks = (battle.playerEnemyFireStacks || 0) + 5;
+                        recordAngelBuffDebuff(battle, 1);
+                        const dFire = calcDamageWithDefense(rawFire, effDef, false, finalHitMult);
+                        const actF = applyIncomingDamageToPlayer(battle, dFire, m);
+                        addBattleLog(battle, `🔥 【火元素】释放【玩火 Lv.${skillLv}】：施加 5 层【火】（当前 ${battle.playerEnemyFireStacks} 层）并造成 ${actF} 点伤害！`);
+                    } else if (m.id === 'five_elements_hero') {
+                        const isCycle = Math.random() < 0.35;
+                        const mult5 = isCycle ? 3.0 : 1.8;
+                        const raw5 = Math.max(1, Math.round(m.spi * mult5));
+                        const d5 = calcDamageWithDefense(raw5, effDef, false, finalHitMult);
+                        const act5 = applyIncomingDamageToPlayer(battle, d5, m, true);
+                        recordAngelBuffDebuff(battle, isCycle ? 1 : 5);
+                        addBattleLog(battle, `☯️ 【元素生命（五行）】释放【${isCycle ? '五行轮回' : '五行'} Lv.${skillLv}】：对你造成 ${act5} 点元素重击！`);
+                    } else if (m.id === 'war_calamity') {
+                        const aliveM = getAliveMonsters(battle);
+                        const slaves = aliveM.filter(x => x.id === 'war_slave_elite').length;
+                        const generals = aliveM.filter(x => x.id === 'war_general_boss').length;
+                        const gods = aliveM.filter(x => x.id === 'war_god_hero').length;
+                        if (aliveM.length < 100 && (slaves < 5 || generals < 2 || gods < 1)) {
+                            if (gods < 1 && aliveM.length < 100) {
+                                battle.monsters.push(createMonsterInstance('war_god_hero', Math.max(1, m.level), 'normal'));
+                                addBattleLog(battle, `⚔️ 人祸【战争】召唤了英雄【战神】！`);
+                            } else if (generals < 2 && aliveM.length < 100) {
+                                battle.monsters.push(createMonsterInstance('war_general_boss', Math.max(1, m.level), 'normal'));
+                                addBattleLog(battle, `⚔️ 人祸【战争】召唤了首领【战将】！`);
+                            } else {
+                                const toAdd = Math.min(5, 100 - aliveM.length);
+                                for (let si = 0; si < toAdd; si++) battle.monsters.push(createMonsterInstance('war_slave_elite', Math.max(1, m.level), 'normal'));
+                                addBattleLog(battle, `⚔️ 人祸【战争】召唤了 ${toAdd} 名【战奴】！`);
+                            }
+                        } else {
+                            const wDmg = calcDamageWithDefense(Math.max(1, m.def * 2), effDef, false, finalHitMult);
+                            const actW = applyIncomingDamageToPlayer(battle, wDmg, m);
+                            addBattleLog(battle, `⚔️ 人祸【战争】发动铁蹄碾压，对你造成 ${actW} 点伤害！`);
+                        }
+                    } else if (m.id === 'war_god_hero') {
+                        const aliveM = getAliveMonsters(battle);
+                        if (!aliveM.some(x => x.unityShared) && Math.random() < 0.45) {
+                            [...aliveM].sort((a, b) => b.hp - a.hp).slice(0, 3).forEach(x => { x.unityShared = true; });
+                            recordAngelBuffDebuff(battle, 1);
+                            addBattleLog(battle, `🛡️ 【战神】释放【团结】：我方生命最高的 3 个单位平摊所有伤害！`);
+                        } else if (m.mp >= Math.round(m.maxMp * 0.5)) {
+                            m.mp -= Math.round(m.maxMp * 0.5);
+                            const rawJz = Math.max(1, aliveM.length * m.def);
+                            const actJz = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawJz, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `⚔️ 【战神】耗蓝 50% 释放【军阵】（${aliveM.length}人）：对你造成 ${actJz} 点伤害！`);
+                        } else {
+                            const actG = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.def, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `⚔️ 【战神】重击对你造成 ${actG} 点伤害！`);
+                        }
+                    } else if (m.id === 'war_general_boss') {
+                        const slaves = getAliveMonsters(battle).filter(x => x.id === 'war_slave_elite');
+                        if (slaves.length > 0 && Math.random() < 0.65) {
+                            slaves.forEach(sl => {
+                                sl.hp = Math.max(0, sl.hp - Math.max(1, Math.round(sl.maxHp * 0.10)));
+                                if (sl.hp <= 0) checkMonsterDeathOrPhase(battle, sl);
+                            });
+                            const rawCmd = Math.max(1, slaves.length * m.def);
+                            const actCmd = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawCmd, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `📯 【战将】释放【指挥】：压榨 ${slaves.length} 名战奴对你造成 ${actCmd} 点伤害！`);
+                        } else if (slaves.length > 0) {
+                            const sac = slaves[0];
+                            const healVal = Math.max(1, Math.round(sac.maxHp * 0.10));
+                            sac.hp = 0;
+                            checkMonsterDeathOrPhase(battle, sac);
+                            m.hp = Math.min(m.maxHp, m.hp + healVal);
+                            addBattleLog(battle, `🩸 【战将】释放【消耗】：斩杀 1 名战奴回复 ${healVal} 点生命！`);
+                        } else {
+                            const actGe = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.def, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `⚔️ 【战将】冲锋对你造成 ${actGe} 点伤害！`);
+                        }
+                    } else if (m.id === 'war_slave_elite') {
+                        // 战奴速度 0 无主动行动
+                    } else if (m.id === 'plate_tectonics_disaster') {
+                        const form = m.plateForm || 'quake';
+                        const roll = Math.random();
+                        if (form === 'quake') {
+                            if (roll < 0.35) {
+                                // 【地动山摇】5次 0.1*精（每级+0.1，每5级+1次），土爆额外+5次（每10级+1次）
+                                const hits = 5 + Math.floor((skillLv - 1) / 5);
+                                const multQ = 0.1 + (skillLv - 1) * 0.1;
+                                const extraH = 5 + Math.floor((skillLv - 1) / 10);
+                                battle.playerEarthStacks = (battle.playerEarthStacks || 0) + 1;
+                                const totHits = (battle.playerEarthStacks % 5 === 0) ? (hits + extraH) : hits;
+                                let sumQ = 0;
+                                for (let qi = 0; qi < totHits; qi++) {
+                                    sumQ += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.round(m.spi * multQ), effDef, false, finalHitMult), m);
+                                }
+                                recordAngelBuffDebuff(battle, 1);
+                                addBattleLog(battle, `🌍 【板块运动·地震】释放【地动山摇 Lv.${skillLv}】(${totHits}段)：共造成 ${sumQ} 点伤害（土:${battle.playerEarthStacks}层）！`);
+                            } else if (roll < 0.65 && (battle.playerEarthStacks || 0) > 0) {
+                                // 【崩山裂地】土层×精神（每级+0.5倍）
+                                const rawCr = Math.round(battle.playerEarthStacks * m.spi * (1 + (skillLv - 1) * 0.5));
+                                const actCr = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawCr, effDef, false, finalHitMult), m);
+                                addBattleLog(battle, `🪨 【板块运动·地震】释放【崩山裂地 Lv.${skillLv}】：引动 ${battle.playerEarthStacks} 层【土】造成 ${actCr} 点重击！`);
+                            } else {
+                                // 地震普攻：2次 0.6×精 叠无限【土】
+                                battle.playerEarthStacks = (battle.playerEarthStacks || 0) + 2;
+                                recordAngelBuffDebuff(battle, 1);
+                                let sumB = 0;
+                                for (let bi = 0; bi < 2; bi++) sumB += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.round(m.spi * 0.6), effDef, false, finalHitMult), m, true);
+                                addBattleLog(battle, `🌍 【板块运动·地震】发动双段震击，叠加无限【土】至 ${battle.playerEarthStacks} 层，共造成 ${sumB} 点伤害！`);
+                            }
+                        } else if (form === 'volcano') {
+                            if (roll < 0.35 && (battle.playerEnemyFireStacks || 0) > 0) {
+                                // 【火山爆发】引爆火并补齐到下个5的倍数，超10层乘 层数/10
+                                const curF = battle.playerEnemyFireStacks;
+                                const nextMul5 = Math.ceil(curF / 5) * 5;
+                                battle.playerEnemyFireStacks = Math.max(curF, nextMul5);
+                                const overMult = battle.playerEnemyFireStacks > 10 ? (battle.playerEnemyFireStacks / 10) : 1;
+                                const rawV = Math.round(m.spi * battle.playerEnemyFireStacks * overMult);
+                                const actV = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawV, effDef, false, finalHitMult), m);
+                                addBattleLog(battle, `🌋 【板块运动·火山爆发】引爆【火】（层数补齐至 ${battle.playerEnemyFireStacks} 层），造成 ${actV} 点毁灭伤害！`);
+                            } else if (roll < 0.65) {
+                                // 【烧伤】3回+每级+1回
+                                battle.playerBurnDebuffTurns = Math.max(battle.playerBurnDebuffTurns || 0, 3 + (skillLv - 1));
+                                recordAngelBuffDebuff(battle, 1);
+                                addBattleLog(battle, `🔥 【板块运动·火山爆发】施加【烧伤】（${battle.playerBurnDebuffTurns}回合）：每次受伤叠加【火】！`);
+                            } else {
+                                battle.playerEnemyFireStacks = (battle.playerEnemyFireStacks || 0) + 1;
+                                recordAngelBuffDebuff(battle, 1);
+                                const actVb = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.spi, effDef, false, finalHitMult), m, true);
+                                addBattleLog(battle, `🌋 【板块运动·火山爆发】熔岩喷涌，叠加无限【火】至 ${battle.playerEnemyFireStacks} 层，造成 ${actVb} 点伤害！`);
+                            }
+                        } else {
+                            // 海啸形态
+                            if (roll < 0.35 && (battle.playerWaterStacks || 0) > 0) {
+                                const wHits = Math.min(20, battle.playerWaterStacks);
+                                const wMult = 1 + (skillLv - 1);
+                                let sumTs = 0;
+                                for (let wi = 0; wi < wHits; wi++) sumTs += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.round(m.spi * wMult), effDef, false, finalHitMult), m, true);
+                                addBattleLog(battle, `🌊 【板块运动·海啸】释放【怒海狂涛 Lv.${skillLv}】（${battle.playerWaterStacks}层水连击），共造成 ${sumTs} 点伤害！`);
+                            } else if (roll < 0.65) {
+                                battle.playerUndercurrentTurns = Math.max(battle.playerUndercurrentTurns || 0, 2 + Math.floor((skillLv - 1) / 3));
+                                recordAngelBuffDebuff(battle, 1);
+                                addBattleLog(battle, `🌊 【板块运动·海啸】施加【暗流涌动】（${battle.playerUndercurrentTurns}回合）：每回合造成【水】层数×精神伤害！`);
+                            } else {
+                                battle.playerWaterStacks = (battle.playerWaterStacks || 0) + 1;
+                                recordAngelBuffDebuff(battle, 1);
+                                const actTb = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.round(m.spi * 0.8), effDef, false, finalHitMult), m, true);
+                                addBattleLog(battle, `🌊 【板块运动·海啸】巨浪席卷全体，叠加无限【水】至 ${battle.playerWaterStacks} 层，造成 ${actTb} 点伤害！`);
+                            }
+                        }
+                    } else if (m.id === 'temp_imbalance_disaster') {
                     if (hasMp && Math.random() < 0.50) {
                         m.intentType = 'debuff'; m.intent = '技能【失衡】（互转高温/失温并触发）';
                     } else if (hasMp) {
@@ -2890,12 +3155,33 @@
             return Math.max(1, Math.min(d.spd, enemyMaxSpd));
         }
 
+        function getHolyAngelBuffMult(p) {
+            return (p && hasPlayerClassPassive(p, 'holy_angel')) ? 2.0 : 1.0;
+        }
+        function recordAngelBuffDebuff(battle, count = 1) {
+            const p = state.run && state.run.player;
+            if (!battle || !p || !hasPlayerClassPassive(p, 'holy_angel') || count <= 0) return;
+            battle.angelNextBonusActs = (battle.angelNextBonusActs || 0) + count;
+        }
+        function hasDisasterSpeedDampen(battle) {
+            return getAliveMonsters(battle).some(m => m.tier === '天灾' || m.id === 'famine_disaster' || m.id === 'temp_imbalance_disaster' || m.id === 'plate_tectonics_disaster');
+        }
+        function getEffectiveActionSpeed(battle, rawSpd, refSpd) {
+            if (!hasDisasterSpeedDampen(battle)) return rawSpd;
+            // 【天灾】被动：速度造成的多动差值影响 -80%（对敌我双方均生效，例：120 vs 20 -> 20+(120-20)*0.2 = 40 -> 2:1）
+            if (rawSpd <= refSpd) return rawSpd;
+            return refSpd + (rawSpd - refSpd) * 0.20;
+        }
         function allocateMonstersActions(battle) {
             const alive = getAliveMonsters(battle);
             if (alive.length === 0) return;
             const refSpd = getBattleRefSpeed(battle);
 
             alive.forEach(m => {
+                if (m.spd <= 0) {
+                    m.actionsLeft = 0;
+                    return;
+                }
                 if (battle.forcedTurnBasedTurns && battle.forcedTurnBasedTurns > 0) {
                     m.actionsLeft = 1;
                     return;
@@ -2905,7 +3191,8 @@
                     m.speedAcc = 0;
                     return;
                 }
-                m.speedAcc = (m.speedAcc || 0) + m.spd;
+                const effSpd = getEffectiveActionSpeed(battle, m.spd, refSpd);
+                m.speedAcc = (m.speedAcc || 0) + effSpd;
                 if (m.speedAcc >= refSpd) {
                     m.actionsLeft = Math.floor(m.speedAcc / refSpd);
                     m.speedAcc = m.speedAcc % refSpd;
@@ -2984,7 +3271,7 @@
                 battle.playerActionsLeft = 0;
                 addBattleLog(battle, `⏳ 因上回合释放【强袭/冥想】，角色本体本回合跳过行动！`);
             } else {
-                battle.playerSpeedAcc += d.spd;
+                battle.playerSpeedAcc += getEffectiveActionSpeed(battle, d.spd, refSpd);
                 let extraSwordActs = 0;
                 if (battle.round === 1 && battle.swordHeartBonusActions > 0) {
                     extraSwordActs = battle.swordHeartBonusActions;
@@ -3001,7 +3288,9 @@
                     + (battle.warGodDemonNextBonusActs || 0)
                     + (battle.arrowSunMoonNextBonusActs || 0)
                     + (battle.arrowGodNextBonusActs || 0)
-                    + (battle.battleFervorNextBonusActs || 0);
+                    + (battle.battleFervorNextBonusActs || 0)
+                    + (battle.angelNextBonusActs || 0);
+                battle.angelNextBonusActs = 0;
                 battle.warGodDemonFirstActs = 0;
                 battle.warGodDemonNextBonusActs = 0;
                 battle.arrowSunMoonNextBonusActs = 0;
@@ -3573,7 +3862,22 @@
             if (target.id === 'wolf_god') {
                 rem = Math.max(1, clampSafeCombatVal(rem * 0.70));
             }
-            if (target.tier === '天灾' || target.tier === '人祸' || target.id === 'plague_calamity' || target.id === 'famine_disaster' || target.id === 'blind_follow_calamity' || target.id === 'temp_imbalance_disaster') {
+            if (target.tier === '天灾' || target.tier === '人祸' || ['plague_calamity', 'famine_disaster', 'blind_follow_calamity', 'temp_imbalance_disaster', 'war_calamity', 'plate_tectonics_disaster'].includes(target.id)) {
+                rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
+            }
+            // 【天灾】专属被动：额外再减伤 50%（100->50->25，共 75% 减伤）
+            if (target.tier === '天灾' || ['famine_disaster', 'temp_imbalance_disaster', 'plate_tectonics_disaster'].includes(target.id)) {
+                rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
+            }
+            // 【战神】军团减伤(最高50%) / 【战将】军队减伤(最高30%)
+            if (target.id === 'war_god_hero' || target.id === 'war_general_boss') {
+                const totalUnits = getAliveMonsters(battle).length + 1 + getAliveSummons(battle).length;
+                const capPct = target.id === 'war_god_hero' ? 0.50 : 0.30;
+                const redPct = Math.min(capPct, totalUnits * 0.01);
+                rem = Math.max(1, clampSafeCombatVal(rem * (1 - redPct)));
+            }
+            // 【战争】战争罪1回合50%减伤
+            if ((target.warCrimeDrTurns || 0) > 0) {
                 rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
             }
             if ((target.bloodFormTurns || 0) > 0) {
@@ -3599,6 +3903,49 @@
             const isInfDamageDummy = target.id === 'damage_dummy' && state.run && state.run.floor === 4;
             const actualHpLost = target.id === 'damage_dummy' ? rem : Math.min(target.hp, rem);
             target.hp = isInfDamageDummy ? 999999999999 : Math.max(0, target.hp - rem);
+            // 【战争】技能【战争罪】：首次受到致命攻击回复 30% 最大生命并获得 1 回合 50% 减伤
+            if (target.id === 'war_calamity' && target.hp <= 0 && !target.warCrimeUsed) {
+                target.warCrimeUsed = true;
+                target.hp = Math.max(1, Math.round(target.maxHp * 0.30));
+                target.warCrimeDrTurns = 1;
+                addBattleLog(battle, `⚔️ 【战争】触发【战争罪】：免疫致命一击，回复 30% 最大生命（${target.hp}）并获得 1 回合 50% 减伤！`);
+            }
+            // 【战争】被动【战争】回血10% & 【共苦】全场造成防御×1伤害 + 【战奴】苦命人
+            if (actualHpLost > 0 && !battle._inWarCascade) {
+                battle._inWarCascade = true;
+                try {
+                    const aliveNow = getAliveMonsters(battle);
+                    aliveNow.forEach(wm => {
+                        if (wm.id === 'war_calamity' && wm.hp > 0) {
+                            const wHeal = Math.max(1, Math.round(actualHpLost * 0.10));
+                            wm.hp = Math.min(wm.maxHp, wm.hp + wHeal);
+                        }
+                    });
+                    if (target.id === 'war_calamity' && target.hp > 0) {
+                        const coDmg = Math.max(1, target.def || 200);
+                        const pRef = state.run && state.run.player;
+                        if (pRef && pRef.hp > 0) {
+                            applyIncomingDamageToPlayer(battle, coDmg, target, true);
+                        }
+                        getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - coDmg); });
+                        // 故意对全场战奴也生效【共苦】+【苦命人】自爆触发尸潮
+                        aliveNow.forEach(sl => {
+                            if (sl.id === 'war_slave_elite' && sl.hp > 0) {
+                                const slSelfDmg = Math.max(1, sl.def || 20);
+                                sl.hp = Math.max(0, sl.hp - coDmg - slSelfDmg);
+                                if (sl.hp <= 0) {
+                                    const boomDmg = Math.max(1, (sl.def || 20) * 2);
+                                    if (pRef && pRef.hp > 0) applyIncomingDamageToPlayer(battle, boomDmg, sl, false);
+                                    addBattleLog(battle, `💥 【战奴】受【共苦/苦命人】牵连自爆【同归于尽】，对你造成 ${boomDmg} 点伤害！`);
+                                    checkMonsterDeathOrPhase(battle, sl);
+                                }
+                            }
+                        });
+                    }
+                } finally {
+                    battle._inWarCascade = false;
+                }
+            }
             if (battle && battle.isTutorialFloor2 && battle.round === 1 && target.hp <= 0) {
                 target.hp = 1;
                 addBattleLog(battle, `🐺 【教学保护】落单的狼顽强撑住（锁血 1 点），准备在下回合向你演示【防御】机制！`);
@@ -4387,8 +4734,11 @@
                             sumUnit.hp = Math.min(sumUnit.maxHp, sumUnit.hp + wHeal);
                         }
                         if (sumUnit.type === 'fire_spirit' && target.hp > 0) {
-                            target.burnStacks = (target.burnStacks || 0) + 1;
-                            addBattleLog(battle, `🔥 【火精灵】被动【火焰的宠儿】为【${target.name}】施加 1 层【燃烧】（当前 ${target.burnStacks} 层）！`);
+                            const fsSpi = Math.max(1, Math.round((sumUnit.spi || sumUnit.atk || 100) * empMult));
+                            target.fireSpiritFireStacks = (target.fireSpiritFireStacks || 0) + 1;
+                            target.fireSpiritFireSpi = Math.max(target.fireSpiritFireSpi || 0, fsSpi);
+                            recordAngelBuffDebuff(battle, 1);
+                            addBattleLog(battle, `🔥 【火精灵】被动【火焰的宠儿】为【${target.name}】叠加 1 层火精灵【火】（当前 ${target.fireSpiritFireStacks} 层）！`);
                         }
 
                         addBattleLog(battle, `🐾 伙伴【${sumUnit.name} Lv.${sumUnit.level}】攻击【${target.name}】，造成 ${dmg} 点伤害${hitRes.tag ? ` [${hitRes.tag}]` : ''}！`);
@@ -4881,13 +5231,21 @@
                     addBattleLog(battle, `⛓️ 【链接锁链 Lv.${sk.level}】：为 ${cnt} 名敌方施加 5 回合锁链（不可叠加）！`);
                 }
        } else if (sk.id === 'poison_arrow') {
-           const addStacks = 3 + Math.floor(sk.level / 3);
+           const maxPoison = 3 + Math.floor((sk.level - 1) / 3);
+           const curP = target.poisonStacks || 0;
+           if (curP >= maxPoison) {
+               sk.maxCap = Math.max(getSkillMaxLevelCap(p, sk), (sk.maxCap || 3)) + 1;
+               addBattleLog(battle, `🏹 【毒箭 Lv.${sk.level}】：目标【剧毒】已达上限（${maxPoison}层），改为提升【毒箭】等级上限 +1（现上限 Lv.${sk.maxCap}）！`);
+           } else {
+               target.poisonStacks = Math.min(maxPoison, curP + 3);
+           }
+           target.poisonTurns = 3;
+           recordAngelBuffDebuff(battle, 1);
            const baseMult = 0.5 + (sk.level - 1) * 0.2;
            const stackMult = 0.5 + (sk.level - 1) * 0.2;
-           target.poisonStacks = (target.poisonStacks || 0) + addStacks;
-           const tickDmg = Math.max(1, Math.round(d.atk * (baseMult + target.poisonStacks * stackMult) * condenseMult * getPublicSkillProfInfo('poison_arrow').mult));
+           const tickDmg = Math.max(1, Math.round(d.atk * (baseMult + (target.poisonStacks || 1) * stackMult) * condenseMult * getPublicSkillProfInfo('poison_arrow').mult));
            inflictDirectDamageToMonster(battle, target, tickDmg);
-           addBattleLog(battle, `🏹 【毒箭 Lv.${sk.level}】：叠加 ${addStacks} 层剧毒（当前 ${target.poisonStacks} 层），触发造成 ${tickDmg} 点无视防御伤害！`);
+           addBattleLog(battle, `🏹 【毒箭 Lv.${sk.level}】：【剧毒】${target.poisonStacks}/${maxPoison} 层（3回合），触发造成 ${tickDmg} 点无视防御伤害！`);
            checkMonsterDeathOrPhase(battle, target);
             } else if (sk.id === 'mana_shield') {
                 const shieldAmt = Math.round(d.spi * (2 + (sk.level - 1)));
@@ -5155,8 +5513,11 @@
 
        } else if (sk.id === 'slippery_foot') {
            battle.slipperyFootTurns = 2; // 覆盖到下回合敌方行动结束
-           battle.slipperyFootEvaPct = 90;
-           addBattleLog(battle, `💨 【脚滑 Lv.${sk.level}】：下回合获得 90% 独立技能闪避（若仍被命中则下回合行动 -1）！`);
+           battle.slipperyFootEvaPct = Math.min(99, 90 + Math.floor((sk.level - 1) / 5));
+           battle.slipperyFootHitThresh = 1 + Math.floor((sk.level - 1) / 20);
+           battle.slipperyFootHitsTaken = 0;
+           recordAngelBuffDebuff(battle, 1);
+           addBattleLog(battle, `💨 【脚滑 Lv.${sk.level}】：下回合获得 ${battle.slipperyFootEvaPct}% 独立技能闪避（被命中 ${battle.slipperyFootHitThresh} 次才扣下回合行动）！`);
             } else if (sk.id === 'rapid_reload') {
                 battle.rapidReloadFreeTurns = Math.max(battle.rapidReloadFreeTurns || 0, 1);
                 battle.rapidReloadCharges = (battle.rapidReloadCharges || 0) + 5 * sk.level;
@@ -5499,52 +5860,235 @@
                     addBattleLog(battle, `🌑 你对【${t.name}】释放【绝望吞噬 Lv.${sk.level}】：削弱其 ${Math.round(weakenPct * 100)}% ${pick.name}（-${lossVal}），自身获取 ${Math.round(gainPct * 100)}% 转化为对应主属性 +${addDim}！`);
                 }
             } else if (sk.id === 'purify_soundwave') {
+                // 【净化心灵】：消除1个Debuff（超10层减10层，每级+1层上限，每5级自净数+1）+ 挂3回Buff自动净化下1个被施加Debuff（每3级+1回，每10级+1次）
+                const maxReduceLayers = 10 + (sk.level - 1);
+                const selfCleanCnt = 1 + Math.floor((sk.level - 1) / 5);
+                const buffTurns = 3 + Math.floor((sk.level - 1) / 3);
+                const buffCharges = (1 + Math.floor((sk.level - 1) / 10)) * (hasPlayerClassPassive(p, 'holy_angel') ? 2 : 1);
                 const stackDebuffKeys = new Set([
                     'playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks',
                     'enemyManaMarkStacks', 'enemyManaFlushStacks',
                     'playerPlagueStacks', 'playerFamineStacks', 'playerGuidedStacks',
-                    'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks'
+                    'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks',
+                    'playerBurnDebuffTurns', 'playerUndercurrentTurns'
                 ]);
                 const debuffKeys = [
                     'playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks',
                     'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff',
                     'playerDimPenalty', 'enemyManaMarkStacks', 'enemyManaFlushStacks',
-                    'forcedTurnBasedTurns',
-                    'playerBloodPoisonTurns', 'playerPlagueStacks', 'playerFamineStacks',
-                    'playerGuidedStacks', 'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks'
+                    'forcedTurnBasedTurns', 'playerBloodPoisonTurns', 'playerPlagueStacks',
+                    'playerFamineStacks', 'playerGuidedStacks', 'playerHighTempStacks',
+                    'playerHypoStacks', 'playerImbalanceStacks', 'playerBurnDebuffTurns', 'playerUndercurrentTurns'
                 ];
                 const activeDebuffs = debuffKeys.filter(k => {
                     if (k === 'playerDimPenalty') return battle.playerDimPenalty && Object.keys(battle.playerDimPenalty).length > 0;
                     return !!battle[k];
                 });
                 let purifiedSelf = 0;
-                for (let i = 0; i < 2 && activeDebuffs.length > 0; i++) {
+                for (let i = 0; i < selfCleanCnt && activeDebuffs.length > 0; i++) {
                     const pickIdx = Math.floor(Math.random() * activeDebuffs.length);
                     const k = activeDebuffs.splice(pickIdx, 1)[0];
                     if (k === 'playerDimPenalty' || k === 'playerGayDebuff') {
                         battle[k] = null;
-                    } else if (stackDebuffKeys.has(k) && (battle[k] || 0) > 10) {
-                        battle[k] -= 10;
+                    } else if (stackDebuffKeys.has(k) && (battle[k] || 0) > maxReduceLayers) {
+                        battle[k] -= maxReduceLayers;
                     } else {
                         battle[k] = 0;
                         if (k === 'enemyManaFlushStacks') battle.enemyManaFlushTurns = 0;
                     }
                     purifiedSelf += 1;
                 }
-                const dispelCnt = 1 + (sk.level - 1);
-                let dispelledEnemy = 0;
+                battle.mindPurifyTurns = Math.max(battle.mindPurifyTurns || 0, buffTurns);
+                battle.mindPurifyCharges = Math.max(battle.mindPurifyCharges || 0, buffCharges);
+                recordAngelBuffDebuff(battle, 1);
+                addBattleLog(battle, `✨ 你释放【净化心灵 Lv.${sk.level}】：净化自身 ${purifiedSelf} 项负面（单次上限 ${maxReduceLayers} 层），并获得 ${buffTurns} 回合【心灵庇护】（自动抵消接下来 ${buffCharges} 个负面）！`);
+            } else if (sk.id === 'block_shield') {
+                const maxAttr = Math.max(p.str || 0, p.vit || 0, p.agi || 0, p.int || 0, p.wis || 0);
+                const shVal = Math.max(10, Math.round(maxAttr * 5 * sk.level * getHolyAngelBuffMult(p)));
+                battle.playerShield = clampSafeCombatVal((battle.playerShield || 0) + shVal);
+                recordAngelBuffDebuff(battle, 1);
+                addBattleLog(battle, `🛡️ 你释放【格挡 Lv.${sk.level}】：获得 ${shVal} 点护盾（最高主属性×${5 * sk.level}）！`);
+            } else if (sk.id === 'ignite_fire') {
+                // 法师【引火】：直接引爆敌方【火】（含玩家火与火精灵火），爆发效果 +200%（每5级+1倍）
                 const t = target || getAliveMonsters(battle)[0];
                 if (t) {
-                    const enemyBuffs = ['shield', 'invincibleTurns', 'bearAngryTurns', 'demonKingBiequTurns', 'demonKingAtkPct', 'critRateBonus', 'contBasicTurns', 'unityShared', 'strBuffStacks', 'boneDomainStacks', 'enemyMindSyncBonus'].filter(k => !!t[k]);
-                    for (let i = 0; i < dispelCnt && enemyBuffs.length > 0; i++) {
-                        const pickIdx = Math.floor(Math.random() * enemyBuffs.length);
-                        const k = enemyBuffs.splice(pickIdx, 1)[0];
-                        t[k] = k === 'unityShared' ? false : 0;
-                        dispelledEnemy += 1;
+                    const bonusMult = 3 + Math.floor((sk.level - 1) / 5);
+                    let totalBurst = 0;
+                    const triggerWildfireBonus = (t.wildfirePendingWood || 0) > 0;
+                    const wfMult = triggerWildfireBonus ? (1 + (t.wildfireBonusPct || 200) / 100) : 1;
+                    const burstCount = triggerWildfireBonus ? 2 : 1;
+                    if (triggerWildfireBonus) t.wildfirePendingWood = 0;
+                    for (let bIdx = 0; bIdx < burstCount; bIdx++) {
+                        if (t.hp <= 0) break;
+                        const pFire = t.wx && t.wx.fire;
+                        if (pFire && pFire.stacks > 0) {
+                            const tLen = Math.max(1, pFire.turns || 3);
+                            const dmg = Math.round(d.spi * pFire.stacks * tLen * 2 * bonusMult * wfMult);
+                            if (t.id === 'fire_elemental_boss' || t.id === 'five_elements_hero') {
+                                t.hp = Math.min(t.maxHp, t.hp + dmg);
+                                addBattleLog(battle, `🔥 【${t.name}】元素生命(火)吸收【引火】爆发，回复 ${dmg} 点生命！`);
+                            } else {
+                                inflictDirectDamageToMonster(battle, t, dmg);
+                                totalBurst += dmg;
+                            }
+                            if ((t.sparkFireTurns || 0) > 0) {
+                                pFire.stacks = 1;
+                            } else {
+                                t.wx.fire = null;
+                            }
+                        }
+                        if ((t.fireSpiritFireStacks || 0) > 0) {
+                            const fsSpi = t.fireSpiritFireSpi || 100;
+                            const fsDmg = Math.round(fsSpi * t.fireSpiritFireStacks * 3 * 2 * bonusMult * wfMult);
+                            inflictDirectDamageToMonster(battle, t, fsDmg);
+                            totalBurst += fsDmg;
+                            t.fireSpiritFireStacks = (t.sparkFireTurns || 0) > 0 ? 1 : 0;
+                        }
                     }
-                    recalcMonstersDynamicStats(battle);
+                    checkMonsterDeathOrPhase(battle, t);
+                    addBattleLog(battle, `🔥 你释放【引火 Lv.${sk.level}】${triggerWildfireBonus ? '（联动【燎原】双重引爆！）' : ''}直接引爆【${t.name}】身上的【火】，共造成 ${totalBurst} 点爆发伤害！`);
                 }
-                addBattleLog(battle, `🔊 你释放【净化声波 Lv.${sk.level}】：净化自身 ${purifiedSelf} 项负面状态，并驱散了敌方 ${dispelledEnemy} 项增益状态！`);
+            } else if (sk.id === 'spark_fire') {
+                const t = target || getAliveMonsters(battle)[0];
+                if (t) {
+                    const dur = 3 + (sk.level - 1);
+                    const cap = 10 + Math.floor((sk.level - 1) / 3);
+                    t.sparkFireTurns = Math.max(t.sparkFireTurns || 0, dur);
+                    t.sparkFireCap = Math.max(t.sparkFireCap || 10, cap);
+                    recordAngelBuffDebuff(battle, 1);
+                    addBattleLog(battle, `✨ 你对【${t.name}】施加【星火 Lv.${sk.level}】（${dur}回合）：【火】爆发强行保留 1 层，且【火】上限与自然爆发门槛提升至 ${t.sparkFireCap} 层！`);
+                }
+            } else if (sk.id === 'borrow_fire') {
+                const t = target || getAliveMonsters(battle)[0];
+                if (t) {
+                    if (!t.wx) t.wx = {};
+                    const fStacks = (t.wx.fire ? t.wx.fire.stacks : 0) + (t.fireSpiritFireStacks || 0);
+                    t.wx.fire = null;
+                    t.fireSpiritFireStacks = 0;
+                    if (fStacks > 0) {
+                        if (!t.wx.earth) t.wx.earth = { stacks: 0, turns: 3, double: false };
+                        t.wx.earth.stacks += fStacks;
+                        t.wx.earth.turns = Math.max(t.wx.earth.turns || 3, 3);
+                        recordAngelBuffDebuff(battle, 1);
+                    }
+                    addBattleLog(battle, `🪨 你释放【借火】：消除【${t.name}】全部 ${fStacks} 层【火】，并转化为等量 ${fStacks} 层【土】！`);
+                }
+            } else if (sk.id === 'wildfire_spread') {
+                const t = target || getAliveMonsters(battle)[0];
+                if (t) {
+                    const woodAdd = 3 + (sk.level - 1);
+                    const bonusPct = 200 + Math.floor((sk.level - 1) / 5) * 100;
+                    t.wildfirePendingWood = (t.wildfirePendingWood || 0) + woodAdd;
+                    t.wildfireBonusPct = Math.max(t.wildfireBonusPct || 0, bonusPct);
+                    recordAngelBuffDebuff(battle, 1);
+                    addBattleLog(battle, `🌿🔥 你释放【燎原 Lv.${sk.level}】：对【${t.name}】施加 ${woodAdd} 层延迟【木】（下回合引爆【火】伤害 +${bonusPct}%；提前引爆将触发双重【燎原】爆发）！`);
+                }
+            } else if (sk.id === 'interrupt_skill') {
+                const t = target || getAliveMonsters(battle)[0];
+                if (t) {
+                    t.interruptedNextSkill = true;
+                    recordAngelBuffDebuff(battle, 1);
+                    addBattleLog(battle, `🛡️ 你对【${t.name}】释放【打断】：若其下回合使用技能，将直接跳过其 1 个回合！`);
+                }
+            } else if (sk.id === 'predict_dodge') {
+                const t = target || getAliveMonsters(battle)[0];
+                if (t) {
+                    t.predictedNextSkill = true;
+                    recordAngelBuffDebuff(battle, 1);
+                    addBattleLog(battle, `🏹 你对【${t.name}】释放【预判】：若其下回合使用技能，你将必定闪避！`);
+                }
+            } else if (sk.id === 'mass_purify') {
+                const maxLayers = 10 + (sk.level - 1);
+                const cleanCnt = 1 + Math.floor((sk.level - 1) / 10);
+                const stackKeys = new Set(['playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks', 'enemyManaMarkStacks', 'enemyManaFlushStacks', 'playerPlagueStacks', 'playerFamineStacks', 'playerGuidedStacks', 'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks']);
+                const allKeys = [...stackKeys, 'kingWeakenPct', 'playerSpdDebuffPct', 'playerGayDebuff', 'playerDimPenalty', 'forcedTurnBasedTurns', 'playerBloodPoisonTurns'];
+                const active = allKeys.filter(k => k === 'playerDimPenalty' ? (battle.playerDimPenalty && Object.keys(battle.playerDimPenalty).length > 0) : !!battle[k]);
+                let cleaned = 0;
+                for (let i = 0; i < cleanCnt && active.length > 0; i++) {
+                    const k = active.splice(Math.floor(Math.random() * active.length), 1)[0];
+                    if (k === 'playerDimPenalty' || k === 'playerGayDebuff') battle[k] = null;
+                    else if (stackKeys.has(k) && (battle[k] || 0) > maxLayers) battle[k] -= maxLayers;
+                    else battle[k] = 0;
+                    cleaned++;
+                }
+                getAliveSummons(battle).forEach(s => { s.plagueStacks = 0; s.famineStacks = 0; s.bleedStacks = 0; });
+                addBattleLog(battle, `✨ 你释放【全体净化 Lv.${sk.level}】：净化我方全体 ${cleaned} 项负面状态（单次上限 ${maxLayers} 层）！`);
+            } else if (sk.id === 'summon_mass_sword') {
+                const lv = sk.level * 2;
+                const sw = createFriendlySummon('mass_sword', lv, d.spd);
+                battle.summons.push(sw);
+                const allSwords = getAliveSummons(battle).filter(s => s.type === 'mass_sword');
+                const atkTarget = target || getAliveMonsters(battle)[0];
+                let totalSwDmg = 0;
+                if (atkTarget) {
+                    allSwords.forEach(s => {
+                        if (atkTarget.hp <= 0) return;
+                        const seg = calcDamageWithDefense(s.atk, atkTarget.def, false, 1.0);
+                        if (seg > 0) {
+                            inflictDirectDamageToMonster(battle, atkTarget, seg);
+                            totalSwDmg += seg;
+                        }
+                        if (!atkTarget.wx) atkTarget.wx = {};
+                        if (!atkTarget.wx.metal) atkTarget.wx.metal = { stacks: 0, turns: 3, double: false };
+                        atkTarget.wx.metal.stacks = Math.min(5, atkTarget.wx.metal.stacks + 1);
+                        recordAngelBuffDebuff(battle, 1);
+                    });
+                    checkMonsterDeathOrPhase(battle, atkTarget);
+                }
+                addBattleLog(battle, `⚔️ 你释放【召唤量产剑 Lv.${sk.level}】：召唤【量产剑 Lv.${sw.level}】，场上共 ${allSwords.length} 把量产剑立即齐射造成 ${totalSwDmg} 点伤害并各叠 1 层【金】！`);
+            } else if (sk.id === 'summon_detonate_puppet') {
+                const lv = sk.level * 2;
+                const dp = createFriendlySummon('detonate_puppet', lv, d.spd);
+                battle.summons.push(dp);
+                addBattleLog(battle, `🤖 你释放【召唤引爆傀儡 Lv.${sk.level}】：召唤【引爆傀儡 Lv.${dp.level}】（每回合自动攻击并随机引爆目标可爆发 Debuff，爆发 +100%）！`);
+            } else if (sk.id === 'holy_judgment') {
+                // 神圣天使【神圣审判】：清场上所有 Buff/Debuff 造成 总层数×精神 伤害（每3级保留10%，每10级+100%伤）
+                const keepRatio = Math.min(1, Math.floor((sk.level - 1) / 3) * 0.10);
+                const dmgMult = 1 + Math.floor((sk.level - 1) / 10);
+                let totalLayers = 0;
+                const pLayerKeys = ['synergyStacks', 'stressStacks', 'rapidBurstStacks', 'empowerStacks', 'bloodAuraStacks', 'swordMarkStacks', 'magicEnvStacks', 'shadowStealthStacks', 'rapidFireStacks', 'holyBlessingStacks', 'playerBleedStacks', 'playerPoisonStacks', 'playerMiasmaStacks', 'playerPlagueStacks', 'playerFamineStacks', 'playerGuidedStacks', 'playerHighTempStacks', 'playerHypoStacks', 'playerImbalanceStacks'];
+                pLayerKeys.forEach(k => {
+                    const v = battle[k] || 0;
+                    if (v > 0) {
+                        totalLayers += v;
+                        battle[k] = Math.floor(v * keepRatio);
+                    }
+                });
+                getAliveMonsters(battle).forEach(en => {
+                    ['bleedStacks', 'poisonStacks', 'miasmaStacks', 'fireSpiritFireStacks', 'plagueStacks', 'famineStacks', 'strBuffStacks', 'boneDomainStacks'].forEach(k => {
+                        const v = en[k] || 0;
+                        if (v > 0) {
+                            totalLayers += v;
+                            en[k] = Math.floor(v * keepRatio);
+                        }
+                    });
+                    if (en.wx) {
+                        ['fire', 'water', 'earth', 'metal', 'wood'].forEach(el => {
+                            if (en.wx[el] && en.wx[el].stacks > 0) {
+                                totalLayers += en.wx[el].stacks;
+                                const kept = Math.floor(en.wx[el].stacks * keepRatio);
+                                if (kept > 0) en.wx[el].stacks = kept;
+                                else en.wx[el] = null;
+                            }
+                        });
+                    }
+                });
+                const rawJudge = Math.max(1, Math.round(totalLayers * d.spi * dmgMult));
+                let sumD = 0;
+                getAliveMonsters(battle).forEach(en => {
+                    const dealt = dealPlayerDamageToMonster(battle, en, rawJudge, false, 1.0);
+                    sumD += dealt;
+                    checkMonsterDeathOrPhase(battle, en);
+                });
+                addBattleLog(battle, `👼⚖️ 【神圣审判 Lv.${sk.level}】清算全场 ${totalLayers} 层状态（保留 ${Math.round(keepRatio * 100)}%），对敌方全体共造成 ${sumD} 点圣光裁决伤害！`);
+            } else if (sk.id === 'holy_blessing') {
+                const addL = (1 + Math.floor((sk.level - 1) / 3)) * (hasPlayerClassPassive(p, 'holy_angel') ? 2 : 1);
+                const dur = 10 + (sk.level - 1);
+                battle.holyBlessingStacks = Math.min(10, (battle.holyBlessingStacks || 0) + addL);
+                battle.holyBlessingTurns = Math.max(battle.holyBlessingTurns || 0, dur);
+                battle.holyBlessingLv = sk.level;
+                recordAngelBuffDebuff(battle, 1);
+                addBattleLog(battle, `👼✨ 你释放【神圣庇佑 Lv.${sk.level}】：叠至 ${battle.holyBlessingStacks}/10 层（持续 ${battle.holyBlessingTurns} 回合，免疫攻击并可吸收状态增层）！`);
             } else if (sk.id === 'mind_sync') {
                 const mult = 0.05 * sk.level;
                 const boostVal = Math.max(1, Math.round(d.spi * mult));
@@ -6105,7 +6649,7 @@
                                 spawnFloatingNumber(pRect.cx, pRect.cy - 10, '💨 闪避!', '#38bdf8', '#0284c7', 15);
                                 addBattleLog(battle, `💨 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】，但被你成功闪避！`);
                             } else {
-                                const resRaw = Math.max(fm.spi, fm.atk) * 2 * (resHit.dmgMult || 1.0);
+                                const resRaw = Math.max(1, (battle._lastPlayerSkillDmg || Math.max(fm.spi, fm.atk) * 2)) * (resHit.dmgMult || 1.0);
                                 const resDmg = calcDamageWithDefense(resRaw, effDef, false, 1.0);
                                 const actual = applyIncomingDamageToPlayer(battle, resDmg, fm);
                                 addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】${resHit.tag || ''}，对你造成 ${actual} 点伤害！`);
@@ -6268,11 +6812,8 @@
                         const qmCost = Math.max(1, Math.round(basePubCost * costScale * (p.classId === 'wanfa_tianzun' ? 0.5 : 1.0)));
                         if (p.mp >= qmCost) {
                             p.mp -= qmCost;
-                            const overLv = Math.max(0, (qmLv - 1) - 5);
-                            const dmgBonusMult = 1 + overLv * 0.1;
-                            const tier5 = Math.floor(qmLv / 5);
-                            const coeff = isEnemyBasic ? (0.10 + tier5 * 0.10) : (refLv * (0.05 + tier5 * 0.05));
-                            const rawQm = Math.max(1, Math.round(d.maxMp * coeff * dmgBonusMult));
+                            if (isEnemyBasic) return; // 【以形还形】改为魂力共鸣同款：仅敌方放主动技能时镜像反制
+                            const rawQm = Math.max(1, Math.round(dmg)); // 按敌方该技能同等伤害反击
                             const qmDmg = calcDamageWithDefense(rawQm, attackerMonster.def, false, 1.0);
                             if (qmDmg > 0) {
                                 inflictDirectDamageToMonster(battle, attackerMonster, qmDmg);
@@ -6304,7 +6845,25 @@
                 }
             }
             if (dmg <= 0) return 0;
-                        if (state.run && state.run.mode === 'survival') {
+            // 自定义测试关锁血开关
+            if (state.run && state.run.isCustomSandbox && state.run.customGodMode) {
+                addBattleLog(battle, `🧪 【测试锁血】免疫本次 ${dmg} 点伤害！`);
+                return 0;
+            }
+            // 【神圣庇佑】：免疫下次攻击；若该攻击带 Buff/Debuff 额外获得层数
+            if ((battle.holyBlessingStacks || 0) > 0 && attackerMonster) {
+                battle.holyBlessingStacks -= 1;
+                const extraGain = 1 + Math.floor(((battle.holyBlessingLv || 1) - 1) / 10);
+                const hasCarryStatus = attackerMonster.intentType === 'debuff' || attackerMonster.intentType === 'buff';
+                if (hasCarryStatus) {
+                    battle.holyBlessingStacks = Math.min(10, battle.holyBlessingStacks + extraGain);
+                    addBattleLog(battle, `👼 【神圣庇佑】免疫攻击并吸收状态，额外获得 +${extraGain} 层（当前 ${battle.holyBlessingStacks}/10 层）！`);
+                } else {
+                    addBattleLog(battle, `👼 【神圣庇佑】完美免疫本次攻击（剩余 ${battle.holyBlessingStacks} 层）！`);
+                }
+                return 0;
+            }
+            if (state.run && state.run.mode === 'survival') {
                 state.run.survivalTotalDamageTaken = clampSafeCombatVal((state.run.survivalTotalDamageTaken || 0) + dmg);
             }
             let rem = dmg;
@@ -6443,6 +7002,25 @@
 
             const wasPlayerAlive = p.hp > 0;
             p.hp = Math.max(0, p.hp - rem);
+            // 战士系被动【生死一线】：生命跌破 0 点强制锁 1 血持续 2 回合
+            if (p.hp <= 0 && p.learnedSkills && p.learnedSkills.some(s => s.id === 'life_death_line')) {
+                if ((battle.lifeDeathLineTurns || 0) > 0) {
+                    p.hp = 1;
+                } else if (!battle.lifeDeathLineTriggered) {
+                    battle.lifeDeathLineTriggered = true;
+                    battle.lifeDeathLineTurns = 2;
+                    p.hp = 1;
+                    addBattleLog(battle, `⚔️ 被动【生死一线】触发！强行锁血 1 点持续 2 回合（2 回合内未获胜将直接死亡）！`);
+                }
+            }
+            // 【战争】场上玩家受伤也为其回 10%
+            if (rem > 0) {
+                getAliveMonsters(battle).forEach(wm => {
+                    if (wm.id === 'war_calamity' && wm.hp > 0) {
+                        wm.hp = Math.min(wm.maxHp, wm.hp + Math.max(1, Math.round(rem * 0.10)));
+                    }
+                });
+            }
             if (rem > 0) {
                 onPlayerSpendHp(battle, p, getCombatPlayerStats(battle), rem);
                 triggerHurtShake();
@@ -6676,13 +7254,16 @@
             const aliveTargets = getAliveMonsters(battle);
 
             if (sk.id === 'fire_pyroblast') {
+                const fsSpi = Math.max(1, Math.round((sumUnit.spi || sumUnit.atk || 100) * empMult));
                 const mult = 2.0 + (lv - 1) * 1.0;
-                const dmg = calcDamageWithDefense(effAtk * mult, target.def, true, 1.0);
+                const dmg = calcDamageWithDefense(fsSpi * mult, target.def, true, 1.0);
                 inflictDirectDamageToMonster(battle, target, dmg);
                 if (!(target.invincibleTurns > 0)) {
-                    target.burnStacks = (target.burnStacks || 0) + 1;
+                    target.fireSpiritFireStacks = (target.fireSpiritFireStacks || 0) + 1;
+                    target.fireSpiritFireSpi = Math.max(target.fireSpiritFireSpi || 0, fsSpi);
+                    recordAngelBuffDebuff(battle, 1);
                 }
-                addBattleLog(battle, `🔥 伙伴【${sumUnit.name}】释放【炎爆术 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点无视防御火焰伤害并施加 1 层【燃烧】！`);
+                addBattleLog(battle, `🔥 伙伴【${sumUnit.name}】释放【炎爆术 Lv.${lv}】，对【${target.name}】造成 ${dmg} 点火焰伤害并叠加 1 层火精灵【火】（当前 ${target.fireSpiritFireStacks || 0} 层）！`);
                 triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
@@ -6690,17 +7271,31 @@
                 playSingleImpactVfx(targetRect, 'magic_explosion', `🔥 -${dmg}`);
                 setTimeout(() => triggerMonsterCardVisual(target.uid, 'monster-heavy-anim', `<span class="bg-rose-950 text-amber-300 border-amber-400">🔥 炎爆 -${dmg}</span>`), 30);
             } else if (sk.id === 'fire_ignite') {
+                const fsSpi = Math.max(1, Math.round((sumUnit.spi || sumUnit.atk || 100) * empMult));
                 if (!(target.invincibleTurns > 0)) {
-                    target.burnStacks = (target.burnStacks || 0) + 1;
+                    target.fireSpiritFireStacks = (target.fireSpiritFireStacks || 0) + 1;
+                    target.fireSpiritFireSpi = Math.max(target.fireSpiritFireSpi || 0, fsSpi);
+                    recordAngelBuffDebuff(battle, 1);
                 }
-                const burnDmg = (target.burnStacks || 1) * 500;
-                inflictDirectDamageToMonster(battle, target, burnDmg);
-                addBattleLog(battle, `💥 伙伴【${sumUnit.name}】释放【点燃 Lv.${lv}】：叠加至 ${target.burnStacks || 1} 层【燃烧】并立即引爆造成 ${burnDmg} 点伤害！`);
+                let totalIgniteDmg = 0;
+                // 触发火精灵独立【火】（不清零层数）
+                if ((target.fireSpiritFireStacks || 0) > 0) {
+                    const fsDmg = Math.max(1, Math.round((target.fireSpiritFireSpi || fsSpi) * target.fireSpiritFireStacks));
+                    inflictDirectDamageToMonster(battle, target, fsDmg);
+                    totalIgniteDmg += fsDmg;
+                }
+                // 若同时挂有玩家【火】，同步触发玩家【火】（不清零层数）
+                if (target.wx && target.wx.fire && target.wx.fire.stacks > 0) {
+                    const pFireDmg = Math.max(1, Math.round(d.spi * target.wx.fire.stacks));
+                    inflictDirectDamageToMonster(battle, target, pFireDmg);
+                    totalIgniteDmg += pFireDmg;
+                }
+                addBattleLog(battle, `💥 伙伴【${sumUnit.name}】释放【点燃 Lv.${lv}】：不清除层数同步触发火精灵【火】(${target.fireSpiritFireStacks || 0}层)${(target.wx && target.wx.fire) ? `+玩家【火】(${target.wx.fire.stacks}层)` : ''}，共造成 ${totalIgniteDmg} 点伤害！`);
                 triggerFollowUpPursuits(battle, target, p, { fromSummon: true });
                 checkBearCounterAttack(battle, target);
                 checkMonsterDeathOrPhase(battle, target);
                 playSignatureSfx('magic_explosion');
-                playSingleImpactVfx(targetRect, 'magic_explosion', `🔥-${burnDmg}`);
+                playSingleImpactVfx(targetRect, 'magic_explosion', `🔥-${totalIgniteDmg}`);
             } else if (sk.id === 'stone_crush') {
                 const mult = 2.0 + (lv - 1) * 0.5;
                 const dmg = calcDamageWithDefense(effDef * mult, target.def, false, 1.0);
@@ -7023,6 +7618,31 @@
                         addBattleLog(battle, `🔥 天灾【温度失衡】触发被动【热寂】：场上无【失衡】Debuff，满血满蓝复活！`);
                         return;
                     }
+                }
+                // 【板块运动】被动【地壳重塑】：死后复活 2 次并随机切换形态（可能变成相同形态）
+                if (m.id === 'plate_tectonics_disaster' && (m.plateRevivesLeft || 0) > 0) {
+                    m.plateRevivesLeft -= 1;
+                    const forms = ['quake', 'volcano', 'tsunami'];
+                    const formNames = { quake: '地震', volcano: '火山爆发', tsunami: '海啸' };
+                    m.plateForm = forms[Math.floor(Math.random() * 3)];
+                    m.name = `板块运动·${formNames[m.plateForm]}（天灾）`;
+                    m.hp = m.maxHp;
+                    m.mp = m.maxMp;
+                    addBattleLog(battle, `🌍 天灾【板块运动】触发【地壳重塑】：满状态复活并切换为【${formNames[m.plateForm]}】形态（剩余复活 ${m.plateRevivesLeft} 次）！`);
+                    return;
+                }
+                // 【战争】被动【战争】：场上有人死亡回复其生命上限 10%
+                getAliveMonsters(battle).forEach(wm => {
+                    if (wm.id === 'war_calamity' && wm.hp > 0 && wm.uid !== m.uid) {
+                        const deathHeal = Math.max(1, Math.round((m.maxHp || 100) * 0.10));
+                        wm.hp = Math.min(wm.maxHp, wm.hp + deathHeal);
+                    }
+                });
+                // 【战奴】死后【同归于尽】
+                if (m.id === 'war_slave_elite' && !battle._inWarCascade && p.hp > 0) {
+                    const boomD = Math.max(1, (m.def || 20) * 2);
+                    applyIncomingDamageToPlayer(battle, boomD, m, false);
+                    addBattleLog(battle, `💥 【战奴】触发【同归于尽】，对你造成 ${boomD} 点伤害！`);
                 }
                 // 【恒星】被动【凋零】与【十日凌天】全灭触发
                 if (m.id === 'star_hero') {
@@ -9134,6 +9754,7 @@
            if (battle.playerThornsStanceTurns > 0) battle.playerThornsStance = true;
        }
        if (battle.superArmorTurns > 0) battle.superArmorTurns -= 1;
+            runAutoSummonsAndRoundEndHooks(battle);
        if (battle.condenseTurns > 0) battle.condenseTurns -= 1;
        if (battle.swiftMotionTurns > 0) battle.swiftMotionTurns -= 1;
        if (battle.battleSenseTurns > 0) battle.battleSenseTurns -= 1;
@@ -9600,4 +10221,107 @@
             savePersistedGameData();
             showToast('💔 你的生命值归零，请查看战败死因复盘报告！');
             renderRunView();
+        }
+
+
+
+        // 自动召唤物（量产剑 / 引爆傀儡）回合自动攻击 + 延迟【燎原】引爆 + 【生死一线】倒计时
+        function runAutoSummonsAndRoundEndHooks(battle) {
+            if (!battle || !state.run || !state.run.player) return;
+            const p = state.run.player;
+            const d = getCombatPlayerStats(battle);
+            // 1. 自动召唤物（量产剑 & 引爆傀儡）
+            const autoSums = getAliveSummons(battle).filter(s => s.autoAttack);
+            autoSums.forEach(s => {
+                const t = getValidTargetMonster(battle) || getAliveMonsters(battle)[0];
+                if (!t || t.hp <= 0) return;
+                const dmg = calcDamageWithDefense(s.atk, t.def, false, 1.0);
+                if (dmg > 0) inflictDirectDamageToMonster(battle, t, dmg);
+                if (s.type === 'mass_sword') {
+                    if (!t.wx) t.wx = {};
+                    if (!t.wx.metal) t.wx.metal = { stacks: 0, turns: 3, double: false };
+                    t.wx.metal.stacks = Math.min(5, t.wx.metal.stacks + 1);
+                    recordAngelBuffDebuff(battle, 1);
+                    addBattleLog(battle, `⚔️ 自动召唤物【量产剑】自动攻击【${t.name}】造成 ${dmg} 点伤害并施加 1 层【金】！`);
+                } else if (s.type === 'detonate_puppet') {
+                    const burstable = [];
+                    if (t.wx) ['fire', 'water', 'earth', 'metal', 'wood'].forEach(el => { if (t.wx[el] && t.wx[el].stacks > 0) burstable.push(el); });
+                    if ((t.fireSpiritFireStacks || 0) > 0) burstable.push('fs_fire');
+                    if (burstable.length > 0) {
+                        const pick = burstable[Math.floor(Math.random() * burstable.length)];
+                        if (pick === 'fs_fire') {
+                            const bd = Math.round((t.fireSpiritFireSpi || 100) * t.fireSpiritFireStacks * 3 * 2 * 2);
+                            inflictDirectDamageToMonster(battle, t, bd);
+                            t.fireSpiritFireStacks = (t.sparkFireTurns || 0) > 0 ? 1 : 0;
+                            addBattleLog(battle, `🤖 【引爆傀儡】攻击并引爆【火精灵之火】（效果+100%），造成 ${bd} 点爆发伤害！`);
+                        } else {
+                            const db = t.wx[pick];
+                            const bd = Math.round(d.spi * db.stacks * Math.max(1, db.turns || 3) * 2 * 2);
+                            inflictDirectDamageToMonster(battle, t, bd);
+                            if (pick === 'fire' && (t.sparkFireTurns || 0) > 0) db.stacks = 1;
+                            else t.wx[pick] = null;
+                            addBattleLog(battle, `🤖 【引爆傀儡】攻击并随机引爆【${pick}】（效果+100%），造成 ${bd} 点爆发伤害！`);
+                        }
+                    } else {
+                        addBattleLog(battle, `🤖 自动召唤物【引爆傀儡】攻击【${t.name}】造成 ${dmg} 点伤害（暂无可爆发 Debuff）！`);
+                    }
+                }
+                checkMonsterDeathOrPhase(battle, t);
+            });
+
+            // 2. 延迟【燎原】下回合自动引爆【火】 + 【星火】/【毒箭】回合倒计时
+            getAliveMonsters(battle).forEach(m => {
+                if ((m.wildfirePendingWood || 0) > 0 && m.hp > 0) {
+                    const wfMult = 1 + (m.wildfireBonusPct || 200) / 100;
+                    let wfDmg = 0;
+                    if (m.wx && m.wx.fire && m.wx.fire.stacks > 0) {
+                        const bd = Math.round(d.spi * m.wx.fire.stacks * Math.max(1, m.wx.fire.turns || 3) * 2 * wfMult);
+                        inflictDirectDamageToMonster(battle, m, bd);
+                        wfDmg += bd;
+                        if ((m.sparkFireTurns || 0) > 0) m.wx.fire.stacks = 1;
+                        else m.wx.fire = null;
+                    }
+                    if ((m.fireSpiritFireStacks || 0) > 0) {
+                        const bd2 = Math.round((m.fireSpiritFireSpi || 100) * m.fireSpiritFireStacks * 3 * 2 * wfMult);
+                        inflictDirectDamageToMonster(battle, m, bd2);
+                        wfDmg += bd2;
+                        m.fireSpiritFireStacks = (m.sparkFireTurns || 0) > 0 ? 1 : 0;
+                    }
+                    m.wildfirePendingWood = 0;
+                    if (wfDmg > 0) {
+                        addBattleLog(battle, `🌿🔥 【燎原】延迟引爆生效！对【${m.name}】造成 ${wfDmg} 点火焰爆发伤害！`);
+                        checkMonsterDeathOrPhase(battle, m);
+                    }
+                }
+                if ((m.sparkFireTurns || 0) > 0) m.sparkFireTurns -= 1;
+                if ((m.poisonTurns || 0) > 0) {
+                    m.poisonTurns -= 1;
+                    if (m.poisonTurns <= 0) m.poisonStacks = 0;
+                }
+                if ((m.warCrimeDrTurns || 0) > 0) m.warCrimeDrTurns -= 1;
+            });
+
+            // 3. 失温 10 层满层立即引爆扣行动并清层
+            if ((battle.playerHypoStacks || 0) >= 10) {
+                battle.playerHypoStacks = 0;
+                battle.playerHypoPenActs = (battle.playerHypoPenActs || 0) + 3;
+                addBattleLog(battle, `❄️ 【失温】叠满 10 层引爆并清零：下回合行动次数 -3（不足则跳过回合）！`);
+            }
+
+            // 4. 【净化心灵】与【神圣庇佑】与【生死一线】倒计时
+            if ((battle.mindPurifyTurns || 0) > 0) {
+                battle.mindPurifyTurns -= 1;
+                if (battle.mindPurifyTurns <= 0) battle.mindPurifyCharges = 0;
+            }
+            if ((battle.holyBlessingTurns || 0) > 0) {
+                battle.holyBlessingTurns -= 1;
+                if (battle.holyBlessingTurns <= 0) battle.holyBlessingStacks = 0;
+            }
+            if ((battle.lifeDeathLineTurns || 0) > 0) {
+                battle.lifeDeathLineTurns -= 1;
+                if (battle.lifeDeathLineTurns <= 0 && getAliveMonsters(battle).length > 0 && p.hp > 0) {
+                    p.hp = 0;
+                    addBattleLog(battle, `💀 【生死一线】2 回合锁血期限已到且仍未获胜，力竭倒下！`);
+                }
+            }
         }

@@ -122,7 +122,7 @@
                 desc: '（全职业通用被动）第 1 回合必定优先行动！'
             },
             law_passive: {
-                id: 'law_passive',
+                id: 'law_passive', maxLevelBase: 1,
                 name: '规律',
                 isPublic: true,
                 isPassive: true,
@@ -133,11 +133,11 @@
             },
             purify_soundwave: {
                 id: 'purify_soundwave',
-                name: '净化声波',
+                name: '净化心灵',
                 isPublic: true,
                 allowedClasses: null,
-                dropSource: '强盗（精英 5%）',
-                desc: '（全职业通用）随机净化自身 2 个 Debuff，并随机驱散敌方 1 个 Buff（每级驱散敌方 Buff +1）。'
+                dropSource: '强盗（精英 5%）/ 自选技能书',
+                desc: '（全职业通用）对自己释放：消除1个Debuff（超10层减10层），并挂3回合Buff自动净化接下来第1个被施加的Debuff；每级净化层数+1、每3级持续+1回、每5级自净数+1、每10级Buff净化数+1。'
             },
             mind_sync: {
                 id: 'mind_sync',
@@ -188,7 +188,7 @@
                 exclusiveDesc: '【法师】五行所有数值全部翻倍；【牧师】5道全为【木行】且每次触发对全体友方生效。'
             },
             domain_passive: {
-                id: 'domain_passive',
+                id: 'domain_passive', maxLevelBase: 1,
                 name: '领域',
                 isPublic: true,
                 isPassive: true,
@@ -211,9 +211,10 @@
                 name: '霸体',
                 isPublic: true,
                 highSelectOnly: true,
+                maxLevelBase: 1,
                 allowedClasses: null,
                 dropSource: '仅限【三级自选技能书】自选学习',
-                desc: '（高级稀有·仅三级自选）开局自动触发1回合；主动使用后3回合内免疫一切 Debuff 且受到的伤害 -30%。'
+                desc: '（高级稀有·不可升级·仅三级自选）开局自动触发1回合；主动使用后3回合内免疫一切 Debuff 与斩杀，且受到的所有类型伤害 -30%。'
             },
             pursuit_combo: {
                 id: 'pursuit_combo',
@@ -229,9 +230,113 @@
                 id: 'skillful_force',
                 name: '巧劲',
                 isPublic: true,
+                highSelectOnly: true,
+                allowedClasses: null,
+                dropSource: '仅限【三级自选技能书】自选学习',
+                desc: '（高级稀有·仅三级自选）消耗50%最大蓝量与50%最大生命，免疫接下来10次所有类型伤害，并获得最高主属性×1的护盾；每级-5%血蓝消耗（最低10%），每3级护盾+1倍。'
+            },
+            block_shield: {
+                id: 'block_shield',
+                name: '格挡',
+                isPublic: true,
                 allowedClasses: null,
                 dropSource: '自选技能书',
-                desc: '（全职业通用）消耗50%最大蓝量与50%最大生命，免疫接下来10次所有类型伤害，并获得最高主属性×1的护盾；每级-5%血蓝消耗（最低10%），每3级护盾+1倍。'
+                desc: '（全职业通用）对自己施加 最高五维主属性×5 的护盾；每级提高 1 倍效果，达到 15 级时开局自动施加 1 次。'
+            },
+            life_death_line: {
+                id: 'life_death_line',
+                name: '生死一线',
+                isPublic: true,
+                isPassive: true,
+                classExclusiveTier2: true,
+                maxLevelBase: 1,
+                allowedClasses: ['warrior'],
+                dropSource: '仅限【二级及以上自选技能书】（战士体系专属）',
+                desc: '（战士系被动·不可升级·二级自选+）生命跌破 0 点时强制锁定在 1 血持续 2 回合，2 回合过后若仍未胜利则直接死亡。'
+            },
+            ignite_fire: {
+                id: 'ignite_fire',
+                name: '引火',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['mage'],
+                dropSource: '仅限【二级及以上自选技能书】（法师体系专属）',
+                desc: '（法师系专属·二级自选+）直接引爆敌人身上的【火】，由此技能导致的爆发效果 +200%；每 5 级额外 +1 倍爆发效果。'
+            },
+            spark_fire: {
+                id: 'spark_fire',
+                name: '星火',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['mage'],
+                dropSource: '仅限【二级及以上自选技能书】（法师体系专属）',
+                desc: '（法师系专属·二级自选+）施加1层Debuff持续3回合（不可叠加）：每次【火】爆发强行保留1层【火】，且【火】叠加上限与自然爆发门槛提至10层；每级+1回合，每3级上限+1。'
+            },
+            borrow_fire: {
+                id: 'borrow_fire',
+                name: '借火',
+                isPublic: true,
+                classExclusiveTier2: true,
+                maxLevelBase: 1,
+                allowedClasses: ['mage'],
+                dropSource: '仅限【二级及以上自选技能书】（法师体系专属）',
+                desc: '（法师系专属·不可升级·二级自选+）消除敌方身上所有【火】，并为其叠加同等层数的【土】。'
+            },
+            wildfire_spread: {
+                id: 'wildfire_spread',
+                name: '燎原',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['mage'],
+                dropSource: '仅限【二级及以上自选技能书】（法师体系专属）',
+                desc: '（法师系专属·二级自选+）对敌方施加3层【木】，延迟到下回合才引爆【火】；若此前被其他效果引爆则立刻同步再爆一次且两次均算本技引爆，由此【木】导致的【火】爆发伤害 +200%；每级+1层【木】，每5级火爆发+100%。'
+            },
+            interrupt_skill: {
+                id: 'interrupt_skill',
+                name: '打断',
+                isPublic: true,
+                classExclusiveTier2: true,
+                maxLevelBase: 1,
+                allowedClasses: ['tank'],
+                dropSource: '仅限【二级及以上自选技能书】（坦克体系专属）',
+                desc: '（坦克系专属·不可升级·二级自选+）选定 1 名敌方，若其下回合使用的是技能，则直接跳过敌方 1 个回合。'
+            },
+            predict_dodge: {
+                id: 'predict_dodge',
+                name: '预判',
+                isPublic: true,
+                classExclusiveTier2: true,
+                maxLevelBase: 1,
+                allowedClasses: ['archer'],
+                dropSource: '仅限【二级及以上自选技能书】（射手体系专属）',
+                desc: '（射手系专属·不可升级·二级自选+）选定 1 名敌方，若其下回合使用的是技能，则必定闪避该技能。'
+            },
+            mass_purify: {
+                id: 'mass_purify',
+                name: '全体净化',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['priest'],
+                dropSource: '仅限【二级及以上自选技能书】（牧师体系专属）',
+                desc: '（牧师系专属·二级自选+）净化我方全体 1 个 Debuff（超 10 层只减 10 层）；每级净化层数上限 +1，每 10 级净化数量 +1。'
+            },
+            summon_mass_sword: {
+                id: 'summon_mass_sword',
+                name: '召唤量产剑',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['priest'],
+                dropSource: '仅限【二级及以上自选技能书】（牧师体系专属）',
+                desc: '（牧师系专属·二级自选+）召唤1把【量产剑（每级100血/20攻/10速/10闪/10命）】：被动【自动】每回合自动普攻，【剑】每次攻击施加1层【金】；每次召唤时场上所有量产剑立即自动攻击1次。'
+            },
+            summon_detonate_puppet: {
+                id: 'summon_detonate_puppet',
+                name: '召唤引爆傀儡',
+                isPublic: true,
+                classExclusiveTier2: true,
+                allowedClasses: ['priest'],
+                dropSource: '仅限【二级及以上自选技能书】（牧师体系专属）',
+                desc: '（牧师系专属·二级自选+）召唤1只【引爆傀儡（每级200血/15速/10攻）】：被动【自动】每回合自动普攻，【引爆】每次攻击随机引爆目标身上1个可爆发Debuff且本次爆发效果 +100%。'
             },
             summon_pursuer: {
                 id: 'summon_pursuer',
@@ -369,7 +474,7 @@
             slippery_foot: {
 
                 id: 'slippery_foot', classId: 'ballista', isAdvSkill: true, name: '脚滑',
-                desc: '下回合获得 90% 独立技能闪避几率，但如果依然被命中，下回合行动次数 -1。'
+                desc: '下回合获得 90% 独立技能闪避几率（每5级+1%最高99%），若依然被命中则下回合行动次数 -1（每20级+1次受击才扣行动）。'
             },
 
             rapid_reload: {
@@ -540,11 +645,11 @@
             },
             // ==================== 万法天尊专属技能 ====================
             all_methods: {
-                id: 'all_methods', classId: 'wanfa_tianzun', isHighSkill: true, name: '万法',
+                id: 'all_methods', maxLevelBase: 1, classId: 'wanfa_tianzun', isHighSkill: true, name: '万法',
                 desc: '仅满万能(100%)时可用，消耗当前所有万能一次性释放所有已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外使全技能等级上限 +10！'
             },
             contemplate_all: {
-                id: 'contemplate_all', classId: 'wanfa_tianzun', isHighSkill: true, name: '观想万物',
+                id: 'contemplate_all', maxLevelBase: 1, classId: 'wanfa_tianzun', isHighSkill: true, name: '观想万物',
                 desc: '立即跳过本回合剩余行动，回复 100% 所有万能！'
             },
             // ==================== 狙击手 / 神枪手 / 命运我定 专属技能 ====================
@@ -561,15 +666,15 @@
                 desc: '施加3回合Buff：敌方每次造成伤害时减免 命中×1 伤害，若低于0则反击造成 命中×1 伤害；每级+1回合、每3级+0.5倍。'
             },
             precision_hit: {
-                id: 'precision_hit', classId: 'gunslinger', isAdvSkill: true, name: '精准命中',
+                id: 'precision_hit', maxLevelBase: 1, classId: 'gunslinger', isAdvSkill: true, name: '精准命中',
                 desc: '消耗10点精准施加本战Buff：每次造成伤害额外附加 精准数×命中 的伤害。'
             },
             destined_hit: {
-                id: 'destined_hit', classId: 'destiny_master', isHighSkill: true, name: '命中注定',
+                id: 'destined_hit', maxLevelBase: 1, classId: 'destiny_master', isHighSkill: true, name: '命中注定',
                 desc: '仅满精准可用，消耗全部精准：未觉醒时发动5段独立攻击且每段90%(命运95%)概率追加1段；觉醒后无限连续攻击直到敌方闪避（所有怪物固定保留1%闪避），第N段造成 命中×N 伤害！'
             },
             roll_dice: {
-                id: 'roll_dice', classId: 'destiny_master', isHighSkill: true, name: '丢筛子',
+                id: 'roll_dice', maxLevelBase: 1, classId: 'destiny_master', isHighSkill: true, name: '丢筛子',
                 desc: '消耗10点精准：20%扣光敌方闪避，20%扣光敌方命中，59%造成 命中×精准/10 伤害，1%全部效果同时触发（受【命运】偏向加成！）。'
             },
             // ==================== 新增 8 个进阶职业专属技能 ====================
@@ -614,8 +719,8 @@
                 desc: '（不可升级）跳过下回合，立即回复 100% 剑气！'
             },
             qi_mirror: {
-                id: 'qi_mirror', classId: 'qi_master', isAdvSkill: true, isPassive: true, name: '以形还形',
-                desc: '（被动）受击时消耗标准公共蓝耗（按对方技能等级/普攻按本技能等级，蓝不够不放），发动 1 次反击造成 Lv×真气上限×5%（普攻为 10%）；每级耗蓝-10%最低50%后增伤+10%，每5级系数+5%/+10%。'
+                id: 'qi_mirror', maxLevelBase: 1, classId: 'qi_master', isAdvSkill: true, isPassive: true, name: '以形还形',
+                desc: '（被动·不可升级）敌方释放主动技能时，消耗对应蓝量同步镜像反制，造成与敌方该技能同等的伤害。'
             },
             qi_pressure: {
                 id: 'qi_pressure', classId: 'qi_master', isAdvSkill: true, name: '以气压人',
@@ -646,7 +751,7 @@
                 desc: '对自己施加1层Buff（不可叠加）：每次追击额外追击1次；每5级额外追击次数+1。'
             },
             rapid_fire_passive: {
-                id: 'rapid_fire_passive', classId: 'myriad_arrows', isAdvSkill: true, isPassive: true, name: '速射',
+                id: 'rapid_fire_passive', maxLevelBase: 1, classId: 'myriad_arrows', isAdvSkill: true, isPassive: true, name: '速射',
                 desc: '（被动）每对敌方发出10次攻击叠加1层Buff（速度+20%），持续至某个回合结束时攻击次数少于10次则清零。'
             },
             finishing_blow: {
@@ -680,6 +785,14 @@
             arrow_swift_motion: {
                 id: 'arrow_swift_motion', classId: 'arrow_sun_moon', isHighSkill: true, name: '速动',
                 desc: '消耗40%最大蓝量，本回合行动次数×2；每级-1%消耗（最低10%），达最低后每5级额外获得1次行动次数。'
+            },
+            holy_judgment: {
+                id: 'holy_judgment', classId: 'holy_angel', isHighSkill: true, name: '神圣审判',
+                desc: '清除场上所有 Buff 与 Debuff，对敌方造成 场上总层数×精神强度 的伤害；每3级保留10% Buff/Debuff，每10级伤害 +100%。'
+            },
+            holy_blessing: {
+                id: 'holy_blessing', classId: 'holy_angel', isHighSkill: true, name: '神圣庇佑',
+                desc: '施加1层Buff（上限10层，持续10回合）：免疫下次受到的攻击，若该攻击带有Buff/Debuff则额外获得1层【神圣庇佑】；每级+1回合、每3级施加+1层、每10级额外获得+1层（觉醒：持有期间被施加的Debuff持续无限且不爆发）。'
             }
         };
         const ALL_SKILLS = { ...PUBLIC_SKILLS, ...CLASS_SKILLS };

@@ -66,6 +66,11 @@
             { id: 'ach_epic2_hell', cat: 'epic', name: '血族终焉', tier: 'purple', cond: '通关史诗剧情～2地狱模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
             { id: 'ach_epic2_inhuman', cat: 'epic', name: '破除盲从', tier: 'gold', cond: '通关史诗剧情～2非人（人祸）模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
             { id: 'ach_epic2_transcend', cat: 'epic', name: '热寂支配者', tier: 'red', cond: '通关史诗剧情～2超越（天灾）模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 } },
+            { id: 'ach_epic3_hard', cat: 'epic', name: '初入魔界', tier: 'blue', cond: '通关史诗剧情～3困难模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic3_challenge', cat: 'epic', name: '元素试炼者', tier: 'blue', cond: '通关史诗剧情～3挑战模式', bonusText: '攻击力+3', stats: { atk: 3 } },
+            { id: 'ach_epic3_hell', cat: 'epic', name: '五行破晓', tier: 'purple', cond: '通关史诗剧情～3地狱模式', bonusText: '攻击力+4，速度+1', stats: { atk: 4, spd: 1 } },
+            { id: 'ach_epic3_inhuman', cat: 'epic', name: '止戈为武', tier: 'gold', cond: '通关史诗剧情～3非人（人祸）模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
+            { id: 'ach_epic3_transcend', cat: 'epic', name: '板块支配者', tier: 'red', cond: '通关史诗剧情～3超越（天灾）模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 } },
             { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-5）非人模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 }, multiEpic: 'inhuman' },
             { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-5）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 }, multiEpic: 'transcend' },
 
@@ -122,7 +127,11 @@
             },
             equippedAchievementId: null,
             achievementStatsEnabled: true,
-            activeSpecConversion: null, // 'ach_spec_spi' | 'ach_spec_def' | 'ach_spec_vit' | 'ach_spec_spd' | 'ach_spec_hit' | null
+            activeSpecConversion: null,
+            seenChangelogVersion: null,
+            customStagePreset: null,
+            homeNavTab: 'stages',
+            epicStagesExpanded: false, // 'ach_spec_spi' | 'ach_spec_def' | 'ach_spec_vit' | 'ach_spec_spd' | 'ach_spec_hit' | null
             achievementCatFilter: 'all',
             unlockedAwakenedClasses: {},
             selectedAwakenedStart: false,

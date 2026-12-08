@@ -585,14 +585,20 @@
                 </button>
             </section>
 
-            <!-- 首页最底部常驻双导航栏：关卡选择 / 勋章商店 -->
-            <nav id="home-bottom-nav" class="px-4 py-2.5 pb-5 bg-slate-950/95 border-t border-slate-800 grid grid-cols-2 gap-2.5 z-20 flex-shrink-0">
-                <button id="btn-home-nav-stages" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center space-x-1.5">
-                    <span>🗺️ 关卡选择</span>
+            <!-- 首页最底部常驻四导航栏：关卡 / 挑战 / 联机 / 商店 -->
+            <nav id="home-bottom-nav" class="px-3 py-2 pb-5 bg-slate-950/95 border-t border-slate-800 grid grid-cols-4 gap-1.5 z-20 flex-shrink-0">
+                <button id="btn-home-nav-stages" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center gap-1">
+                    <span>🗺️ 关卡</span>
                 </button>
-                <button id="btn-home-nav-shop" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center space-x-1.5">
+                <button id="btn-home-nav-challenge" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/40 font-black text-xs transition flex items-center justify-center gap-1">
+                    <span>⚔️ 挑战</span>
+                </button>
+                <button id="btn-home-nav-online" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 font-black text-xs transition flex items-center justify-center gap-1">
+                    <span>🌐 联机</span>
+                </button>
+                <button id="btn-home-nav-shop" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center gap-1">
                     <span>🏪 商店</span>
-                    <span id="home-nav-medal-badge" class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-black">🏅0</span>
+                    <span id="home-nav-medal-badge" class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">🏅0</span>
                 </button>
             </nav>
         </div>

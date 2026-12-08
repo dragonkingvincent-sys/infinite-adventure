@@ -435,6 +435,7 @@
                 if (classId === 'war_god_demon') return 'warrior';
                 if (classId === 'arrow_sun_moon') return 'archer';
                 if (classId === 'destiny_master') return 'sniper';
+                if (classId === 'holy_angel') return 'priest';
                 const cls = (typeof CLASSES !== 'undefined' && Array.isArray(CLASSES))
                     ? CLASSES.find(c => c.id === classId)
                     : getClassConfig(classId);

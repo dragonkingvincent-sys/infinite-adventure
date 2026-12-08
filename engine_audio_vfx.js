@@ -1529,3 +1529,47 @@
             });
         }
 
+
+
+        // =========================================================================
+        // 战斗打击感改良：超过10次同伤连击合并显示（伤害×次数，字体随次数放大，特效最多10次）
+        // + 格挡/反击/最后一击慢动作演出
+        // =========================================================================
+        function playCondensedMultiHitVfx(targetRect, vfxType, perHitDmg, hitCount, labelPrefix = '') {
+            if (!targetRect || hitCount <= 0) return;
+            const cappedVfx = Math.min(10, hitCount);
+            const gap = (state && state.battleSpeed === 2) ? 45 : 75;
+            for (let i = 0; i < cappedVfx; i++) {
+                setTimeout(() => {
+                    if (typeof playSingleImpactVfx === 'function') {
+                        const showLbl = (hitCount <= 10) ? `${labelPrefix}-${perHitDmg}` : '';
+                        playSingleImpactVfx(targetRect, vfxType || 'slash', showLbl);
+                    }
+                }, i * gap);
+            }
+            if (hitCount > 10 && typeof spawnFloatingNumber === 'function') {
+                const scaleFont = Math.min(34, 18 + Math.floor(Math.log2(hitCount) * 3));
+                setTimeout(() => {
+                    spawnFloatingNumber(
+                        targetRect.cx,
+                        targetRect.cy - 14,
+                        `${labelPrefix}${perHitDmg} × ${hitCount}`,
+                        '#fde047',
+                        '#b45309',
+                        scaleFont
+                    );
+                }, cappedVfx * gap);
+            }
+        }
+        function playSlowMoActionVfx(targetRect, vfxType, label, isFinishBlow = false) {
+            if (!targetRect) return;
+            const delay = isFinishBlow ? 220 : 150;
+            setTimeout(() => {
+                if (typeof playSingleImpactVfx === 'function') {
+                    playSingleImpactVfx(targetRect, vfxType || (isFinishBlow ? 'heavy_slash' : 'shield'), label);
+                }
+                if (isFinishBlow && typeof spawnFloatingNumber === 'function') {
+                    spawnFloatingNumber(targetRect.cx, targetRect.cy - 18, label || '💥 终结一击!', '#facc15', '#991b1b', 24);
+                }
+            }, delay);
+        }

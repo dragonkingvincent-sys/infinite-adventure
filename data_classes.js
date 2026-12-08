@@ -99,10 +99,12 @@
             { id: 'story_5', name: '剧情～5（1-60关）', open: true, reqStage: 'story_4', tag: '需通关剧情4', subText: '共 60 关 · 40关后解锁【末地】道路与末地传送门 · 第 60 关终极英雄【末地终焉】' },
             { id: 'epic_1', name: '史诗～1（1-110关·可联机）', open: true, isEpic: true, reqStage: 'story_5', reqMinDiff: 'hard', tag: '需剧情5困难以上', subText: '共 110 关 · 最低困难难度（非人/超越专属终极首领）· 50关后解锁【时空乱流】· 支持 2-4 人联机！' },
             { id: 'epic_2', name: '史诗～2（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_1', reqMinDiff: 'hard', tag: '需史诗1困难以上', subText: '共 110 关 · 80关后解锁【废弃教堂】· 110关终极【血族】/ 非人【盲从】/ 超越【温度失衡】！' },
-            { id: 'daily', name: '每日挑战（含自定义）', open: true, tag: '已开放', subText: '默认挑战剧情～5（1-60关），也可自选任意已解锁关卡与每日词条（自定义不计入每日榜）' },
-            { id: 'damage', name: '伤害挑战（1-4关·无难度）', open: true, noDiffSelect: true, tag: '已开放', subText: '共 4 关（10万/100万/1000万/3只无限血傀儡·闪避100/200/300）· 战斗上限10^20，结算累计上限10^30 · 按职业排行' },
-            { id: 'survival', name: '生存挑战（1-4关·无难度）', open: true, noDiffSelect: true, tag: '已开放', subText: '共 4 关（第4关无限生存，每100回合全属性+100%）· 按初阶职业与万法天尊排行' },
-            { id: 'endless', name: '挑战无限（自动升阶·无难度）', open: true, noDiffSelect: true, tag: '已开放', subText: '1-50普通 / 51-100困难 / 101-500地狱 / 501+非人 · 100层起【圣地】转职 · 按职业排行' }
+            { id: 'epic_3', name: '史诗～3（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_2', reqMinDiff: 'hard', tag: '需史诗2困难以上', subText: '共 110 关 · 100关后解锁【魔界】· 110关终极【元素生命（五行）】/ 非人【战争】/ 超越【板块运动】！' },
+            { id: 'custom', name: '自定义测试关（沙盒模式）', open: true, isCustom: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '自由选择已解锁职业、技能与图鉴怪物测试配置（自动记住上次预设，不计入排行榜与成就）' },
+            { id: 'daily', name: '每日挑战（含自定义）', open: true, reqStage: 'story_5', tag: '需通关剧情5', subText: '默认挑战剧情～5（1-60关），也可自选任意已解锁关卡与每日词条（自定义不计入每日榜）' },
+            { id: 'damage', name: '伤害挑战（1-4关·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '共 4 关（已有第4关记录可直接跳至第4关）· 战斗上限10^20，结算累计上限10^30 · 按职业排行' },
+            { id: 'survival', name: '生存挑战（1-4关·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '共 4 关（已有第4关记录可直接跳至第4关，第4关每100回全属性+100%）· 按职业排行' },
+            { id: 'endless', name: '挑战无限（自动升阶·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '1-50普通 / 51-100困难 / 101-500地狱 / 501-1000非人 / 1001+超越 · 支持100层与每千层跳层开打！' }
         ];
 
         const DIFF_CLEAR_ORDER = ['easy', 'normal', 'hard', 'challenge', 'hell', 'inhuman', 'transcend'];
@@ -773,6 +775,21 @@
                 passiveText: '【走位风骚】：敌方每次行动未对你造成伤害则下回合行动+1；【日月同陨】：连发+2次(觉醒+3)/装弹伤害转速度且速+300%并无视50%防闪(觉醒100%)/速度就是力量附带2次(觉醒3次×1.5)。',
                 exclusiveSkills: ['arrow_god', 'arrow_swift_motion'],
                 desc: '【高级职业】仅限射手进阶职业（弩炮手/万箭）在圣地转职解锁 · 被动【走位风骚】【日月同陨】，专属【箭神】【速动】'
+            },
+            {
+                id: 'holy_angel', name: '神圣天使', isHighTier: true, baseClassId: 'priest', energyName: '圣力', unlockedDefault: false,
+                base: { hp: 1000, mp: 1800, atk: 0, def: 0, spd: 60, spi: 160, hit: 0, eva: 0 },
+                initDims: { str: 5, vit: 15, agi: 10, int: 30, wis: 40 },
+                dimDesc: {
+                    str: '+6攻击、+20生命、+4命中',
+                    vit: '+60生命、+2防御、+20圣力',
+                    agi: '+7速度、+2命中、+4闪避',
+                    int: '+70圣力、+2精神强度、+2闪避',
+                    wis: '+8精神强度、+10圣力、+2命中'
+                },
+                passiveText: '【神圣】：Debuff对自己影响-90%，施加的Buff效果+100%（觉醒：伤害与减属性类Debuff效果完全反转）；【天使】：场上每次有人施加Buff/Debuff使下回合行动次数+1（群体与单次多层均计1次）。',
+                exclusiveSkills: ['holy_judgment', 'holy_blessing'],
+                desc: '【高级职业】仅限牧师进阶职业（召唤师/审判者）在圣地转职解锁 · 被动【神圣】【天使】，专属【神圣审判】【神圣庇佑】'
             }
         ];
 
