@@ -1573,3 +1573,62 @@
                 }
             }, delay);
         }
+
+        function playFinishingBlowSlowMo(targetRect, isPlayerDeath, titleText, detailText, onDone) {
+            if (typeof document === 'undefined' || !document.body) {
+                if (typeof onDone === 'function') onDone();
+                return;
+            }
+            const viewRun = document.getElementById('view-run');
+            const prevTransition = viewRun && viewRun.style ? viewRun.style.transition : '';
+            const prevTransform = viewRun && viewRun.style ? viewRun.style.transform : '';
+            const prevFilter = viewRun && viewRun.style ? viewRun.style.filter : '';
+
+            if (viewRun && viewRun.style) {
+                viewRun.style.transition = 'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.85s ease';
+                viewRun.style.transform = 'scale(1.045)';
+                viewRun.style.filter = isPlayerDeath ? 'saturate(0.45) contrast(1.18)' : 'contrast(1.15) brightness(1.05)';
+            }
+
+            if (targetRect && typeof playSingleImpactVfx === 'function') {
+                playSingleImpactVfx(targetRect, isPlayerDeath ? 'dark_claw' : 'heavy_slash', isPlayerDeath ? '💀 致命一击!' : '💥 终结一击!');
+            }
+            if (targetRect && typeof spawnFloatingNumber === 'function') {
+                spawnFloatingNumber(
+                    targetRect.cx,
+                    targetRect.cy - 22,
+                    isPlayerDeath ? '💀 致命一击' : '💥 终结一击',
+                    isPlayerDeath ? '#fda4af' : '#fde047',
+                    isPlayerDeath ? '#881337' : '#92400e',
+                    26
+                );
+            }
+
+            const oldOv = document.getElementById('slowmo-finish-overlay');
+            if (oldOv && oldOv.remove) oldOv.remove();
+            const ov = document.createElement('div');
+            ov.id = 'slowmo-finish-overlay';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:95;pointer-events:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(0,0,0,0.08) 28%, rgba(0,0,0,0.68) 100%);opacity:0;transition:opacity 0.35s ease;';
+            ov.innerHTML = `
+                <div style="padding:12px 22px;border-radius:16px;border:1.5px solid ${isPlayerDeath ? 'rgba(244,63,94,0.85)' : 'rgba(250,204,21,0.85)'};background:rgba(15,23,42,0.86);box-shadow:0 0 36px ${isPlayerDeath ? 'rgba(244,63,94,0.45)' : 'rgba(250,204,21,0.45)'};text-align:center;transform:scale(0.92);transition:transform 0.85s cubic-bezier(0.22,1,0.36,1);" id="slowmo-finish-card">
+                    <div style="font-size:18px;font-weight:900;letter-spacing:2px;color:${isPlayerDeath ? '#fda4af' : '#fde047'};">${titleText || (isPlayerDeath ? '💀 致命一击 · 慢动作结算' : '💥 终结一击 · 慢动作结算')}</div>
+                    ${detailText ? `<div style="font-size:12px;color:#e2e8f0;margin-top:4px;max-width:280px;line-height:1.45;">${detailText}</div>` : ''}
+                </div>
+            `;
+            document.body.appendChild(ov);
+            setTimeout(() => {
+                if (ov.style) ov.style.opacity = '1';
+                const card = document.getElementById('slowmo-finish-card');
+                if (card && card.style) card.style.transform = 'scale(1.03)';
+            }, 30);
+
+            setTimeout(() => {
+                if (viewRun && viewRun.style) {
+                    viewRun.style.transition = prevTransition || 'transform 0.25s ease, filter 0.25s ease';
+                    viewRun.style.transform = prevTransform || '';
+                    viewRun.style.filter = prevFilter || '';
+                }
+                if (ov && ov.remove) ov.remove();
+                if (typeof onDone === 'function') onDone();
+            }, 1150);
+        }

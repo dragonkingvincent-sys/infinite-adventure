@@ -2694,7 +2694,7 @@
                     const selfDebuffs = (m.erosionStacks > 0 ? 1 : 0) + (m.bleedStacks > 0 ? 1 : 0) + (m.poisonStacks > 0 ? 1 : 0) + (m.miasmaStacks > 0 ? 1 : 0);
                     const playerDebuffLayers = (battle.playerBleedStacks || 0) + (battle.playerPoisonStacks || 0) + (battle.playerMiasmaStacks || 0);
                     if (hasMp && selfDebuffs > 0 && Math.random() < 0.80) {
-                        m.intentType = 'buff'; m.intent = '技能【净化声波】（净化自身Debuff并驱散敌方Buff）';
+                        m.intentType = 'buff'; m.intent = '技能【净化心灵】（净化自身Debuff并驱散敌方Buff）';
                     } else if (hasMp && playerDebuffLayers > 6 && Math.random() < 0.30) {
                         m.intentType = 'atk_skill'; m.intent = `技能【共鸣声波】（引爆${playerDebuffLayers}层Debuff×精神伤害）`;
                     } else if (hasMp) {
@@ -6288,19 +6288,19 @@
                     target.eva = 0;
                     target.hit = 0;
                     const dmg = dealPlayerDamageToMonster(battle, target, diceRaw, false, 1.0);
-                    addBattleLog(battle, `🎲 【丢筛子 Lv.${sk.level}】触发【全部生效】！清空【${target.name}】全部闪避与命中，并造成 ${dmg} 点（命中×精准/10）伤害！`);
+                    addBattleLog(battle, `🎲 【丢骰子 Lv.${sk.level}】触发【全部生效】！清空【${target.name}】全部闪避与命中，并造成 ${dmg} 点（命中×精准/10）伤害！`);
                     checkMonsterDeathOrPhase(battle, target);
                 } else {
                     const r = Math.random() * 99;
                     if (r < 20) {
                         target.eva = 0;
-                        addBattleLog(battle, `🎲 【丢筛子】扣除【${target.name}】全部闪避！`);
+                        addBattleLog(battle, `🎲 【丢骰子】扣除【${target.name}】全部闪避！`);
                     } else if (r < 40) {
                         target.hit = 0;
-                        addBattleLog(battle, `🎲 【丢筛子】扣除【${target.name}】全部命中！`);
+                        addBattleLog(battle, `🎲 【丢骰子】扣除【${target.name}】全部命中！`);
                     } else {
                         const dmg = dealPlayerDamageToMonster(battle, target, diceRaw, false, 1.0);
-                        addBattleLog(battle, `🎲 【丢筛子】对【${target.name}】造成 ${dmg} 点（命中×精准/10）伤害！`);
+                        addBattleLog(battle, `🎲 【丢骰子】对【${target.name}】造成 ${dmg} 点（命中×精准/10）伤害！`);
                         checkMonsterDeathOrPhase(battle, target);
                     }
                 }
@@ -7877,48 +7877,74 @@
         function checkAllMonstersCleared(battle) {
             const alive = getAliveMonsters(battle);
             if (alive.length > 0 || hasPendingVampireRevive(battle)) return false;
+            if (battle._finishSlowMoPending) return true;
 
-            playBattleSfx('win');
             const run = state.run;
-            const p = run.player;
-            const d = computePlayerDerived(p);
-            if (run.mode === 'daily') {
-                run.dailyTotalRounds = (run.dailyTotalRounds || 0) + (battle.round || 1);
-            }
-
-            if (run.mode === 'tutorial' && run.floor === 3) {
-                p.hp = d.maxHp;
-            } else {
-                applyPostBattleHeal(p);
-            }
-
-            if (run.mode === 'damage') {
-                const usedRds = battle.round || 1;
-                run.challengeTotalRounds = (run.challengeTotalRounds || 0) + usedRds;
-                const fullD = computePlayerDerived(p);
-                p.hp = fullD.maxHp;
-                p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
-                if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
-            run.battle = null;
-                if (run.floor >= 4) {
-                    finishChallengeRun(`🎉 伤害挑战全部 4 关完成！`);
-                } else {
-                    run.phase = 'stage_settled';
-                    run.currentEvent.settleSummary = `🎉 第 ${run.floor} 关傀儡已在第 ${usedRds} 回合击破！已为您自动回满生命与能量！累计回合：${run.challengeTotalRounds}，累计总伤害：${run.challengeTotalDamage} 点。`;
+            const finalizeVictory = () => {
+                if (!state.run || state.run !== run) return;
+                playBattleSfx('win');
+                const p = run.player;
+                const d = computePlayerDerived(p);
+                if (run.isCustomSandbox) {
+                    if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+                    run.battle = null;
+                    run.phase = 'completed';
                     renderRunView();
+                    return;
                 }
+                if (run.mode === 'daily') {
+                    run.dailyTotalRounds = (run.dailyTotalRounds || 0) + (battle.round || 1);
+                }
+
+                if (run.mode === 'tutorial' && run.floor === 3) {
+                    p.hp = d.maxHp;
+                } else {
+                    applyPostBattleHeal(p);
+                }
+
+                if (run.mode === 'damage') {
+                    const usedRds = battle.round || 1;
+                    run.challengeTotalRounds = (run.challengeTotalRounds || 0) + usedRds;
+                    const fullD = computePlayerDerived(p);
+                    p.hp = fullD.maxHp;
+                    p.mp = isPrecisionPlayer(p) ? (p.classId === 'destiny_master' ? 10 : 0) : fullD.maxMp;
+                    if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
+                    run.battle = null;
+                    if (run.floor >= 4) {
+                        finishChallengeRun(`🎉 伤害挑战全部 4 关完成！`);
+                    } else {
+                        run.phase = 'stage_settled';
+                        run.currentEvent.settleSummary = `🎉 第 ${run.floor} 关傀儡已在第 ${usedRds} 回合击破！已为您自动回满生命与能量！累计回合：${run.challengeTotalRounds}，累计总伤害：${run.challengeTotalDamage} 点。`;
+                        renderRunView();
+                    }
+                    return;
+                }
+                if (state.run && state.run.mode === 'endless' && battle && Array.isArray(battle.monsters)) {
+                    const newlyEnd = [];
+                    if (battle.monsters.some(m => m.tier === '人祸')) unlockAchievement('ach_calamity_slayer', newlyEnd);
+                    if (battle.monsters.some(m => m.tier === '天灾')) unlockAchievement('ach_man_conquers_heaven', newlyEnd);
+                    if (newlyEnd.length > 0) {
+                        savePersistedGameData();
+                        showToast(`🏆 无限模式史诗壮举！解锁成就：${newlyEnd.join('、')}！`);
+                    }
+                }
+                settleCurrentStageEvent();
+            };
+
+            if (typeof playFinishingBlowSlowMo === 'function' && typeof document !== 'undefined' && document.body) {
+                battle._finishSlowMoPending = true;
+                battle.isEnemyTurnAnimating = true;
+                renderRunView();
+                const lastMon = (battle.monsters && battle.monsters[battle.monsters.length - 1]) || null;
+                const mRect = (lastMon && typeof getMonsterVfxCenter === 'function') ? getMonsterVfxCenter(lastMon.uid) : null;
+                const lastLog = (battle.logs && battle.logs.length > 0) ? battle.logs[battle.logs.length - 1] : (lastMon ? `击败【${lastMon.name}】！` : '击败全部敌人！');
+                playFinishingBlowSlowMo(mRect, false, '💥 终结一击 · 胜利结算', lastLog, () => {
+                    battle._finishSlowMoPending = false;
+                    finalizeVictory();
+                });
                 return true;
             }
-            if (state.run && state.run.mode === 'endless' && battle && Array.isArray(battle.monsters)) {
-                const newlyEnd = [];
-                if (battle.monsters.some(m => m.tier === '人祸')) unlockAchievement('ach_calamity_slayer', newlyEnd);
-                if (battle.monsters.some(m => m.tier === '天灾')) unlockAchievement('ach_man_conquers_heaven', newlyEnd);
-                if (newlyEnd.length > 0) {
-                    savePersistedGameData();
-                    showToast(`🏆 无限模式史诗壮举！解锁成就：${newlyEnd.join('、')}！`);
-                }
-            }
-            settleCurrentStageEvent();
+            finalizeVictory();
             return true;
         }
 
@@ -8567,7 +8593,7 @@
                 }
                 if (m.id === 'end_soundwave' && m.intentType === 'buff') {
                     playSignatureSfx('sonic_wave');
-                    playSingleImpactVfx(mRect, 'sonic', '🔊 净化声波');
+                    playSingleImpactVfx(mRect, 'sonic', '🔊 净化心灵');
                     playSingleImpactVfx(pRect, 'sonic', '🔊 驱散!');
                     m.erosionStacks = 0; m.bleedStacks = 0; m.poisonStacks = 0; m.miasmaStacks = 0;
                     const pBuffKeys = ['playerShield', 'superArmorTurns', 'empowerTurns', 'frenzyTurns', 'bloodthirstTurns', 'piercingTurns', 'arrowRainTurns', 'playerStrBuff', 'condenseTurns', 'swiftMotionTurns', 'battleSenseTurns', 'slipperyFootTurns'].filter(k => (battle[k] || 0) > 0);
@@ -8579,7 +8605,7 @@
                         battle[k] = 0;
                         dispelled += 1;
                     }
-                    addBattleLog(battle, `🔊 【${m.name}】释放【净化声波 Lv.${skillLv}】：净化自身负面状态，并驱散了你身上 ${dispelled} 个增益 Buff！`);
+                    addBattleLog(battle, `🔊 【${m.name}】释放【净化心灵 Lv.${skillLv}】：净化自身负面状态，并驱散了你身上 ${dispelled} 个增益 Buff！`);
                     applyPlayerLawPassiveToMonster();
                     renderRunView(); await combatSleep(240); continue;
                 }
@@ -10322,10 +10348,26 @@
                 finalLogs: run.battle ? run.battle.logs.slice(-15).reverse() : ['在非战斗事件中生命归零'],
                 monstersSnapshot: run.battle ? run.battle.monsters.map(m => `${m.name} Lv.${m.level} (剩余HP: ${m.hp}/${m.maxHp})`) : []
             };
-            run.phase = 'defeated';
-            savePersistedGameData();
-            showToast('💔 你的生命值归零，请查看战败死因复盘报告！');
-            renderRunView();
+            const finishDefeat = () => {
+                if (!state.run || state.run !== run) return;
+                run.phase = 'defeated';
+                savePersistedGameData();
+                showToast('💔 你的生命值归零，请查看战败死因复盘报告！');
+                renderRunView();
+            };
+            if (run.battle && !run.battle._playerDeathSlowMoPending && typeof playFinishingBlowSlowMo === 'function' && typeof document !== 'undefined' && document.body) {
+                run.battle._playerDeathSlowMoPending = true;
+                run.battle.isEnemyTurnAnimating = true;
+                renderRunView();
+                const pRect = typeof getPlayerVfxCenter === 'function' ? getPlayerVfxCenter() : null;
+                const lastLog = (run.battle.logs && run.battle.logs.length > 0) ? run.battle.logs[run.battle.logs.length - 1] : `致命来源：${killerName}`;
+                playFinishingBlowSlowMo(pRect, true, '💀 致命一击 · 阵亡结算', `${killerName}｜${lastLog}`, () => {
+                    if (run.battle) run.battle._playerDeathSlowMoPending = false;
+                    finishDefeat();
+                });
+                return;
+            }
+            finishDefeat();
         }
 
 

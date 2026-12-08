@@ -2058,14 +2058,16 @@
                 unlockAchievement('ach_beyond_limit', newly);
             }
 
-            // 记录本章节对应难度的通关状态
-            if (!state.stageClearRecords[stageId]) state.stageClearRecords[stageId] = {};
-            state.stageClearRecords[stageId][diffId] = true;
-            const _stgObj = STAGES.find(s => s.id === stageId);
-            const _diffObj = DIFFICULTIES.find(d => d.id === diffId);
-            const _stgName = _stgObj ? _stgObj.name.split('（')[0] : stageId;
-            const _diffName = _diffObj ? _diffObj.shortName : diffId;
-            grantMedalOnce(`stage_${stageId}_${diffId}`, `首通${_stgName}（${_diffName}）`);
+            // 记录本章节对应难度的通关状态（每日自定义词条不计入首通勋章）
+            if (!run.isCustomDaily) {
+                if (!state.stageClearRecords[stageId]) state.stageClearRecords[stageId] = {};
+                state.stageClearRecords[stageId][diffId] = true;
+                const _stgObj = STAGES.find(s => s.id === stageId);
+                const _diffObj = DIFFICULTIES.find(d => d.id === diffId);
+                const _stgName = _stgObj ? _stgObj.name.split('（')[0] : stageId;
+                const _diffName = _diffObj ? _diffObj.shortName : diffId;
+                grantMedalOnce(`stage_${stageId}_${diffId}`, `首通${_stgName}（${_diffName}）`);
+            }
 
             // 1. 新手关卡成就
             if (stageId === 'tutorial') {
@@ -2633,7 +2635,7 @@
                 upper.innerHTML = `
                     <div class="p-5 rounded-2xl bg-slate-900 border border-sky-500/60 space-y-4 text-center">
                         <div class="text-3xl">🧪</div>
-                        <h3 class="text-base font-black text-sky-300">自定义测试关 · 测试胜利！</h3>
+                        <h3 class="text-base font-black text-sky-300">训练营 · 演练胜利！</h3>
                         <p class="text-xs text-slate-300 leading-relaxed">
                             使用【${p.className} Lv.${p.level}】成功击败全部测试目标（不计入排行榜、成就与局外奖励）。
                         </p>
@@ -3636,7 +3638,7 @@
                         <h3 class="text-sm font-black text-amber-300">🏛️ 欢迎来到【第 ${run.floor} 层 · 永恒圣地】（高级职业转职休整点）</h3>
                         <span class="text-[11px] text-emerald-400">100层起每50层出现</span>
                     </div>
-                    <p class="text-xs text-slate-300">圣地拥有与中心城镇相同的全部特化商店服务（购买的高级药水将存入背包随时可喝），并可在此由任意进阶职业转职为至高【高级职业】（如万法天尊 / 命运我定）！</p>
+                    <p class="text-xs text-slate-300">圣地拥有与中心城镇相同的全部特化商店服务（购买的高级药水将存入背包随时可喝），并可在此由对应体系进阶职业转职为至高【高级职业】（万法天尊 / 命运我定 / 好战神魔 / 箭陨日月 / 神圣天使）！</p>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between">
@@ -3710,7 +3712,7 @@
                 <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/60 space-y-2">
                     <div>
                         <p class="text-xs font-black text-amber-300">👑 圣地至高导师（仅限解锁高级职业）</p>
-                        <p class="text-[11px] text-slate-400">需先完成新手关卡地狱模式解锁成就【重生之我是新手】，且当前为进阶职业方可转职。转职后保留全部已学技能、开放 150 级上限（万法天尊额外全技能+5），并永久解锁开局直接选用！</p>
+                        <p class="text-[11px] text-slate-400">需先完成新手关卡地狱模式解锁成就【重生之我是新手】，且当前为对应体系进阶职业方可转职（万法天尊不限进阶体系）。转职后单线继承当前进阶职业被动、开放 150 级上限，并永久解锁开局直接选用！</p>
                     </div>
                     ${awakenPortalHtml}
                     <div class="space-y-2">
@@ -4897,6 +4899,9 @@
             }
             const renderStageMedalsHtml = (stageId) => {
                 const stObj = STAGES.find(s => s.id === stageId);
+                if (stObj && stObj.id === 'custom') {
+                    return `<div class="flex items-center mt-1.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black border bg-sky-950/60 border-sky-500/40 text-sky-300">🛠️ 自由调试 · 不计入排行与成就</span></div>`;
+                }
                 if (stObj && stObj.noDiffSelect) {
                     const chal = state.challengeRecords || {};
                     let badgeTxt = '📊 暂无纪录（按职业排行）';
@@ -5112,7 +5117,7 @@
                 epicCoopCard.innerHTML = `
                     <div class="space-y-1 pr-3">
                         <div class="flex items-center space-x-2">
-                            <span class="text-sm font-black text-purple-300">🌌 史诗剧情～1 联机（2~4人）</span>
+                            <span class="text-sm font-black text-purple-300">🌌 史诗剧情（1~3章）联机（2~4人）</span>
                             <span class="text-[10px] px-2 py-0.5 rounded-md font-bold ${epicUnlocked ? 'bg-purple-950 text-purple-200 border border-purple-500/50' : 'bg-slate-800 text-slate-500 border border-slate-700'}">${epicUnlocked ? '已解锁 · 实时共斗' : '🔒需剧情5困难'}</span>
                         </div>
                         <p class="text-xs text-slate-300">2~4人共闯 110 关史诗剧情 · 选路全员投票（平票房主拍板）· 速度槽实时轮动</p>
@@ -6017,13 +6022,13 @@
             if (currentStage.noDiffSelect) {
                 btnContainer.classList.add('hidden');
                 if (currentStage.id === 'custom') {
-                    diffTitle.textContent = '🛠️ 自定义训练营（测试房）';
-                    diffDesc.textContent = '点击下方按钮自由配置已解锁职业、高阶继承、技能等级、五维与怪物编队（不计入排行榜与成就）。';
+                    diffTitle.textContent = '🛠️ 训练营（自由调试）';
+                    diffDesc.textContent = '选好出战职业与对手后即可进场，局内随时通过右上角【🛠️ 训练营】面板升级、无敌、无限蓝、配招与换怪（不计入排行榜与成就）。';
                 } else {
                     diffTitle.textContent = currentStage.id === 'endless' ? '♾️ 自动升阶难度（无需手动选择）' : '📊 按职业分类排行（无需选择难度）';
                     diffDesc.textContent = currentStage.id === 'endless'
                         ? '1～50关：普通 ｜ 51～100关：困难 ｜ 101～500关：地狱 ｜ 501关+：非人（1001关+：超越）'
-                        : '排行榜按【全职业 / 各初阶职业（含其进阶）/ 万法天尊】独立统计！';
+                        : '排行榜按【全职业 / 各职业体系 / 万法天尊】独立统计！';
                 }
             } else {
                 btnContainer.classList.remove('hidden');
@@ -6425,7 +6430,7 @@
                 }
             }
             if (getRoadCompletionInfo(cfg).isFull) {
-                grantMedalOnce(`road_full_${cfg.id}`, `道路【${cfg.id}】100%解锁`);
+                grantMedalOnce(`road_full_${cfg.id}`, `道路【${cfg.name || cfg.id}】100%解锁`);
                 savePersistedGameData(true);
             }
         }
@@ -6467,16 +6472,16 @@
                     ten_thousand_poisons: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）全部解除叠层上限。' },
                     strength_boost: { cost: '标准公共蓝耗', cap: '可升级', detail: '本场战斗永久叠加 技能等级×4 点【力量】主属性，每满3级每次施放叠加层数+1。' },
                     absolute_first: { cost: '被动 0 耗', cap: '可升级', detail: '第1回合必定优先于敌方行动。' },
-                    law_passive: { cost: '被动 0 耗', cap: '可升级', detail: '敌方每次行动后，对其造成 (我方精神-敌方精神)×Lv 无视防御伤害。' },
+                    law_passive: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '敌方每次行动后，对其造成 (我方精神-敌方精神) 无视防御伤害。' },
                     purify_soundwave: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机净化自身2个Debuff（含血毒/瘟疫/饥荒/高低温等；若层数>10则减少10层），并随机驱散敌方1个Buff（每级驱散+1）。' },
                     mind_sync: { cost: '被动 0 耗', cap: '基础1级（出神入化后解锁对应进阶）', detail: '为场上所有友方（不含自己）提升 精神×1 全属性（血/蓝×10）。' },
                     swift_motion: { cost: '标准公共蓝耗', cap: '可升级', detail: '施加1回合(+1回合/3级)Buff：每次行动对敌方造成 速度×Lv + 力量×0.5×Lv 伤害。' },
                     assassinate: { cost: '标准公共蓝耗', cap: '可升级', detail: '消耗剩余行动次数发动连斩，造成 (剩余行动次数 + 2×(Lv-1))×速度 伤害。' },
                     battle_sense: { cost: '标准公共蓝耗', cap: '可升级', detail: '5回合内+30%独立闪避（每级+5%最高50%，满后每级+1回合）；每次成功闪避下回合行动次数+1。' },
                     five_elements: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机发动5道金/木/水/火/土攻击并挂对应层数（满5层引爆：火真伤/水冻结/土破防超100%转增伤/金易伤/木回血转盾）；按木→火→土→金→水→木触发相生双倍，集齐5行触发【五行轮回】。' },
-                    domain_passive: { cost: '被动 0 耗', cap: '可升级', detail: '受击时优先用剩余蓝量抵消伤害，且每回合对敌方造成 剩余蓝量×10% 伤害。' },
+                    domain_passive: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '受击时优先用剩余蓝量抵消伤害，且每回合对敌方造成 剩余蓝量×10% 伤害。' },
                     condense: { cost: '标准公共蓝耗', cap: '可升级', detail: '3回合内蓝耗-50%（每级-5%最多-90%），耗蓝技能效果+50%（每级+50%）；按原耗蓝算伤害的技能照旧按未减耗前的原蓝耗计算。' },
-                    super_armor: { cost: '标准公共蓝耗(仅三级自选)', cap: '可升级', detail: '开局自动触发1回合；主动开启后3回合内免疫一切Debuff且受到伤害-30%。' },
+                    super_armor: { cost: '标准公共蓝耗(仅三级自选)', cap: '不可升级(1级)', detail: '开局自动触发1回合；主动开启后3回合内免疫一切Debuff、免疫斩杀且受到全类型伤害-30%。' },
                     pursuit_combo: { cost: '被动 0 耗(自选可得)', cap: '不可升级(1级)', detail: '所有连击型攻击（万箭齐发、影子狂击、万剑、无边剑气、连狙、机关枪、命中注定及各类连发/连携追加）若当前目标死亡且仍有剩余次数，自动转火下一个存活敌人继续打出。' },
                     // === 新增8进阶职业 & 核心重做技能 ===
                     assault: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '不跳过下回合、不退出隐身，对单体造成 速度×(2 + 0.5×(Lv-1)) 伤害。' },
@@ -6494,14 +6499,14 @@
                     courting_death: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '堡垒专属：本回合防御 +50%（每级+50%，加法叠加），且本回合敌方每次攻击都会追加1次 80% 伤害的额外攻击（每3级-5%），配合反击/绝望之盾极速刷反击。' },
                     sword_awe: { cost: '30%剑气上限(限1次/回合)', cap: '不可升级(1级)', detail: '剑圣专属：消耗30%剑气上限，强制跳过敌方全体下一次回合！' },
                     enlightened: { cost: '0耗+跳过下回合', cap: '不可升级(1级)', detail: '剑圣专属：跳过下回合，瞬间回复 100% 剑气！' },
-                    qi_mirror: { cost: '被动(触发耗标准公共蓝耗)', cap: '进阶6级', detail: '掌气者专属被动：受击时消耗标准公共蓝耗（按对方技能等级，普攻按本技能等级，蓝不够不放），发动1次反击造成 Lv×真气上限×5%（普攻10%）；每级耗蓝-10%最低50%后增伤+10%，每5级系数+5%/+10%。' },
+                    qi_mirror: { cost: '被动(触发耗对应蓝量)', cap: '不可升级(1级)', detail: '掌气者专属被动：敌方释放主动技能时，消耗对应蓝量同步镜像反制，造成与敌方该技能同等的伤害。' },
                     qi_pressure: { cost: '须100%满真气(每级-5%最低50%)', cap: '进阶6级', detail: '掌气者专属：仅可在100%满真气时释放，算1次全体攻击造成 真气上限×5 伤害；消耗降至50%后每级额外+1倍真气伤害。' },
                     slow_heal: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '审判者专属：3回合Buff，上限3层(+1上限/级，+1层/3级，+0.1倍/5级)，每回合回/伤 精神×0.2；叠满立即爆发 层数×剩余回合×精神×倍率 并清层；经【毒奶】对敌方为无视防御伤害并回伤害×20%圣力。' },
                     holy_rain: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '审判者专属：3回合Buff（升级同【缓慢治疗】）；对我方持续回蓝且不爆发；经【毒奶】对敌方扣蓝（无蓝转等额真伤），叠满立即爆发并清层。' },
                     machine_gun: { cost: '1点精准', cap: '进阶6级', detail: '步枪手专属：对随机敌方发动 max(1+floor(Lv/3), floor(命中/100)) 次独立攻击，每发造成 命中×Lv 伤害。' },
                     quick_reload: { cost: '0精准', cap: '进阶6级', detail: '步枪手专属：瞬间回满精准，本战命中扣除 max(20, 100-(Lv-1)*5)；降至最低扣除20（Lv.17+）后使用额外获得2回合每回+3精准Buff（之后每级+1回合，每3级每回精准+1）。' },
-                    all_methods: { cost: '须100%满万能(消耗全部)', cap: '高阶15级(+天尊5/+觉醒10)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
-                    destined_hit: { cost: '须满精准(消耗全部精准)', cap: '高阶15级', detail: '命运我定专属：未觉醒时发动5段独立攻击，每段90%(命运95%)概率额外+1段；觉醒后改为无限连续攻击直到敌方闪避！每段造成 命中×当前段数 伤害，且所有怪物（含0闪避/世界意识）均固定保留1%闪避率。' },
+                    all_methods: { cost: '须100%满万能(消耗全部)', cap: '不可升级(1级)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
+                    destined_hit: { cost: '须满精准(消耗全部精准)', cap: '不可升级(1级)', detail: '命运我定专属：未觉醒时发动5段独立攻击，每段90%(命运95%)概率额外+1段；觉醒后改为无限连续攻击直到敌方闪避！每段造成 命中×当前段数 伤害，且所有怪物（含0闪避/世界意识）均固定保留1%闪避率。' },
                     block_shield: { cost: '标准公共蓝耗', cap: '跟随技能书上限', detail: '全职业通用：施加 最高五维主属性×5 的护盾，每级+1倍，15级开局自动施加1次。' },
                     life_death_line: { cost: '被动 0 耗(二级书+)', cap: '不可升级(1级)', detail: '战士系专属被动：生命跌破0点时强制锁1血持续2回合，2回合未胜直接死亡。' },
                     ignite_fire: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：直接引爆敌方【火】，爆发效果+200%，每5级+1倍。' },
@@ -6515,7 +6520,7 @@
                     summon_detonate_puppet: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：召唤自动攻击并随机引爆目标可爆发Debuff（+100%效果）的【引爆傀儡】。' },
                     holy_judgment: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：清全场Buff/Debuff并造成 总层数×精神 伤害，每3级保留10%，每10级伤+100%。' },
                     holy_blessing: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：1层(上限10层/10回)免疫攻击，带状态攻击额外+1层；觉醒持有期间被挂Debuff变无限回合且不爆发。' },
-                    roll_dice: { cost: '10点精准', cap: '高阶15级', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
+                    roll_dice: { cost: '10点精准', cap: '不可升级(1级)', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
                 };
                 const getSkillDetailBoxHtml = (sk) => {
                     const info = SKILL_FULL_DETAIL_MAP[sk.id];
@@ -6589,7 +6594,7 @@
                     const isSelected = state.selectedBestiaryClassId === cls.id;
                     const clsSkills = Object.values(CLASS_SKILLS).filter(sk => sk.classId === cls.id);
                     const baseCls = cls.baseClassId ? getClassConfig(cls.baseClassId) : null;
-                    const prof = (!cls.isHighTier && typeof getClassProficiencyInfo === 'function') ? getClassProficiencyInfo(cls.id) : null;
+                    const prof = (!cls.isHighTier && typeof getClassProfInfo === 'function') ? getClassProfInfo(cls.id) : null;
                     return `
                         <div data-bestiary-cls="${cls.id}" class="btn-bestiary-class-item p-3.5 rounded-xl border transition cursor-pointer space-y-1.5 ${
                             isSelected ? 'stage-card-active' : 'border-slate-800 bg-slate-900/90 hover:border-slate-700'
@@ -7213,10 +7218,10 @@
                                 <div>• 史诗～3（1-110关）开放：100层后解锁【魔界】道路，终极 Boss【元素生命（五行）】/ 非人【战争】/ 超越【板块运动】（三形态天灾），并修复史诗 100 层圣地！</div>
                             </div>
                             <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30">
-                                <div class="font-black text-sky-300 mb-1">🗺️ 主页四导航、跳层开打 & 自定义测试关</div>
+                                <div class="font-black text-sky-300 mb-1">🗺️ 主页四导航、跳层开打 & 训练营</div>
                                 <div>• 底部升级为「关卡 / 挑战 / 联机 / 商店」四栏；挑战/无限/每日/自定义关改为通关剧情 5 解锁。</div>
                                 <div>• 挑战关支持直跳第 4 关；无限关 1000 层后切【超越】，支持 100 层与每千层跳层起手（含散人专属成长与技能书）。</div>
-                                <div>• 新增【自定义测试关】：自由选择已解锁职业、技能与图鉴怪物测试配置，自动记住上次预设！</div>
+                                <div>• 新增【训练营】：自由选择已解锁职业与对手进场，局内随时通过训练营面板实时升级、无敌、无限蓝与换怪！</div>
                             </div>
                             <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                                 <div class="font-black text-emerald-300 mb-1">⚔️ 10 个新单职业技能、技能书上限 & 一键升级</div>
@@ -7271,6 +7276,7 @@
                 customInfMp: false,
                 customFullProf: false,
                 customPreset: JSON.parse(JSON.stringify(preset)),
+                currentEvent: { type: 'training_camp', monsters: mons },
                 difficultyId: preset.diffId || 'normal',
                 floor: 1,
                 maxFloor: 1,
@@ -7661,7 +7667,7 @@
                     sk.level += actual;
                     showToast(`⚡ 【${sk.name}】消耗 ${actual} 本书一键升至 Lv.${sk.level}！`);
                     modal.classList.add('hidden');
-                    if (typeof renderCharacterModal === 'function') renderCharacterModal();
+                    if (typeof renderCharModal === 'function') renderCharModal();
                     renderRunView();
                 };
             });

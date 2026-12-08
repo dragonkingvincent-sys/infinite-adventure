@@ -55,7 +55,8 @@
                 { id: 'story_4', name: '剧情～4', weight: 10000 },
                 { id: 'story_5', name: '剧情～5', weight: 15000 },
                 { id: 'epic_1', name: '史诗～1', weight: 30000 },
-                { id: 'epic_2', name: '史诗～2', weight: 60000 }
+                { id: 'epic_2', name: '史诗～2', weight: 60000 },
+                { id: 'epic_3', name: '史诗～3', weight: 100000 }
             ];
             const diffOrder = [
                 { id: 'easy', name: '简单', weight: 10 },
@@ -175,8 +176,8 @@
                             if (data.highTierClassUnlocked !== undefined) {
                                 state.highTierClassUnlocked = !!data.highTierClassUnlocked;
                             }
-                            if (typeof data.medals === 'number') state.medals = Math.max(state.medals || 0, data.medals);
                             if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
+                            if (typeof data.medals === 'number') state.medals = data.medals;
                             if (data.roadBestiaryStatus) {
                                 Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
                                     if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
@@ -201,6 +202,7 @@
                                     }
                                 });
                             }
+                            if (typeof syncAllMilestoneMedals === "function") syncAllMilestoneMedals(true);
                             updateHomeMedalBadge();
                             if (data.playerNickname && data.playerNickname.trim()) {
                                 state.playerNickname = data.playerNickname.trim();
@@ -247,8 +249,8 @@
                         });
                         if (data.equippedAchievementId !== undefined) state.equippedAchievementId = data.equippedAchievementId;
                         if (data.highTierClassUnlocked !== undefined) state.highTierClassUnlocked = !!data.highTierClassUnlocked;
-                            if (typeof data.medals === 'number') state.medals = Math.max(state.medals || 0, data.medals);
                             if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
+                            if (typeof data.medals === 'number') state.medals = data.medals;
                             if (data.roadBestiaryStatus) {
                                 Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
                                     if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
@@ -2105,7 +2107,7 @@
                         vfxPayload.isSelfOrAlly = true;
                         vfxPayload.targetIds = [me.id];
                         vfxPayload.label = '🔊净化驱散';
-                        addLog(`🔊 【${me.name}】释放【净化声波 Lv.${sk.level}】，净化自身负面并驱散【${curTarget.name}】增益！`);
+                        addLog(`🔊 【${me.name}】释放【净化心灵 Lv.${sk.level}】，净化自身负面并驱散【${curTarget.name}】增益！`);
                     } else if (sk.id === 'chain_link') {
                         curEnemies.forEach(en => { en.chainLinked = true; en.chainLinkTurns = 5; });
                         vfxPayload.targetIds = curEnemies.map(e => e.id);
@@ -3131,18 +3133,34 @@
             };
 
             // ==================== 史诗剧情～1 2-4人实时联机 Co-op 引擎 ====================
-            const epicCoopState = { roomId: null, roomData: null, unsub: null };
+            const epicCoopState = { roomId: null, roomData: null, unsub: null, selectedStageId: 'epic_1' };
+            const EPIC_COOP_CHAPTERS = [
+                { id: 'epic_1', name: '史诗～1' },
+                { id: 'epic_2', name: '史诗～2' },
+                { id: 'epic_3', name: '史诗～3' }
+            ];
+            function isEpicCoopChapterUnlocked(stageId) {
+                const stObj = STAGES.find(s => s.id === stageId);
+                return stObj ? isStageUnlocked(stObj) : isEpicUnlocked();
+            }
 
-            async function createEpicCoopRoom(diffId = 'hard') {
-                if (!isEpicUnlocked()) return showToast('🔒 仅限已解锁史诗关卡的玩家创建！');
+            async function createEpicCoopRoom(diffId = 'hard', stageId = null) {
+                const chosenStage = stageId || epicCoopState.selectedStageId || 'epic_1';
+                if (!isEpicCoopChapterUnlocked(chosenStage)) {
+                    const ch = EPIC_COOP_CHAPTERS.find(x => x.id === chosenStage);
+                    return showToast(`🔒 尚未解锁【${ch ? ch.name : chosenStage}】，请先通关前置史诗困难及以上！`);
+                }
                 await ensureCloudAuth();
                 const roomId = 'E' + String(Math.floor(1000 + Math.random() * 9000));
                 const myId = getPvpMyId();
                 const myPl = buildPvpPlayerData(state.selectedClassId || 'freelancer', 'A');
                 myPl.ready = false;
+                const chMeta = EPIC_COOP_CHAPTERS.find(x => x.id === chosenStage) || EPIC_COOP_CHAPTERS[0];
                 const payload = {
                     roomId,
                     hostId: myId,
+                    stageId: chMeta.id,
+                    stageName: chMeta.name,
                     difficultyId: ['hard', 'challenge', 'hell', 'inhuman', 'transcend'].includes(diffId) ? diffId : 'hard',
                     phase: 'prep',
                     floor: 1,
@@ -3150,12 +3168,12 @@
                     votes: {},
                     tieBreakNeeded: false,
                     roads: [
-                        { type: '山洞', icon: '⛰️', preview: '史诗山洞探索' },
-                        { type: '树林', icon: '🌲', preview: '史诗树林探索' },
-                        { type: '小路', icon: '🛤️', preview: '史诗小路探索' }
+                        { type: '山洞', icon: '⛰️', preview: `${chMeta.name}山洞探索` },
+                        { type: '树林', icon: '🌲', preview: `${chMeta.name}树林探索` },
+                        { type: '小路', icon: '🛤️', preview: `${chMeta.name}小路探索` }
                     ],
                     players: { [myId]: myPl },
-                    logs: [`🌌 史诗联机房间 ${roomId} 已创建（2~4人 · 选路投票平票房主决定）。`],
+                    logs: [`🌌 【${chMeta.name}】联机房间 ${roomId} 已创建（2~4人 · 选路投票平票房主决定）。`],
                     updatedAt: Date.now()
                 };
                 await setDoc(doc(db, 'epic_coop_rooms', roomId), payload);
@@ -3215,11 +3233,20 @@
 
                 const room = epicCoopState.roomData;
                 if (!room) {
-                    titleEl.textContent = '🌌 史诗剧情～1 联机大厅（2~4人）';
-                    subEl.textContent = '仅限已解锁【史诗关卡】的玩家创建或加入 · 选路投票（平票房主定）';
+                    const selStg = epicCoopState.selectedStageId || 'epic_1';
+                    titleEl.textContent = '🌌 史诗剧情（1~3章）联机大厅（2~4人）';
+                    subEl.textContent = '支持史诗～1 / 史诗～2 / 史诗～3 共斗 · 选路投票（平票房主定）';
                     body.innerHTML = `
                         <div class="p-3.5 rounded-xl bg-slate-950 border border-purple-500/40 space-y-3">
-                            <div class="text-xs font-black text-purple-300">🏰 创建史诗联机房间（选择难度）</div>
+                            <div class="text-xs font-black text-purple-300">1. 选择史诗章节</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${EPIC_COOP_CHAPTERS.map(ch => {
+                                    const unl = isEpicCoopChapterUnlocked(ch.id);
+                                    const active = selStg === ch.id;
+                                    return `<button data-ec-stage="${ch.id}" class="btn-ec-stage py-2 rounded-lg border text-[11px] font-black transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400 shadow' : (unl ? 'bg-slate-900 text-purple-200 border-purple-500/40 hover:border-amber-400' : 'bg-slate-950 text-slate-600 border-slate-800 opacity-60')}">${unl ? ch.name : '🔒 ' + ch.name}</button>`;
+                                }).join('')}
+                            </div>
+                            <div class="text-xs font-black text-purple-300 pt-1">2. 选择难度并创建房间</div>
                             <div class="grid grid-cols-5 gap-1">
                                 ${['hard', 'challenge', 'hell', 'inhuman', 'transcend'].map(did => {
                                     const d = DIFFICULTIES.find(x => x.id === did);
@@ -3235,8 +3262,16 @@
                             </div>
                         </div>
                     `;
+                    body.querySelectorAll('.btn-ec-stage').forEach(b => {
+                        b.onclick = () => {
+                            const sid = b.getAttribute('data-ec-stage');
+                            if (!isEpicCoopChapterUnlocked(sid)) return showToast('🔒 需先通关前一章史诗（困难及以上）解锁该章节联机！');
+                            epicCoopState.selectedStageId = sid;
+                            renderEpicCoopModal();
+                        };
+                    });
                     body.querySelectorAll('.btn-ec-create').forEach(b => {
-                        b.onclick = () => createEpicCoopRoom(b.getAttribute('data-ec-create'));
+                        b.onclick = () => createEpicCoopRoom(b.getAttribute('data-ec-create'), epicCoopState.selectedStageId);
                     });
                     const jBtn = body.querySelector('#btn-ec-join');
                     if (jBtn) jBtn.onclick = () => joinEpicCoopRoom(body.querySelector('#inp-ec-room-id')?.value);
@@ -3247,7 +3282,7 @@
                 const isHost = room.hostId === myId;
                 const pls = Object.values(room.players || {});
                 const diffObj = DIFFICULTIES.find(d => d.id === room.difficultyId) || DIFFICULTIES[2];
-                titleEl.textContent = `🌌 史诗联机 ${room.roomId}（${diffObj.shortName} · ${pls.length}/4人）`;
+                titleEl.textContent = `🌌 ${room.stageName || "史诗～1"} 联机 ${room.roomId}（${diffObj.shortName} · ${pls.length}/4人）`;
                 subEl.textContent = `第 ${room.floor || 1} / 110 关 · ${room.phase === 'prep' ? '队伍集结中' : (room.phase === 'road_vote' ? '全队选路投票中' : '联机战斗中')}`;
 
                 if (room.phase === 'prep') {
@@ -3281,7 +3316,7 @@
                                 phase: 'road_vote',
                                 votes: {},
                                 tieBreakNeeded: false,
-                                logs: [...(room.logs || []), `🚀 全员就绪！开始史诗剧情～1 第 1 关选路投票！`].slice(-24),
+                                logs: [...(room.logs || []), `🚀 全员就绪！开始【${room.stageName || "史诗～1"}】第 1 关选路投票！`].slice(-24),
                                 updatedAt: Date.now()
                             }, { merge: true });
                         };

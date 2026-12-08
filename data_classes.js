@@ -100,7 +100,7 @@
             { id: 'epic_1', name: '史诗～1（1-110关·可联机）', open: true, isEpic: true, reqStage: 'story_5', reqMinDiff: 'hard', tag: '需剧情5困难以上', subText: '共 110 关 · 最低困难难度（非人/超越专属终极首领）· 50关后解锁【时空乱流】· 支持 2-4 人联机！' },
             { id: 'epic_2', name: '史诗～2（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_1', reqMinDiff: 'hard', tag: '需史诗1困难以上', subText: '共 110 关 · 80关后解锁【废弃教堂】· 110关终极【血族】/ 非人【盲从】/ 超越【温度失衡】！' },
             { id: 'epic_3', name: '史诗～3（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_2', reqMinDiff: 'hard', tag: '需史诗2困难以上', subText: '共 110 关 · 100关后解锁【魔界】· 110关终极【元素生命（五行）】/ 非人【战争】/ 超越【板块运动】！' },
-            { id: 'custom', name: '自定义测试关（沙盒模式）', open: true, isCustom: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '自由选择已解锁职业、技能与图鉴怪物测试配置（自动记住上次预设，不计入排行榜与成就）' },
+            { id: 'custom', name: '训练营（自由调试）', open: true, isCustom: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '类似训练营模式：自由选已解锁职业与对手，局内实时升级、无敌、无限蓝、换怪与配招（不计入排行榜与成就）' },
             { id: 'daily', name: '每日挑战（含自定义）', open: true, reqStage: 'story_5', tag: '需通关剧情5', subText: '默认挑战剧情～5（1-60关），也可自选任意已解锁关卡与每日词条（自定义不计入每日榜）' },
             { id: 'damage', name: '伤害挑战（1-4关·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '共 4 关（已有第4关记录可直接跳至第4关）· 战斗上限10^20，结算累计上限10^30 · 按职业排行' },
             { id: 'survival', name: '生存挑战（1-4关·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '共 4 关（已有第4关记录可直接跳至第4关，第4关每100回全属性+100%）· 按职业排行' },
@@ -757,7 +757,7 @@
                 },
                 passiveText: '【命运】：命中倍率再×2，精准上限+20(总40)，初始精准+10，几率判定 50% 偏向自己（觉醒后 99%·天衍四九，固定保留1%不利；对自身闪避的偏向为原效果的30%）；【我定】：每次敌方闪避时，对其造成 命中×10 伤害。',
                 exclusiveSkills: ['destined_hit', 'roll_dice'],
-                desc: '【高级职业】仅限命中体系进阶职业（神枪手/步枪手）在圣地转职解锁 · 被动【命运】【我定】，专属【命中注定】【丢筛子】'
+                desc: '【高级职业】仅限命中体系进阶职业（神枪手/步枪手）在圣地转职解锁 · 被动【命运】【我定】，专属【命中注定】【丢骰子】'
             },
             {
                 id: 'war_god_demon', name: '好战神魔', isHighTier: true, baseClassId: 'warrior', energyName: '血气', unlockedDefault: false,

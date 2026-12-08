@@ -246,7 +246,7 @@
         function saveActiveRunSnapshot() {
             try {
                 const key = getSavedRunStorageKey();
-                if (!state.run || ['completed', 'defeated', 'challenge_finished'].includes(state.run.phase)) {
+                if (!state.run || state.run.isCustomSandbox || ['completed', 'defeated', 'challenge_finished'].includes(state.run.phase)) {
                     localStorage.removeItem(key);
                     return;
                 }
@@ -537,7 +537,7 @@
             if (typeof ROAD_BESTIARY_CONFIG !== 'undefined') {
                 ROAD_BESTIARY_CONFIG.forEach(r => {
                     if (getRoadCompletionInfo(r).isFull) {
-                        if (grantMedalOnce(`road_full_${r.id}`, `道路【${r.id}】100%解锁`, silent)) gained++;
+                        if (grantMedalOnce(`road_full_${r.id}`, `道路【${r.name || r.id}】100%解锁`, silent)) gained++;
                     }
                 });
             }
@@ -560,7 +560,7 @@
                 }
             });
             updateHomeMedalBadge();
-            if (gained > 0 && !silent) savePersistedGameData(true);
+            if (gained > 0) savePersistedGameData(true);
             return gained;
         }
 
@@ -616,7 +616,7 @@
                     else diffPanel.classList.remove('hidden');
                 }
                 const titles = {
-                    stages: ['关卡选择', '教程、剧情、史诗与自定义沙盒测试'],
+                    stages: ['关卡选择', '教程、剧情、史诗与训练营'],
                     challenge: ['挑战模式', '每日挑战、伤害挑战、生存挑战与挑战无限'],
                     online: ['联机大厅', '实时 PvP 对战、史诗多人联机与全服排行榜']
                 };
@@ -656,7 +656,7 @@
                     <div class="flex items-center justify-between">
                         <span class="font-black text-pink-300">✨ 定制专属称号（全服排行榜 & PvP 可见）</span>
                     </div>
-                    <input id="input-custom-title" type="text" maxlength="20" placeholder="输入称号（中文限8字 / 英文限16字符）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                    <input id="input-custom-title" type="text" maxlength="20" value="${(state._draftCustomTitle || '').replace(/"/g, '&quot;')}" placeholder="输入称号（中文限8字 / 英文限16字符）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                     <div class="grid grid-cols-3 gap-1.5">
                         ${CUSTOM_TITLE_TIERS.map(t => {
                             const st = getAchievementTierStyle(t.tier);
@@ -744,6 +744,8 @@
             box.querySelectorAll('.btn-pick-ct-tier').forEach(btn => {
                 btn.onclick = () => {
                     playClickSfx();
+                    const curInp = document.getElementById('input-custom-title');
+                    if (curInp) state._draftCustomTitle = curInp.value;
                     state.shopCustomTitleTier = btn.getAttribute('data-ct-tier');
                     renderMedalShopPanel();
                 };
@@ -760,14 +762,21 @@
                     if (weightLen > 16) return showToast('称号太长啦！中文最多 8 个字（英文最多 16 字符）');
 
                     const tierCfg = CUSTOM_TITLE_TIERS.find(t => t.tier === (state.shopCustomTitleTier || 'white')) || CUSTOM_TITLE_TIERS[0];
+                    if (!Array.isArray(state.customTitles)) state.customTitles = [];
+                    if (state.customTitles.some(x => x.tier === tierCfg.tier && x.text === txt)) {
+                        state.equippedAchievementId = `custom:${tierCfg.tier}:${txt}`;
+                        state._draftCustomTitle = '';
+                        savePersistedGameData(false);
+                        renderAccountUI();
+                        renderMedalShopPanel();
+                        return showToast(`✨ 你已拥有该${tierCfg.name}称号【${txt}】，已直接免费切换佩戴！`);
+                    }
                     if ((state.medals || 0) < tierCfg.cost) return showToast(`勋章不足！定制【${tierCfg.name}】称号需要 ${tierCfg.cost} 枚勋章`);
 
                     playBattleSfx('levelup');
                     state.medals -= tierCfg.cost;
-                    if (!Array.isArray(state.customTitles)) state.customTitles = [];
-                    if (!state.customTitles.some(x => x.tier === tierCfg.tier && x.text === txt)) {
-                        state.customTitles.push({ tier: tierCfg.tier, text: txt });
-                    }
+                    state.customTitles.push({ tier: tierCfg.tier, text: txt });
+                    state._draftCustomTitle = '';
                     state.equippedAchievementId = `custom:${tierCfg.tier}:${txt}`;
                     savePersistedGameData(false);
                     renderAccountUI();

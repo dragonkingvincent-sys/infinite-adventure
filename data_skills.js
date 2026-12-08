@@ -674,7 +674,7 @@
                 desc: '仅满精准可用，消耗全部精准：未觉醒时发动5段独立攻击且每段90%(命运95%)概率追加1段；觉醒后无限连续攻击直到敌方闪避（所有怪物固定保留1%闪避），第N段造成 命中×N 伤害！'
             },
             roll_dice: {
-                id: 'roll_dice', maxLevelBase: 1, classId: 'destiny_master', isHighSkill: true, name: '丢筛子',
+                id: 'roll_dice', maxLevelBase: 1, classId: 'destiny_master', isHighSkill: true, name: '丢骰子',
                 desc: '消耗10点精准：20%扣光敌方闪避，20%扣光敌方命中，59%造成 命中×精准/10 伤害，1%全部效果同时触发（受【命运】偏向加成！）。'
             },
             // ==================== 新增 8 个进阶职业专属技能 ====================
