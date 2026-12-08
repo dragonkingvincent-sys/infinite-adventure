@@ -864,15 +864,16 @@
             <div class="w-full max-w-md h-[86vh] max-h-[820px] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
                 <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900">
                     <div>
-                        <h2 class="text-base font-black text-slate-100">怪物图鉴</h2>
+                        <h2 class="text-base font-black text-slate-100">游戏图鉴</h2>
                         <p id="bestiary-progress-text" class="text-[11px] text-slate-400 mt-0.5">已完全解锁 0 / 12</p>
                     </div>
                     <button id="btn-close-bestiary" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
                 </div>
-                <div class="px-4 py-2 bg-slate-950 border-b border-slate-800 grid grid-cols-3 gap-1.5 flex-shrink-0">
-                    <button id="tab-bestiary-monster" type="button" class="py-1.5 rounded-xl text-xs font-black bg-amber-500 text-slate-950 shadow transition">👾 怪物图鉴</button>
-                    <button id="tab-bestiary-road" type="button" class="py-1.5 rounded-xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🗺️ 道路图鉴</button>
-                    <button id="tab-bestiary-skill" type="button" class="py-1.5 rounded-xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700 transition">📘 技能图鉴</button>
+                <div class="px-3 py-2 bg-slate-950 border-b border-slate-800 grid grid-cols-4 gap-1.5 flex-shrink-0">
+                    <button id="tab-bestiary-monster" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow transition">👾 怪物</button>
+                    <button id="tab-bestiary-class" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🧙 职业</button>
+                    <button id="tab-bestiary-skill" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">📘 技能</button>
+                    <button id="tab-bestiary-road" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🗺️ 道路</button>
                 </div>
 
                 <div id="bestiary-list" class="scroll-container flex-1 overflow-y-auto p-4 space-y-2.5"></div>

@@ -612,6 +612,12 @@
                 };
                 if (titleH1) titleH1.textContent = titles[normTab][0];
                 if (titleP) titleP.textContent = titles[normTab][1];
+                if (normTab === 'challenge' && state.selectedStageId && !['daily', 'damage', 'survival', 'endless'].includes(state.selectedStageId)) {
+                    state.selectedStageId = null;
+                } else if (normTab === 'stages' && state.selectedStageId && ['daily', 'damage', 'survival', 'endless'].includes(state.selectedStageId)) {
+                    state.selectedStageId = null;
+                }
+                if (typeof renderDifficultySection === 'function') renderDifficultySection();
             }
             updateHomeMedalBadge();
         }

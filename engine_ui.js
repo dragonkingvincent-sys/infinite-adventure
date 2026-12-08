@@ -5030,73 +5030,65 @@
                     if (st) container.appendChild(buildSingleStageCard(st));
                 });
             } else if (activeTab === 'online') {
-                // 联机分页：直接展示联机 PvP、排行榜与史诗联机入口
-                const pvpQuick = document.createElement('div');
-                pvpQuick.className = 'p-4 rounded-2xl border-2 border-sky-500/60 bg-slate-900/90 cursor-pointer flex items-center justify-between';
-                pvpQuick.onclick = () => { playClickSfx(); const b = document.getElementById('btn-open-pvp'); if (b) b.click(); };
-                pvpQuick.innerHTML = `<div><div class="text-sm font-black text-sky-300">⚔️ 实时联机 PvP 对战大厅</div><p class="text-xs text-slate-400 mt-0.5">与全服冒险者实时匹配、组建房间切磋</p></div><span class="text-xs font-black text-sky-400">进入 ▸</span>`;
-                container.appendChild(pvpQuick);
+                // 联机分页：实时 PvP 切磋大厅、史诗剧情联机、全服排行榜
+                const pvpCard = document.createElement('div');
+                pvpCard.className = 'p-4 rounded-2xl border-2 border-rose-500/60 bg-gradient-to-r from-rose-950/60 via-slate-900 to-amber-950/40 hover:border-amber-400 transition cursor-pointer flex items-center justify-between shadow-lg';
+                pvpCard.onclick = () => {
+                    playClickSfx();
+                    if (typeof window.__openPvpModal === 'function') {
+                        window.__openPvpModal('online');
+                    } else {
+                        showToast('联机模块初始化中，请稍候...');
+                    }
+                };
+                pvpCard.innerHTML = `
+                    <div class="space-y-1 pr-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm font-black text-amber-400">⚔️ 实时联机 PvP / 切磋邀请（1v1 / 2v2）</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-rose-950 text-rose-300 border border-rose-500/50">实时联机</span>
+                        </div>
+                        <p class="text-xs text-slate-300">查看在线好友并发起 1v1 / 2v2 切磋 · 三档开局切磋 · 熟练度加成 · 每日/每月切磋榜</p>
+                    </div>
+                    <div class="flex-shrink-0 text-xs font-black text-amber-400">进入 ▸</div>
+                `;
+                container.appendChild(pvpCard);
+
+                const epicUnlocked = isEpicUnlocked();
+                const epicCoopCard = document.createElement('div');
+                epicCoopCard.className = `p-4 rounded-2xl border-2 transition cursor-pointer flex items-center justify-between shadow-lg ${
+                    epicUnlocked
+                        ? 'border-purple-500/70 bg-gradient-to-r from-purple-950/70 via-slate-900 to-indigo-950/60 hover:border-amber-400'
+                        : 'border-slate-800 bg-slate-950/60 opacity-65 cursor-not-allowed'
+                }`;
+                epicCoopCard.onclick = () => {
+                    playClickSfx();
+                    if (!isEpicUnlocked()) {
+                        return showToast('🔒 仅限已解锁【史诗～1（通关剧情～5困难及以上）】的玩家参与史诗联机！');
+                    }
+                    if (typeof window.__openEpicCoopModal === 'function') {
+                        window.__openEpicCoopModal();
+                    } else {
+                        showToast('史诗联机模块初始化中，请稍候...');
+                    }
+                };
+                epicCoopCard.innerHTML = `
+                    <div class="space-y-1 pr-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm font-black text-purple-300">🌌 史诗剧情～1 联机（2~4人）</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold ${epicUnlocked ? 'bg-purple-950 text-purple-200 border border-purple-500/50' : 'bg-slate-800 text-slate-500 border border-slate-700'}">${epicUnlocked ? '已解锁 · 实时共斗' : '🔒需剧情5困难'}</span>
+                        </div>
+                        <p class="text-xs text-slate-300">2~4人共闯 110 关史诗剧情 · 选路全员投票（平票房主拍板）· 速度槽实时轮动</p>
+                    </div>
+                    <div class="flex-shrink-0 text-xs font-black ${epicUnlocked ? 'text-purple-300' : 'text-slate-500'}">${epicUnlocked ? '进入 ▸' : '🔒'}</div>
+                `;
+                container.appendChild(epicCoopCard);
 
                 const lbQuick = document.createElement('div');
-                lbQuick.className = 'p-4 rounded-2xl border border-amber-500/50 bg-slate-900/90 cursor-pointer flex items-center justify-between';
+                lbQuick.className = 'p-4 rounded-2xl border border-amber-500/50 bg-slate-900/90 hover:border-amber-400 transition cursor-pointer flex items-center justify-between';
                 lbQuick.onclick = () => { playClickSfx(); const b = document.getElementById('btn-open-leaderboard'); if (b) b.click(); };
                 lbQuick.innerHTML = `<div><div class="text-sm font-black text-amber-300">🏆 全服联机排行榜</div><p class="text-xs text-slate-400 mt-0.5">查看无限、伤害、生存、每日与职业/技能熟练度排名</p></div><span class="text-xs font-black text-amber-400">查看 ▸</span>`;
                 container.appendChild(lbQuick);
             }
-
-            // 史诗剧情～1 实时联机（仅在联机页或关卡页显示）
-            const epicUnlocked = isEpicUnlocked();
-            const epicCoopCard = document.createElement('div');
-            epicCoopCard.className = `p-4 rounded-2xl border-2 transition cursor-pointer flex items-center justify-between shadow-lg ${
-                epicUnlocked
-                    ? 'border-purple-500/70 bg-gradient-to-r from-purple-950/70 via-slate-900 to-indigo-950/60 hover:border-amber-400'
-                    : 'border-slate-800 bg-slate-950/60 opacity-65 cursor-not-allowed'
-            }`;
-            epicCoopCard.onclick = () => {
-                playClickSfx();
-                if (!isEpicUnlocked()) {
-                    return showToast('🔒 仅限已解锁【史诗～1（通关剧情～5困难及以上）】的玩家参与史诗联机！');
-                }
-                if (typeof window.__openEpicCoopModal === 'function') {
-                    window.__openEpicCoopModal();
-                } else {
-                    showToast('史诗联机模块初始化中，请稍候...');
-                }
-            };
-            epicCoopCard.innerHTML = `
-                <div class="space-y-1 pr-3">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-sm font-black text-purple-300">🌌 史诗剧情～1 联机（2~4人）</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-md font-bold ${epicUnlocked ? 'bg-purple-950 text-purple-200 border border-purple-500/50' : 'bg-slate-800 text-slate-500 border border-slate-700'}">${epicUnlocked ? '已解锁 · 实时共斗' : '🔒需剧情5困难'}</span>
-                    </div>
-                    <p class="text-xs text-slate-300">2~4人共闯 110 关史诗剧情 · 选路全员投票（平票房主拍板）· 速度槽实时轮动</p>
-                </div>
-                <div class="flex-shrink-0 text-xs font-black ${epicUnlocked ? 'text-purple-300' : 'text-slate-500'}">${epicUnlocked ? '进入 ▸' : '🔒'}</div>
-            `;
-            if (activeTab === 'online') container.appendChild(epicCoopCard);
-
-            // 首页关卡最下方：实时 PvP【切磋邀请】入口卡片
-            const pvpCard = document.createElement('div');
-            pvpCard.className = 'p-4 rounded-2xl border-2 border-rose-500/60 bg-gradient-to-r from-rose-950/60 via-slate-900 to-amber-950/40 hover:border-amber-400 transition cursor-pointer flex items-center justify-between shadow-lg';
-            pvpCard.onclick = () => {
-                playClickSfx();
-                if (typeof window.__openPvpModal === 'function') {
-                    window.__openPvpModal('online');
-                } else {
-                    showToast('联机模块初始化中，请稍候...');
-                }
-            };
-            pvpCard.innerHTML = `
-                <div class="space-y-1 pr-3">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-sm font-black text-amber-400">⚔️ 切磋邀请（1v1 / 2v2）</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-rose-950 text-rose-300 border border-rose-500/50">实时联机</span>
-                    </div>
-                    <p class="text-xs text-slate-300">查看在线好友并发起 1v1 / 2v2 切磋 · 三档开局切磋 · 熟练度加成 · 每日/每月切磋榜</p>
-                </div>
-                <div class="flex-shrink-0 text-xs font-black text-amber-400">进入 ▸</div>
-            `;
-            container.appendChild(pvpCard);
         }
 
         function openSummonPreviewModal(skillId, skillLv = 1) {
@@ -5961,7 +5953,7 @@
 
         function renderDifficultySection() {
             const diffPanel = document.getElementById('home-difficulty-panel');
-            if (!state.selectedStageId || state.homeTab === 'shop') {
+            if (!state.selectedStageId || state.homeTab === 'shop' || state.homeNavTab === 'online') {
                 if (diffPanel) diffPanel.classList.add('hidden');
                 return;
             }
@@ -6400,54 +6392,24 @@
             const progressEl = document.getElementById('bestiary-progress-text');
             const detailEl = document.getElementById('bestiary-detail-panel');
             const tabMon = document.getElementById('tab-bestiary-monster');
+            const tabClass = document.getElementById('tab-bestiary-class');
             const tabRoad = document.getElementById('tab-bestiary-road');
             const tabSkill = document.getElementById('tab-bestiary-skill');
             if (tabMon && tabRoad && tabSkill) {
-                const activeCls = 'py-1.5 rounded-xl text-xs font-black bg-amber-500 text-slate-950 shadow transition';
-                const idleCls = 'py-1.5 rounded-xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700 transition';
-                tabMon.className = (state.bestiaryTab !== 'road' && state.bestiaryTab !== 'skill') ? activeCls : idleCls;
+                const activeCls = 'py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow transition';
+                const idleCls = 'py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition';
+                tabMon.className = (state.bestiaryTab !== 'road' && state.bestiaryTab !== 'skill' && state.bestiaryTab !== 'class') ? activeCls : idleCls;
+                if (tabClass) tabClass.className = state.bestiaryTab === 'class' ? activeCls : idleCls;
                 tabRoad.className = state.bestiaryTab === 'road' ? activeCls : idleCls;
                 tabSkill.className = state.bestiaryTab === 'skill' ? activeCls : idleCls;
 
                 tabMon.onclick = () => { playClickSfx(); state.bestiaryTab = 'monster'; renderBestiaryModal(); };
+                if (tabClass) tabClass.onclick = () => { playClickSfx(); state.bestiaryTab = 'class'; renderBestiaryModal(); };
                 tabRoad.onclick = () => { playClickSfx(); state.bestiaryTab = 'road'; renderBestiaryModal(); };
                 tabSkill.onclick = () => { playClickSfx(); state.bestiaryTab = 'skill'; renderBestiaryModal(); };
             }
 
-            if (state.bestiaryTab === 'skill') {
-                detailEl.classList.add('hidden');
-                detailEl.innerHTML = '';
-
-                const allSkillsList = [...Object.values(PUBLIC_SKILLS), ...Object.values(CLASS_SKILLS)];
-                const unlockedMap = state.skillBestiaryStatus || {};
-                const isSkillUnlocked = (sk) => !!unlockedMap[sk.id] || (!sk.isPublic && sk.classId && !!state.unlockedClasses[sk.classId]);
-                const totalUnlocked = allSkillsList.filter(isSkillUnlocked).length;
-                progressEl.textContent = `已解锁技能 ${totalUnlocked} / ${allSkillsList.length} · 公共技能达【出神入化】解锁职业专属并获1勋章`;
-
-                const curFilter = state.skillBestiaryFilter || 'all';
-                const filteredList = allSkillsList.filter(sk => {
-                    if (curFilter === 'public') return !!sk.isPublic;
-                    if (curFilter === 'basic') return !sk.isPublic && !sk.isAdvSkill && !sk.isHighSkill;
-                    if (curFilter === 'adv') return !sk.isPublic && (!!sk.isAdvSkill || !!sk.isHighSkill);
-                    return true;
-                });
-
-                const filterTabsHtml = `
-                    <div class="grid grid-cols-4 gap-1.5 mb-2.5">
-                        ${[
-                            { id: 'all', label: `全部(${allSkillsList.length})` },
-                            { id: 'public', label: `公共(${Object.keys(PUBLIC_SKILLS).length})` },
-                            { id: 'basic', label: `初阶(${Object.values(CLASS_SKILLS).filter(s => !s.isAdvSkill && !s.isHighSkill).length})` },
-                            { id: 'adv', label: `进阶/高(${Object.values(CLASS_SKILLS).filter(s => s.isAdvSkill || s.isHighSkill).length})` }
-                        ].map(tab => `
-                            <button type="button" data-sk-filter="${tab.id}" class="btn-skill-bestiary-filter py-1.5 rounded-lg text-[10px] font-black border transition ${
-                                curFilter === tab.id ? 'bg-sky-500 text-slate-950 border-sky-400 shadow' : 'bg-slate-950 text-slate-300 border-slate-800'
-                            }">${tab.label}</button>
-                        `).join('')}
-                    </div>
-                `;
-
-                const SKILL_FULL_DETAIL_MAP = {
+            const SKILL_FULL_DETAIL_MAP = {
                     // === 公共技能 ===
                     thorns: { cost: '标准公共蓝耗(30+(Lv-1)×10)', cap: '可升级', detail: '进入防守姿态并获得5回合反伤Buff：每次受击对攻击者造成 防御×(1+Lv) 无视防御反伤。' },
                     mana_erosion: { cost: '标准公共蓝耗', cap: '可升级', detail: '施加持续3回合(+1回合/级)的魔力侵蚀，初始叠2层(+1层/3级)，上限6层，每层每回合造成 精神×1 真伤；叠满6层立即引爆造成 6×剩余回合×2×精神 真伤。' },
@@ -6532,6 +6494,188 @@
 
                 const clsNameMap = { tank: '坦克', warrior: '战士', mage: '法师', priest: '牧师', archer: '射手', assassin: '刺客', swordsman: '剑客', qigong: '气功师', sniper: '狙击手' };
 
+            if (state.bestiaryTab === 'class') {
+                const isClassUnlocked = (c) => !!(c.unlockedDefault || (state.unlockedClasses && state.unlockedClasses[c.id]));
+                const unlockedClsCount = CLASSES.filter(isClassUnlocked).length;
+                progressEl.textContent = `已解锁职业 ${unlockedClsCount} / ${CLASSES.length} · 含全部职业专属技能与被动`;
+
+                const curClsFilter = state.classBestiaryFilter || 'all';
+                const getClsTier = (c) => c.isHighTier ? 'high' : ((c.isAdvanced || c.baseClassId) ? 'adv' : 'basic');
+                const filteredClasses = CLASSES.filter(c => curClsFilter === 'all' || getClsTier(c) === curClsFilter);
+
+                const clsFilterTabsHtml = `
+                    <div class="grid grid-cols-4 gap-1.5 mb-2.5">
+                        ${[
+                            { id: 'all', label: `全部(${CLASSES.length})` },
+                            { id: 'basic', label: `初阶(${CLASSES.filter(c => getClsTier(c) === 'basic').length})` },
+                            { id: 'adv', label: `进阶(${CLASSES.filter(c => getClsTier(c) === 'adv').length})` },
+                            { id: 'high', label: `高阶(${CLASSES.filter(c => getClsTier(c) === 'high').length})` }
+                        ].map(tab => `
+                            <button type="button" data-cls-filter="${tab.id}" class="btn-class-bestiary-filter py-1.5 rounded-lg text-[10px] font-black border transition ${
+                                curClsFilter === tab.id ? 'bg-amber-500 text-slate-950 border-amber-400 shadow' : 'bg-slate-950 text-slate-300 border-slate-800'
+                            }">${tab.label}</button>
+                        `).join('')}
+                    </div>
+                `;
+
+                const classCardsHtml = filteredClasses.map((cls, idx) => {
+                    const unlocked = isClassUnlocked(cls);
+                    const tier = getClsTier(cls);
+                    const tierBadge = tier === 'high'
+                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/50">高阶</span>'
+                        : (tier === 'adv'
+                            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/40">进阶</span>'
+                            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">初阶</span>');
+
+                    if (!unlocked) {
+                        const unlockHint = tier === 'high' ? '在圣地完成对应高阶转职后解锁' : (tier === 'adv' ? '在村庄职业导师处进阶转职后解锁' : '在村庄职业导师处转职后解锁');
+                        return `
+                            <div class="p-3.5 rounded-xl border border-slate-800/60 bg-slate-950/60 flex items-center justify-between opacity-60">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-xs font-bold text-slate-600">${idx + 1}</span>
+                                    <div>
+                                        <div class="flex items-center gap-1.5"><span class="text-sm font-bold text-slate-500">???</span>${tierBadge}</div>
+                                        <p class="text-[11px] text-slate-600">${unlockHint}</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs text-slate-600 font-bold">🔒 未解锁</span>
+                            </div>
+                        `;
+                    }
+
+                    const isSelected = state.selectedBestiaryClassId === cls.id;
+                    const clsSkills = Object.values(CLASS_SKILLS).filter(sk => sk.classId === cls.id);
+                    const baseCls = cls.baseClassId ? getClassConfig(cls.baseClassId) : null;
+                    const prof = (!cls.isHighTier && typeof getClassProficiencyInfo === 'function') ? getClassProficiencyInfo(cls.id) : null;
+                    return `
+                        <div data-bestiary-cls="${cls.id}" class="btn-bestiary-class-item p-3.5 rounded-xl border transition cursor-pointer space-y-1.5 ${
+                            isSelected ? 'stage-card-active' : 'border-slate-800 bg-slate-900/90 hover:border-slate-700'
+                        }">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-sm font-black text-amber-400">${cls.name}</span>
+                                    ${tierBadge}
+                                    ${cls.energyName ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700/40">${cls.energyName}</span>` : ''}
+                                    ${prof && prof.stars > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">${'★'.repeat(prof.stars)}</span>` : ''}
+                                </div>
+                                <span class="text-xs text-amber-400 font-bold flex-shrink-0">${isSelected ? '已展开 ▾' : '详情/技能 ▸'}</span>
+                            </div>
+                            ${baseCls ? `<p class="text-[11px] text-sky-300">转职脉络：由【${baseCls.name}】${tier === 'high' ? '系圣地高阶转职' : '进阶'}</p>` : ''}
+                            <p class="text-[11px] text-slate-300 leading-relaxed line-clamp-2">${cls.passiveText || cls.desc || ''}</p>
+                            <div class="flex flex-wrap gap-1 pt-0.5">
+                                ${clsSkills.length > 0 ? clsSkills.map(sk => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950/70 text-purple-200 border border-purple-500/40">【${sk.name}】</span>`).join('') : '<span class="text-[10px] text-slate-500">无专属技能（自由学习公共技能）</span>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                listEl.innerHTML = clsFilterTabsHtml + `<div class="space-y-2.5">${classCardsHtml}</div>`;
+                listEl.querySelectorAll('.btn-class-bestiary-filter').forEach(btn => {
+                    btn.onclick = () => {
+                        playClickSfx();
+                        state.classBestiaryFilter = btn.getAttribute('data-cls-filter') || 'all';
+                        renderBestiaryModal();
+                    };
+                });
+                listEl.querySelectorAll('.btn-bestiary-class-item').forEach(card => {
+                    card.onclick = () => {
+                        playClickSfx();
+                        const cid = card.getAttribute('data-bestiary-cls');
+                        state.selectedBestiaryClassId = (state.selectedBestiaryClassId === cid) ? null : cid;
+                        renderBestiaryModal();
+                    };
+                });
+
+                const selCls = state.selectedBestiaryClassId ? getClassConfig(state.selectedBestiaryClassId) : null;
+                if (!selCls || !isClassUnlocked(selCls)) {
+                    detailEl.classList.add('hidden');
+                    detailEl.innerHTML = '';
+                    return;
+                }
+                const clsSkills = Object.values(CLASS_SKILLS).filter(sk => sk.classId === selCls.id);
+                const b = selCls.base || {};
+                const dimMap = [
+                    ['str', '力量'], ['vit', '体质'], ['agi', '敏捷'], ['int', '智力'], ['wis', '悟性']
+                ];
+                detailEl.classList.remove('hidden');
+                detailEl.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <h3 class="text-sm font-black text-amber-400">🧙 ${selCls.name} · 职业与专属技能</h3>
+                        <button id="btn-close-cls-detail" class="text-xs text-slate-400 hover:text-white">收起</button>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5 text-xs">
+                        <p class="text-slate-200 leading-relaxed"><span class="text-amber-300 font-bold">职业被动：</span>${selCls.passiveText || '无'}</p>
+                        <div class="grid grid-cols-4 gap-1.5 pt-1 text-[11px] text-slate-300">
+                            <div>❤️ ${b.hp || 0}</div><div>💧 ${b.mp || 0}</div><div>⚔️ ${b.atk || 0}</div><div>🛡️ ${b.def || 0}</div>
+                            <div>⚡ ${b.spd || 0}</div><div>🔮 ${b.spi || 0}</div><div>🎯 ${b.hit || 0}</div><div>💨 ${b.eva || 0}</div>
+                        </div>
+                        <div class="pt-1 border-t border-slate-800/80 space-y-0.5 text-[11px] text-slate-400">
+                            ${dimMap.map(([k, lbl]) => `<div><span class="text-slate-300 font-bold">${lbl}(${(selCls.initDims && selCls.initDims[k]) || 0})：</span>${(selCls.dimDesc && selCls.dimDesc[k]) || ''}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="text-xs font-black text-purple-300">✨ 职业专属技能（${clsSkills.length} 个）</div>
+                        ${clsSkills.length > 0 ? clsSkills.map(sk => {
+                            const isSumSk = ['summon_fire_spirit', 'summon_stone_spirit'].includes(sk.id);
+                            const sumBtnHtml = isSumSk
+                                ? `<button type="button" data-bestiary-sum="${sk.id}" class="btn-bestiary-preview-summon mt-1 px-2.5 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50 text-[11px] font-black transition">🔍 查看召唤物属性与技能（Lv.1 基准）</button>`
+                                : '';
+                            return `
+                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-black text-amber-400">【${sk.name}】</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/40">${selCls.name}专属</span>
+                                    </div>
+                                    ${getSkillDetailBoxHtml(sk)}
+                                    ${sumBtnHtml}
+                                </div>
+                            `;
+                        }).join('') : '<p class="text-xs text-slate-500">该职业无专属技能，可自由学习任意公共技能。</p>'}
+                    </div>
+                `;
+                const closeClsBtn = document.getElementById('btn-close-cls-detail');
+                if (closeClsBtn) closeClsBtn.onclick = () => { state.selectedBestiaryClassId = null; renderBestiaryModal(); };
+                detailEl.querySelectorAll('.btn-bestiary-preview-summon').forEach(btn => {
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        playClickSfx();
+                        openSummonPreviewModal(btn.getAttribute('data-bestiary-sum'), 1);
+                    };
+                });
+                return;
+            }
+
+            if (state.bestiaryTab === 'skill') {
+                detailEl.classList.add('hidden');
+                detailEl.innerHTML = '';
+
+                const allPubSkillsList = Object.values(PUBLIC_SKILLS);
+                const unlockedMap = state.skillBestiaryStatus || {};
+                const isSkillUnlocked = (sk) => !!unlockedMap[sk.id];
+                const totalUnlocked = allPubSkillsList.filter(isSkillUnlocked).length;
+                progressEl.textContent = `已解锁公共技能 ${totalUnlocked} / ${allPubSkillsList.length} · 职业专属技能请至【🧙 职业】分页查看`;
+
+                const curFilter = state.skillBestiaryFilter || 'all';
+                const filteredList = allPubSkillsList.filter(sk => {
+                    if (curFilter === 'universal') return !sk.allowedClasses;
+                    if (curFilter === 'lineage') return !!sk.allowedClasses;
+                    return true;
+                });
+
+                const filterTabsHtml = `
+                    <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+                        ${[
+                            { id: 'all', label: `全部公共(${allPubSkillsList.length})` },
+                            { id: 'universal', label: `全职业通用(${allPubSkillsList.filter(s => !s.allowedClasses).length})` },
+                            { id: 'lineage', label: `职业系限定(${allPubSkillsList.filter(s => !!s.allowedClasses).length})` }
+                        ].map(tab => `
+                            <button type="button" data-sk-filter="${tab.id}" class="btn-skill-bestiary-filter py-1.5 rounded-lg text-[10px] font-black border transition ${
+                                curFilter === tab.id ? 'bg-sky-500 text-slate-950 border-sky-400 shadow' : 'bg-slate-950 text-slate-300 border-slate-800'
+                            }">${tab.label}</button>
+                        `).join('')}
+                    </div>
+                `;
+
                 const cardsHtml = filteredList.map((sk, idx) => {
                     if (!isSkillUnlocked(sk)) {
                         return `
@@ -6540,7 +6684,7 @@
                                     <span class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-xs font-bold text-slate-600">${idx + 1}</span>
                                     <div>
                                         <p class="text-sm font-bold text-slate-500">???</p>
-                                        <p class="text-[11px] text-slate-600">${sk.isPublic ? '局内通过技能书习得后解锁' : '转职对应职业后解锁'}</p>
+                                        <p class="text-[11px] text-slate-600">局内通过技能书习得后解锁</p>
                                     </div>
                                 </div>
                                 <span class="text-xs text-slate-600 font-bold">🔒 未获得</span>
@@ -6553,44 +6697,26 @@
                         ? `<button type="button" data-bestiary-sum="${sk.id}" class="btn-bestiary-preview-summon mt-1 px-2.5 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50 text-[11px] font-black transition">🔍 查看召唤物属性与技能（Lv.1 基准）</button>`
                         : '';
 
-                    if (sk.isPublic) {
-                        const prof = getPublicSkillProfInfo(sk.id);
-                        const clsTags = sk.allowedClasses ? sk.allowedClasses.map(c => clsNameMap[c] || c).join(' / ') : '全职业通用';
-                        const pct = Math.min(100, Math.round((prof.count / prof.nextMin) * 100));
-                        return `
-                            <div class="p-3.5 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-1.5 text-xs">
-                                <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded border ${prof.badge}">${prof.label} (+${Math.round((prof.mult - 1) * 100)}%)</span>
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${clsTags}</span>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400">熟练：${prof.count}/${prof.nextMin}</span>
+                    const prof = getPublicSkillProfInfo(sk.id);
+                    const clsTags = sk.allowedClasses ? sk.allowedClasses.map(c => clsNameMap[c] || c).join(' / ') : '全职业通用';
+                    const pct = Math.min(100, Math.round((prof.count / prof.nextMin) * 100));
+                    return `
+                        <div class="p-3.5 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-1.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded border ${prof.badge}">${prof.label} (+${Math.round((prof.mult - 1) * 100)}%)</span>
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${clsTags}</span>
                                 </div>
-                                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${pct}%"></div></div>
-                                ${getSkillDetailBoxHtml(sk)}
-                                ${sumBtnHtml}
-                                ${sk.exclusiveDesc ? (prof.exclusiveUnlocked ? `<div class="p-2 rounded-xl border text-[11px] leading-relaxed bg-amber-950/35 border-amber-500/40 text-amber-200">✨ <b>职业专属效果（已解锁）：</b>${sk.exclusiveDesc}</div>` : `<div class="p-2 rounded-xl border text-[11px] leading-relaxed bg-slate-950/70 border-slate-800 text-slate-500">🔒 职业专属效果：熟练度达到【出神入化】后解锁</div>`) : ''}
-                                ${sk.dropSource ? `<p class="text-[10px] text-slate-400">📦 来源：<span class="text-emerald-300">${sk.dropSource}</span></p>` : ''}
+                                <span class="text-[10px] text-slate-400">熟练：${prof.count}/${prof.nextMin}</span>
                             </div>
-                        `;
-                    } else {
-                        const ownerCls = getClassConfig(sk.classId);
-                        const ownerName = ownerCls ? ownerCls.name : sk.classId;
-                        return `
-                            <div class="p-3.5 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-1.5 text-xs">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="text-sm font-black text-amber-400">【${sk.name}】</span>
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/40">${ownerName}专属</span>
-                                    </div>
-                                    <span class="text-[10px] text-emerald-400">已解锁</span>
-                                </div>
-                                ${getSkillDetailBoxHtml(sk)}
-                                ${sumBtnHtml}
-                            </div>
-                        `;
-                    }
+                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${pct}%"></div></div>
+                            ${getSkillDetailBoxHtml(sk)}
+                            ${sumBtnHtml}
+                            ${sk.exclusiveDesc ? (prof.exclusiveUnlocked ? `<div class="p-2 rounded-xl border text-[11px] leading-relaxed bg-amber-950/35 border-amber-500/40 text-amber-200">✨ <b>职业专属效果（已解锁）：</b>${sk.exclusiveDesc}</div>` : `<div class="p-2 rounded-xl border text-[11px] leading-relaxed bg-slate-950/70 border-slate-800 text-slate-500">🔒 职业专属效果：熟练度达到【出神入化】后解锁</div>`) : ''}
+                            ${sk.dropSource ? `<p class="text-[10px] text-slate-400">📦 来源：<span class="text-emerald-300">${sk.dropSource}</span></p>` : ''}
+                        </div>
+                    `;
                 }).join('');
 
                 listEl.innerHTML = filterTabsHtml + `<div class="space-y-2.5">${cardsHtml}</div>`;
@@ -6800,10 +6926,10 @@
             const navChalBtn = document.getElementById('btn-home-nav-challenge');
             const navOnlineBtn = document.getElementById('btn-home-nav-online');
             const navShopBtn = document.getElementById('btn-home-nav-shop');
-            if (navStagesBtn) navStagesBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'stages'; switchHomeTab('stages'); renderStageList(); };
-            if (navChalBtn) navChalBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'challenge'; switchHomeTab('stages'); renderStageList(); };
-            if (navOnlineBtn) navOnlineBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'online'; switchHomeTab('stages'); renderStageList(); };
-            if (navShopBtn) navShopBtn.onclick = () => { playClickSfx(); state.homeNavTab = 'shop'; switchHomeTab('shop'); };
+            if (navStagesBtn) navStagesBtn.onclick = () => { playClickSfx(); switchHomeTab('stages'); renderStageList(); };
+            if (navChalBtn) navChalBtn.onclick = () => { playClickSfx(); switchHomeTab('challenge'); renderStageList(); };
+            if (navOnlineBtn) navOnlineBtn.onclick = () => { playClickSfx(); switchHomeTab('online'); renderStageList(); };
+            if (navShopBtn) navShopBtn.onclick = () => { playClickSfx(); switchHomeTab('shop'); };
             setTimeout(() => showUpdateChangelogModal(false), 450);
 
             // 首页 -> 进入关卡准备界面（开放新手教程与剧情～1）
