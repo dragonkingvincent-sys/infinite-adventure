@@ -2620,6 +2620,31 @@
                     switchView('view-home');
                     renderStageList();
                 };
+            } else if (run.phase === 'completed' && run.isCustomSandbox) {
+                upper.innerHTML = `
+                    <div class="p-5 rounded-2xl bg-slate-900 border border-sky-500/60 space-y-4 text-center">
+                        <div class="text-3xl">🧪</div>
+                        <h3 class="text-base font-black text-sky-300">自定义测试关 · 测试胜利！</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            使用【${p.className} Lv.${p.level}】成功击败全部测试目标（不计入排行榜、成就与局外奖励）。
+                        </p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-sb-rematch" class="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🔄 原配置再测一局</button>
+                            <button id="btn-sb-reconfig" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs">⚙️ 修改配置再测</button>
+                        </div>
+                        <button id="btn-finish-tutorial" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-black text-xs">
+                            🏠 返回游戏首页
+                        </button>
+                    </div>
+                `;
+                document.getElementById('btn-sb-rematch').onclick = () => { playClickSfx(); if (typeof window.__relaunchCustomSandbox === 'function') window.__relaunchCustomSandbox(); };
+                document.getElementById('btn-sb-reconfig').onclick = () => { playClickSfx(); openCustomSandboxModal(); };
+                document.getElementById('btn-finish-tutorial').onclick = () => {
+                    playClickSfx();
+                    state.run = null;
+                    switchView('view-home');
+                    renderStageList();
+                };
             } else if (run.phase === 'completed') {
                 const isDaily = run.mode === 'daily';
                 const isStory5 = run.mode === 'story_5';
@@ -2706,10 +2731,11 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="grid ${run.isCustomSandbox ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
                             <button id="btn-defeat-retry" class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg">
                                 🔄 再来一局
                             </button>
+                            ${run.isCustomSandbox ? `<button id="btn-sb-defeat-reconfig" class="py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs">⚙️ 改配置</button>` : ''}
                             <button id="btn-defeat-home" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">
                                 🏠 返回首页
                             </button>
@@ -2718,8 +2744,11 @@
                 `;
                 document.getElementById('btn-defeat-retry').onclick = () => {
                     playClickSfx();
-                    startGameRun();
+                    if (run.isCustomSandbox && typeof window.__relaunchCustomSandbox === 'function') window.__relaunchCustomSandbox();
+                    else startGameRun();
                 };
+                const _sbRc = document.getElementById('btn-sb-defeat-reconfig');
+                if (_sbRc) _sbRc.onclick = () => { playClickSfx(); openCustomSandboxModal(); };
                 document.getElementById('btn-defeat-home').onclick = () => {
                     playClickSfx();
                     state.run = null;
@@ -5978,10 +6007,15 @@
             btnContainer.innerHTML = '';
             if (currentStage.noDiffSelect) {
                 btnContainer.classList.add('hidden');
-                diffTitle.textContent = currentStage.id === 'endless' ? '♾️ 自动升阶难度（无需手动选择）' : '📊 按职业分类排行（无需选择难度）';
-                diffDesc.textContent = currentStage.id === 'endless'
-                    ? '1～50关：普通 ｜ 51～100关：困难 ｜ 101～500关：地狱 ｜ 501关+：非人'
-                    : '排行榜按【全职业 / 各初阶职业（含其进阶）/ 万法天尊】独立统计！';
+                if (currentStage.id === 'custom') {
+                    diffTitle.textContent = '🧪 自定义测试关（沙盒配置）';
+                    diffDesc.textContent = '点击下方按钮自由配置已解锁职业、高阶继承、技能等级、五维与怪物编队（不计入排行榜与成就）。';
+                } else {
+                    diffTitle.textContent = currentStage.id === 'endless' ? '♾️ 自动升阶难度（无需手动选择）' : '📊 按职业分类排行（无需选择难度）';
+                    diffDesc.textContent = currentStage.id === 'endless'
+                        ? '1～50关：普通 ｜ 51～100关：困难 ｜ 101～500关：地狱 ｜ 501关+：非人（1001关+：超越）'
+                        : '排行榜按【全职业 / 各初阶职业（含其进阶）/ 万法天尊】独立统计！';
+                }
             } else {
                 btnContainer.classList.remove('hidden');
                 const isEpicDiffScope = currentStage.isEpic || (currentStage.id === 'daily' && state.dailyCustomConfig && state.dailyCustomConfig.enabled && state.dailyCustomConfig.stageId === 'epic_1');
@@ -7198,29 +7232,107 @@
         }
 
         // 自定义测试关（沙盒模式）配置弹窗：仅限已解锁职业/技能/图鉴怪物，自动保存上次预设
+        function launchCustomSandboxRun(preset) {
+            const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level, []);
+            const clsCfg = getClassConfig(preset.classId);
+            if (clsCfg && clsCfg.isHighTier && preset.inheritedAdvClassId) {
+                p.inheritedClasses = [preset.inheritedAdvClassId];
+                if (preset.autoClassSkills !== false) {
+                    Object.values(CLASS_SKILLS).forEach(sk => {
+                        if (sk.classId === preset.inheritedAdvClassId && !p.learnedSkills.some(x => x.id === sk.id)) {
+                            p.learnedSkills.push({
+                                id: sk.id, name: sk.name, level: 1,
+                                maxCap: sk.isUnupgradable ? 1 : (sk.isAdvSkill ? 6 : 3),
+                                bookMaxCap: 0, uses: 0, maxUses: 10,
+                                desc: sk.desc, isExclusive: true, isPassive: !!sk.isPassive, classId: sk.classId
+                            });
+                        }
+                    });
+                }
+            }
+            if (preset.autoClassSkills === false) {
+                p.learnedSkills = [];
+            }
+            const ed = preset.extraDims || {};
+            p.str += ed.str || 0; p.vit += ed.vit || 0; p.agi += ed.agi || 0; p.int += ed.int || 0; p.wis += ed.wis || 0;
+            (preset.skills || []).forEach(skObj => {
+                const cfg = ALL_SKILLS[skObj.id];
+                if (!cfg) return;
+                const ex = p.learnedSkills.find(s => s.id === skObj.id);
+                if (ex) {
+                    ex.level = skObj.level;
+                    ex.maxCap = Math.max(ex.maxCap || 15, skObj.level);
+                } else {
+                    p.learnedSkills.push({
+                        id: cfg.id, name: cfg.name, level: skObj.level,
+                        maxCap: Math.max(15, skObj.level), bookMaxCap: 15,
+                        uses: 0, maxUses: 10, desc: cfg.desc,
+                        isExclusive: !cfg.isPublic, isPassive: !!cfg.isPassive, classId: cfg.classId || null
+                    });
+                }
+            });
+            if (preset.awakened && clsCfg && clsCfg.isHighTier) {
+                p.isAwakened = true;
+                p.className = `${clsCfg.name}·觉醒`;
+            }
+            const _sbD = computePlayerDerived(p);
+            p.hp = _sbD.maxHp;
+            p.mp = _sbD.maxMp;
+            p.bag.selectSkillBook1 = 50;
+            p.bag.selectSkillBook2 = 50;
+            p.bag.selectSkillBook3 = 50;
+            const mons = (preset.monsters || []).map(mo => createMonsterInstance(mo.id, mo.level, preset.diffId));
+            state.run = {
+                mode: 'custom',
+                isCustomSandbox: true,
+                customGodMode: !!preset.godMode,
+                customInfMp: !!preset.infMp,
+                customFullProf: !!preset.fullProf,
+                difficultyId: preset.diffId || 'normal',
+                floor: 1,
+                maxFloor: 1,
+                phase: 'battle',
+                player: p,
+                usedInsiderBuff: true,
+                battle: null
+            };
+            window.__relaunchCustomSandbox = () => launchCustomSandboxRun(preset);
+            switchView('view-run');
+            initCombatState(mons, false, false);
+            renderRunView();
+        }
+
         function openCustomSandboxModal() {
+            const unlockedClsList = CLASSES.filter(c => c.unlockedDefault || (state.unlockedClasses && state.unlockedClasses[c.id]));
+            const unlockedMonList = MONSTER_BESTIARY.filter(m => state.bestiaryStatus && state.bestiaryStatus[m.id] && state.bestiaryStatus[m.id] !== 'unmet');
+            const makeDefaultPreset = () => ({
+                classId: unlockedClsList[0]?.id || 'freelancer',
+                inheritedAdvClassId: '',
+                level: 60,
+                awakened: false,
+                autoClassSkills: true,
+                fullProf: false,
+                godMode: false,
+                infMp: false,
+                diffId: 'normal',
+                talentId: '',
+                extraDims: { str: 0, vit: 0, agi: 0, int: 0, wis: 0 },
+                monsters: [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 }],
+                skills: []
+            });
             let preset = null;
             try {
                 const raw = localStorage.getItem('ia_custom_sandbox_preset');
                 if (raw) preset = JSON.parse(raw);
             } catch (e) {}
-            const unlockedClsList = CLASSES.filter(c => c.unlockedDefault || (state.unlockedClasses && state.unlockedClasses[c.id]));
-            const unlockedMonList = MONSTER_BESTIARY.filter(m => state.bestiaryStatus && state.bestiaryStatus[m.id] && state.bestiaryStatus[m.id] !== 'unmet');
-            const unlockedSkList = Object.values(ALL_SKILLS).filter(sk => !state.skillBestiaryStatus || state.skillBestiaryStatus[sk.id] || !sk.isPublic);
-
-            if (!preset) {
-                preset = {
-                    classId: unlockedClsList[0]?.id || 'freelancer',
-                    level: 60,
-                    awakened: false,
-                    fullProf: false,
-                    godMode: false,
-                    infMp: false,
-                    diffId: 'normal',
-                    monsters: [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 }],
-                    skills: []
-                };
+            if (!preset || !unlockedClsList.some(c => c.id === preset.classId)) {
+                preset = makeDefaultPreset();
             }
+            if (!preset.monsters || preset.monsters.length === 0) {
+                preset.monsters = [{ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 }];
+            }
+            if (preset.autoClassSkills === undefined) preset.autoClassSkills = true;
+
             let modal = document.getElementById('custom-sandbox-modal');
             if (!modal) {
                 modal = document.createElement('div');
@@ -7228,25 +7340,103 @@
                 modal.className = 'fixed inset-0 z-[90] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3';
                 document.body.appendChild(modal);
             }
+
+            const getAdvLineageForHighTier = (highClsId) => {
+                const highCfg = getClassConfig(highClsId);
+                if (!highCfg || !highCfg.isHighTier) return [];
+                const advMap = {
+                    wanfa_tianzun: ['archmage', 'mind_controller'],
+                    destiny_master: ['gunslinger', 'rifleman'],
+                    war_god_demon: ['berserker', 'knight'],
+                    arrow_sun_moon: ['ballista', 'myriad_arrows'],
+                    holy_angel: ['summoner', 'inquisitor']
+                };
+                const ids = advMap[highClsId] || CLASSES.filter(c => c.baseClassId === highCfg.baseClassId && !c.isHighTier).map(c => c.id);
+                return ids.map(id => getClassConfig(id)).filter(Boolean);
+            };
+
+            const syncFormToPreset = () => {
+                const clsEl = modal.querySelector('#sb-class');
+                if (!clsEl) return;
+                preset.classId = clsEl.value;
+                const inhEl = modal.querySelector('#sb-inherit-adv');
+                preset.inheritedAdvClassId = inhEl ? inhEl.value : '';
+                preset.level = Math.max(1, parseInt(modal.querySelector('#sb-lv')?.value, 10) || 60);
+                preset.awakened = !!modal.querySelector('#sb-aw')?.checked;
+                preset.autoClassSkills = !!modal.querySelector('#sb-auto-cls-sk')?.checked;
+                preset.godMode = !!modal.querySelector('#sb-god')?.checked;
+                preset.infMp = !!modal.querySelector('#sb-mp')?.checked;
+                preset.fullProf = !!modal.querySelector('#sb-prof')?.checked;
+                preset.diffId = modal.querySelector('#sb-diff')?.value || 'normal';
+                preset.talentId = modal.querySelector('#sb-talent')?.value || '';
+                preset.extraDims = {
+                    str: Math.max(0, parseInt(modal.querySelector('#sb-str')?.value, 10) || 0),
+                    vit: Math.max(0, parseInt(modal.querySelector('#sb-vit')?.value, 10) || 0),
+                    agi: Math.max(0, parseInt(modal.querySelector('#sb-agi')?.value, 10) || 0),
+                    int: Math.max(0, parseInt(modal.querySelector('#sb-int')?.value, 10) || 0),
+                    wis: Math.max(0, parseInt(modal.querySelector('#sb-wis')?.value, 10) || 0)
+                };
+                modal.querySelectorAll('.sb-mon-sel').forEach(sel => {
+                    const i = parseInt(sel.getAttribute('data-mi'), 10);
+                    if (preset.monsters[i]) preset.monsters[i].id = sel.value;
+                });
+                modal.querySelectorAll('.sb-mon-lv').forEach(inp => {
+                    const i = parseInt(inp.getAttribute('data-mi'), 10);
+                    if (preset.monsters[i]) preset.monsters[i].level = Math.max(1, parseInt(inp.value, 10) || 50);
+                });
+            };
+
             const renderSandboxForm = () => {
+                const curCls = getClassConfig(preset.classId) || unlockedClsList[0];
+                const isHigh = !!(curCls && curCls.isHighTier);
+                const advOptions = isHigh ? getAdvLineageForHighTier(curCls.id) : [];
+                if (isHigh && advOptions.length > 0 && !advOptions.some(a => a.id === preset.inheritedAdvClassId)) {
+                    preset.inheritedAdvClassId = advOptions[0].id;
+                }
+                if (!isHigh) {
+                    preset.inheritedAdvClassId = '';
+                    preset.awakened = false;
+                }
+                const unlockedSkList = Object.values(ALL_SKILLS).filter(sk => {
+                    if (sk.isPublic) return !state.skillBestiaryStatus || !!state.skillBestiaryStatus[sk.id];
+                    return sk.classId && (sk.classId === curCls.id || sk.classId === preset.inheritedAdvClassId || !!(state.unlockedClasses && state.unlockedClasses[sk.classId]));
+                });
+                const clsNameMapLocal = {};
+                CLASSES.forEach(c => { clsNameMapLocal[c.id] = c.name; });
+
                 modal.innerHTML = `
                     <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-slate-900 border border-sky-500/60 shadow-2xl overflow-hidden">
                         <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                             <span class="text-sm font-black text-sky-300">🧪 自定义测试关（沙盒模式）</span>
-                            <button id="btn-close-sandbox" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+                            <div class="flex items-center gap-1.5">
+                                <button id="btn-reset-sandbox" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">重置</button>
+                                <button id="btn-close-sandbox" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+                            </div>
                         </div>
                         <div class="p-4 overflow-y-auto space-y-3 text-xs">
                             <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                                <div class="font-bold text-amber-300">1. 已解锁职业与等级</div>
+                                <div class="font-bold text-amber-300">1. 已解锁职业与状态</div>
                                 <select id="sb-class" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
-                                    ${unlockedClsList.map(c => `<option value="${c.id}" ${preset.classId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                                    ${unlockedClsList.map(c => `<option value="${c.id}" ${preset.classId === c.id ? 'selected' : ''}>${c.name}${c.isHighTier ? ' [高阶]' : ((c.isAdvanced || c.baseClassId) ? ' [进阶]' : '')}</option>`).join('')}
                                 </select>
+                                ${isHigh && advOptions.length > 0 ? `
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-purple-300 font-bold whitespace-nowrap">继承进阶:</span>
+                                        <select id="sb-inherit-adv" class="flex-1 p-1.5 rounded bg-slate-900 border border-purple-500/50 text-purple-200 text-[11px]">
+                                            ${advOptions.map(a => `<option value="${a.id}" ${preset.inheritedAdvClassId === a.id ? 'selected' : ''}>${a.name}（单线继承）</option>`).join('')}
+                                        </select>
+                                    </div>
+                                ` : ''}
                                 <div class="flex items-center gap-2">
                                     <span class="text-slate-400">角色等级:</span>
                                     <input id="sb-lv" type="number" min="1" max="9999" value="${preset.level || 60}" class="w-24 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-bold">
-                                    <label class="flex items-center gap-1 text-yellow-300"><input id="sb-aw" type="checkbox" ${preset.awakened ? 'checked' : ''}>觉醒</label>
+                                    <label class="flex items-center gap-1 ${isHigh ? 'text-yellow-300' : 'text-slate-600'}">
+                                        <input id="sb-aw" type="checkbox" ${preset.awakened ? 'checked' : ''} ${isHigh ? '' : 'disabled'}>
+                                        <span>觉醒${isHigh ? '' : '(仅高阶)'}</span>
+                                    </label>
                                 </div>
                                 <div class="flex flex-wrap gap-3 text-[11px] text-slate-300">
+                                    <label class="flex items-center gap-1"><input id="sb-auto-cls-sk" type="checkbox" ${preset.autoClassSkills !== false ? 'checked' : ''}>自带职业技能</label>
                                     <label class="flex items-center gap-1"><input id="sb-god" type="checkbox" ${preset.godMode ? 'checked' : ''}>测试锁血</label>
                                     <label class="flex items-center gap-1"><input id="sb-mp" type="checkbox" ${preset.infMp ? 'checked' : ''}>无限蓝</label>
                                     <label class="flex items-center gap-1"><input id="sb-prof" type="checkbox" ${preset.fullProf ? 'checked' : ''}>满熟练度</label>
@@ -7257,14 +7447,15 @@
                                     <span class="font-bold text-rose-300">2. 图鉴已解锁怪物编队 (1-5只)</span>
                                     <button id="sb-add-mon" type="button" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">+ 添加怪物</button>
                                 </div>
+                                ${unlockedMonList.length === 0 ? '<p class="text-[10px] text-amber-400">※ 暂无已遭遇怪物图鉴，暂以孤狼供测试</p>' : ''}
                                 <div id="sb-mon-list" class="space-y-1.5">
                                     ${(preset.monsters || []).map((mo, idx) => `
                                         <div class="flex items-center gap-1.5">
                                             <select data-mi="${idx}" class="sb-mon-sel flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
-                                                ${(unlockedMonList.length ? unlockedMonList : MONSTER_BESTIARY.slice(0, 1)).map(m => `<option value="${m.id}" ${mo.id === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
+                                                ${(unlockedMonList.length ? unlockedMonList : MONSTER_BESTIARY.slice(0, 1)).map(m => `<option value="${m.id}" ${mo.id === m.id ? 'selected' : ''}>${m.name} (${m.tier})</option>`).join('')}
                                             </select>
                                             <input data-mi="${idx}" type="number" min="1" max="9999" value="${mo.level || 50}" class="sb-mon-lv w-16 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
-                                            ${preset.monsters.length > 1 ? `<button data-rm="${idx}" class="sb-rm-mon px-1.5 py-1 rounded bg-slate-800 text-rose-400 text-[10px]">删</button>` : ''}
+                                            ${preset.monsters.length > 1 ? `<button data-rm="${idx}" type="button" class="sb-rm-mon px-1.5 py-1 rounded bg-slate-800 text-rose-400 text-[10px]">删</button>` : ''}
                                         </div>
                                     `).join('')}
                                 </div>
@@ -7276,7 +7467,7 @@
                                 </div>
                             </div>
                             <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                                <div class="font-bold text-emerald-300">3. 额外五维加点 & 开局天赋 & 预设技能</div>
+                                <div class="font-bold text-emerald-300">3. 额外五维加点 & 开局天赋 & 额外/覆盖技能</div>
                                 <div class="grid grid-cols-5 gap-1 text-[10px]">
                                     ${[['str','力'],['vit','体'],['agi','敏'],['int','智'],['wis','慧']].map(([k,n]) => `<label class="flex flex-col items-center text-slate-400">${n}<input id="sb-${k}" type="number" min="0" value="${(preset.extraDims && preset.extraDims[k]) || 0}" class="w-full p-1 rounded bg-slate-900 border border-slate-700 text-center text-amber-300"></label>`).join('')}
                                 </div>
@@ -7289,23 +7480,34 @@
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     <select id="sb-add-sk-sel" class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]">
-                                        ${unlockedSkList.map(sk => `<option value="${sk.id}">${sk.name}</option>`).join('')}
+                                        ${unlockedSkList.map(sk => `<option value="${sk.id}">[${sk.isPublic ? '公共' : (clsNameMapLocal[sk.classId] || '专属')}] ${sk.name}</option>`).join('')}
                                     </select>
                                     <input id="sb-add-sk-lv" type="number" min="1" max="99" value="15" class="w-14 p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
                                     <button id="sb-add-sk-btn" type="button" class="px-2 py-1.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">+技能</button>
                                 </div>
-                                <div class="flex flex-wrap gap-1">${(preset.skills || []).map((sk, si) => `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40 text-[10px]">${ALL_SKILLS[sk.id]?.name || sk.id} Lv.${sk.level} <button data-rmsk="${si}" class="sb-rm-sk text-rose-400 ml-0.5">×</button></span>`).join('')}</div>
+                                <div class="flex flex-wrap gap-1">${(preset.skills || []).map((sk, si) => `<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40 text-[10px]">${ALL_SKILLS[sk.id]?.name || sk.id} Lv.${sk.level} <button data-rmsk="${si}" type="button" class="sb-rm-sk text-rose-400 ml-0.5">×</button></span>`).join('')}</div>
                             </div>
-                            <div class="text-[10px] text-slate-400">※ 测试关自动记住本次配置，且不计入排行榜、成就与局外奖励；进战后背包自动配发 50 本三级自选技能书方便自由配招与一键升级。</div>
+                            <div class="text-[10px] text-slate-400">※ 测试关自动记住本次配置，且不计入排行榜、成就与局外奖励；进战后背包自动配发一/二/三级自选技能书各 50 本。</div>
                         </div>
                         <div class="p-3 border-t border-slate-800 bg-slate-950 flex gap-2">
-                            <button id="btn-launch-sandbox" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🚀 立即进入自定义测试战</button>
+                            <button id="btn-launch-sandbox" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">🚀 立即进入自定义测试战</button>
                         </div>
                     </div>
                 `;
-                modal.querySelector('#btn-close-sandbox').onclick = () => modal.classList.add('hidden');
+                modal.querySelector('#btn-close-sandbox').onclick = () => { syncFormToPreset(); modal.classList.add('hidden'); };
+                modal.querySelector('#btn-reset-sandbox').onclick = () => {
+                    playClickSfx();
+                    preset = makeDefaultPreset();
+                    try { localStorage.removeItem('ia_custom_sandbox_preset'); } catch (e) {}
+                    renderSandboxForm();
+                };
+                modal.querySelector('#sb-class').onchange = () => {
+                    syncFormToPreset();
+                    renderSandboxForm();
+                };
                 const addSkBtn = modal.querySelector('#sb-add-sk-btn');
                 if (addSkBtn) addSkBtn.onclick = () => {
+                    syncFormToPreset();
                     const sid = modal.querySelector('#sb-add-sk-sel').value;
                     const slv = Math.max(1, parseInt(modal.querySelector('#sb-add-sk-lv').value, 10) || 1);
                     if (!preset.skills) preset.skills = [];
@@ -7314,78 +7516,26 @@
                     renderSandboxForm();
                 };
                 modal.querySelectorAll('.sb-rm-sk').forEach(b => b.onclick = () => {
+                    syncFormToPreset();
                     preset.skills.splice(parseInt(b.getAttribute('data-rmsk'), 10), 1);
                     renderSandboxForm();
                 });
                 modal.querySelector('#sb-add-mon').onclick = () => {
+                    syncFormToPreset();
                     if (preset.monsters.length >= 5) return showToast('最多同时编队 5 只怪物');
                     preset.monsters.push({ id: unlockedMonList[0]?.id || 'lone_wolf', level: 50 });
                     renderSandboxForm();
                 };
                 modal.querySelectorAll('.sb-rm-mon').forEach(b => b.onclick = () => {
+                    syncFormToPreset();
                     preset.monsters.splice(parseInt(b.getAttribute('data-rm'), 10), 1);
                     renderSandboxForm();
                 });
                 modal.querySelector('#btn-launch-sandbox').onclick = () => {
-                    preset.classId = modal.querySelector('#sb-class').value;
-                    preset.level = Math.max(1, parseInt(modal.querySelector('#sb-lv').value, 10) || 60);
-                    preset.awakened = modal.querySelector('#sb-aw').checked;
-                    preset.godMode = modal.querySelector('#sb-god').checked;
-                    preset.infMp = modal.querySelector('#sb-mp').checked;
-                    preset.fullProf = modal.querySelector('#sb-prof').checked;
-                    preset.diffId = modal.querySelector('#sb-diff').value;
-                    modal.querySelectorAll('.sb-mon-sel').forEach(sel => {
-                        const i = parseInt(sel.getAttribute('data-mi'), 10);
-                        if (preset.monsters[i]) preset.monsters[i].id = sel.value;
-                    });
-                    modal.querySelectorAll('.sb-mon-lv').forEach(inp => {
-                        const i = parseInt(inp.getAttribute('data-mi'), 10);
-                        if (preset.monsters[i]) preset.monsters[i].level = Math.max(1, parseInt(inp.value, 10) || 50);
-                    });
+                    syncFormToPreset();
                     try { localStorage.setItem('ia_custom_sandbox_preset', JSON.stringify(preset)); } catch (e) {}
                     modal.classList.add('hidden');
-                    preset.talentId = modal.querySelector('#sb-talent') ? modal.querySelector('#sb-talent').value : null;
-                    preset.extraDims = {
-                        str: parseInt(modal.querySelector('#sb-str')?.value, 10) || 0,
-                        vit: parseInt(modal.querySelector('#sb-vit')?.value, 10) || 0,
-                        agi: parseInt(modal.querySelector('#sb-agi')?.value, 10) || 0,
-                        int: parseInt(modal.querySelector('#sb-int')?.value, 10) || 0,
-                        wis: parseInt(modal.querySelector('#sb-wis')?.value, 10) || 0
-                    };
-                    try { localStorage.setItem('ia_custom_sandbox_preset', JSON.stringify(preset)); } catch (e) {}
-                    const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level, []);
-                    p.str += preset.extraDims.str; p.vit += preset.extraDims.vit; p.agi += preset.extraDims.agi; p.int += preset.extraDims.int; p.wis += preset.extraDims.wis;
-                    (preset.skills || []).forEach(skObj => {
-                        const cfg = ALL_SKILLS[skObj.id];
-                        if (!cfg) return;
-                        const ex = p.learnedSkills.find(s => s.id === skObj.id);
-                        if (ex) ex.level = skObj.level;
-                        else p.learnedSkills.push({ id: cfg.id, name: cfg.name, level: skObj.level, maxCap: Math.max(15, skObj.level), bookMaxCap: 15, uses: 0, maxUses: 10, desc: cfg.desc, isExclusive: !cfg.isPublic });
-                    });
-                    const _sbD = computePlayerDerived(p); p.hp = _sbD.maxHp; p.mp = _sbD.maxMp;
-                    if (preset.awakened && getClassConfig(preset.classId).isHighTier) {
-                        p.isAwakened = true;
-                        p.className = `${getClassConfig(preset.classId).name}·觉醒`;
-                    }
-                    p.bag.selectSkillBook3 = 50;
-                    const mons = preset.monsters.map(mo => createMonsterInstance(mo.id, mo.level, preset.diffId));
-                    state.run = {
-                        mode: 'custom',
-                        isCustomSandbox: true,
-                        customGodMode: preset.godMode,
-                        customInfMp: preset.infMp,
-                        customFullProf: preset.fullProf,
-                        difficultyId: preset.diffId,
-                        floor: 1,
-                        maxFloor: 1,
-                        phase: 'battle',
-                        player: p,
-                        usedInsiderBuff: true,
-                        battle: null
-                    };
-                    switchView('view-run');
-                    initCombatState(mons, false, false);
-                    renderRunView();
+                    launchCustomSandboxRun(JSON.parse(JSON.stringify(preset)));
                 };
             };
             renderSandboxForm();

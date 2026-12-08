@@ -402,6 +402,10 @@
         }
 
         function getPublicSkillProfInfo(skId) {
+            if (state.run && state.run.isCustomSandbox && state.run.customFullProf) {
+                const top = SKILL_PROF_TIERS[SKILL_PROF_TIERS.length - 1];
+                return { count: top.min, level: top.level, label: top.label, mult: top.mult, badge: top.badge, nextMin: 10000, exclusiveUnlocked: true };
+            }
             const cnt = (state.skillProficiency && state.skillProficiency[skId]) || 0;
             let cur = SKILL_PROF_TIERS[0];
             let nextMin = 10;
@@ -431,6 +435,7 @@
         }
 
         function addPublicSkillProficiency(skId, delta = 1) {
+            if (state.run && state.run.isCustomSandbox) return;
             const cfg = ALL_SKILLS[skId];
             if (!cfg || !cfg.isPublic) return;
             if (!state.skillProficiency) state.skillProficiency = {};
@@ -447,6 +452,10 @@
         }
 
         function getClassProfInfo(classId) {
+            if (state.run && state.run.isCustomSandbox && state.run.customFullProf) {
+                const top = CLASS_PROF_TIERS[CLASS_PROF_TIERS.length - 1];
+                return { count: top.min, stars: top.stars, label: top.label, nextMin: 50000 };
+            }
             const cnt = (state.classProficiency && state.classProficiency[classId]) || 0;
             let cur = CLASS_PROF_TIERS[0];
             let nextMin = 1000;
@@ -461,6 +470,7 @@
         }
 
         function addClassProficiency(classId, delta = 1) {
+            if (state.run && state.run.isCustomSandbox) return;
             if (!classId) return;
             const cls = getClassConfig(classId);
             if (!cls || cls.isHighTier) return;
