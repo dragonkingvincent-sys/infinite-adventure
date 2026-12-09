@@ -6636,24 +6636,7 @@
                 try {
                     const d = getCombatPlayerStats(battle);
                     const effDef = getEffectivePlayerDef(battle, d.def);
-                    if (hasPlayerClassPassive(p, 'tank')) {
-                        addClassProficiency(p.classId, 1);
-                        const rawCounter = Math.max(1, effDef * 1);
-                        const counterDmg = calcDamageWithDefense(rawCounter, attackerMonster.def, true, 1.0);
-                        if (counterDmg > 0) {
-                            inflictDirectDamageToMonster(battle, attackerMonster, counterDmg);
-                            addBattleLog(battle, `🗡️ 坦克被动【反击】触发！无视闪避对【${attackerMonster.name}】造成 ${counterDmg} 点伤害！`);
-                            checkMonsterDeathOrPhase(battle, attackerMonster);
-                            if (battle.pendingCounterVisuals) {
-                                battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🗡️ 反击 -${counterDmg}` });
-                            }
-                        } else {
-                            addBattleLog(battle, `🛡️ 坦克被动【反击】触发，但未破防（反击 ${rawCounter} ≤ 敌方防御 ${attackerMonster.def}，造成 0 点伤害）！`);
-                            if (battle.pendingCounterVisuals) {
-                                battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🛡️ 反击未破防` });
-                            }
-                        }
-                    }
+                    triggerTankPassiveCounter(battle, attackerMonster);
                     if (guardianSk && attackerMonster.hp > 0) {
                         const gDmg = calcDamageWithDefense(effDef * guardianSk.level, attackerMonster.def, false, 1.0);
                         if (gDmg > 0) {
@@ -8042,6 +8025,31 @@
                 addBattleLog(battle, `💥 【${m.name}】的【魔力印记】叠满 4 层引爆 ${bursts} 次，造成 ${markDmg} 点伤害！`);
             }
         }
+        // 坦克被动【反击】：每次被攻击（含成功闪避）均触发，造成 防御力×1 无视防御、无视闪避伤害
+        function triggerTankPassiveCounter(battle, attackerMonster) {
+            if (!battle || !state.run || !state.run.player || !attackerMonster || attackerMonster.hp <= 0) return;
+            const p = state.run.player;
+            if (!hasPlayerClassPassive(p, 'tank')) return;
+            const d = getCombatPlayerStats(battle);
+            const effDef = getEffectivePlayerDef(battle, d.def);
+            addClassProficiency(p.classId, 1);
+            const rawCounter = Math.max(1, effDef * 1);
+            const counterDmg = calcDamageWithDefense(rawCounter, attackerMonster.def, true, 1.0);
+            if (counterDmg > 0) {
+                inflictDirectDamageToMonster(battle, attackerMonster, counterDmg);
+                addBattleLog(battle, `🗡️ 坦克被动【反击】触发！无视防御与闪避对【${attackerMonster.name}】造成 ${counterDmg} 点伤害！`);
+                checkMonsterDeathOrPhase(battle, attackerMonster);
+                if (battle.pendingCounterVisuals) {
+                    battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🗡️ 反击 -${counterDmg}` });
+                }
+            } else {
+                addBattleLog(battle, `🛡️ 坦克被动【反击】触发，但未破防（反击 ${rawCounter} ≤ 敌方防御 ${attackerMonster.def}，造成 0 点伤害）！`);
+                if (battle.pendingCounterVisuals) {
+                    battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🛡️ 反击未破防` });
+                }
+            }
+        }
+
         // 怪物每次/每段攻击独立判定闪避（含属性闪避 + 脚滑 + 战斗意识 + 闪避反击/回血/加行动 + 脚滑受击扣行动）
         function checkPlayerDodgeAndReact(battle, m) {
             const p = state.run.player;
@@ -8052,6 +8060,10 @@
                 : resolveHitAndEvade(m.hit, combatD.eva, skillLayers, 0, 1, p.classId === 'destiny_master' ? -1 : 0);
 
             if (hitRes.isDodged) {
+                if (m && m.hp > 0 && !battle._inCounterAttack) {
+                    battle._inCounterAttack = true;
+                    try { triggerTankPassiveCounter(battle, m); } finally { battle._inCounterAttack = false; }
+                }
                 if (battle.battleSenseTurns > 0) {
                     battle.battleSenseNextBonusActs = (battle.battleSenseNextBonusActs || 0) + 1;
                     if (isSkillExclusiveActive(p, 'battle_sense', 'warrior') && m.hp > 0) {
