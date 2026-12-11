@@ -218,7 +218,18 @@
                     awBox.innerHTML = `
                         <div class="pr-2">
                             <div class="text-xs font-black text-yellow-300">🌟 以【${curCls.name}·觉醒】形态开局</div>
-                            <div class="text-[10px] text-amber-100/80 mt-0.5">${curCls.id === 'wanfa_tianzun' ? '等级上限 300 级 · 全技能等级上限 +10' : (curCls.id === 'war_god_demon' ? '等级上限 200 级 · 乘胜95%减伤+100%血盾 & 开局自动战神' : (curCls.id === 'arrow_sun_moon' ? '等级上限 200 级 · 连发+3 / 100%无视防闪 / 速度3段×1.5 & 开局箭神' : (curCls.id === 'holy_angel' ? '等级上限 200 级 · 觉醒【神圣】反转Debuff & 觉醒【神圣庇佑】无限回合不爆发' : '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定')))}</div>
+                            <div class="text-[10px] text-amber-100/80 mt-0.5">${({
+                                wanfa_tianzun: '等级上限 300 级 · 全技能等级上限 +10',
+                                war_god_demon: '等级上限 200 级 · 乘胜95%减伤+100%血盾 & 开局自动战神',
+                                arrow_sun_moon: '等级上限 200 级 · 连发+3 / 100%无视防闪 / 速度3段×1.5 & 开局箭神',
+                                holy_angel: '等级上限 200 级 · 觉醒【神圣】反转Debuff & 觉醒【神圣庇佑】无限回合不爆发',
+                                eternal_anchor: '等级上限 200 级 · 锚点复活次数 +3（共5次）& 开局自动获得【未来可期】',
+                                dual_slayer: '等级上限 200 级 · 继承双下位进阶天赋与全部被动，且3个下位被动效果×2',
+                                fantasy_archgod: '等级上限 200 级 · 开局获得【法身】每15级+1回合 & 【魔界领域】永不消失且随峰值增强',
+                                qi_sovereign: '等级上限 200 级 · 真气上限再+100% / 每回合再+5% & 回气同步回血溢出转真气护盾',
+                                pure_sword_dao: '等级上限 200 级 · 【剑】上限+30初始+10每10级多叠1层 & 【道】可升级每3级+1回合',
+                                destiny_master: '等级上限 200 级 · 命运 99% 天衍四九 & 无限命中注定'
+                            }[curCls.id] || '等级上限 200 级 · 至高觉醒形态')}</div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg text-[11px] font-black flex-shrink-0 ${state.selectedAwakenedStart ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${state.selectedAwakenedStart ? '已启用 ✓' : '点击启用'}</span>
                     `;
@@ -242,7 +253,12 @@
                         if (c.id === 'war_god_demon') return ['berserker', 'combo_guard'].includes(advId);
                         if (c.id === 'arrow_sun_moon') return ['ballista', 'myriad_arrows'].includes(advId);
                         if (c.id === 'holy_angel') return ['summoner', 'inquisitor'].includes(advId);
-                        return true; // 万法天尊：任意进阶职业均可晋升
+                        if (c.id === 'eternal_anchor') return ['knight', 'fortress'].includes(advId);
+                        if (c.id === 'dual_slayer') return ['shadow_assassin', 'phantom_shadow'].includes(advId);
+                        if (c.id === 'fantasy_archgod') return ['archmage', 'mind_controller'].includes(advId);
+                        if (c.id === 'qi_sovereign') return ['qi_refining', 'qi_master'].includes(advId);
+                        if (c.id === 'pure_sword_dao') return ['sword_grandmaster', 'sword_saint'].includes(advId);
+                        return true; // 万法天尊：万能职业，任意职业均可晋升
                     };
                     listToRender = CLASSES.filter(canAdvanceToHigh);
                     if (curCls && curCls.isHighTier && !canAdvanceToHigh(curCls)) {
@@ -858,19 +874,19 @@
                 // 【魔界】100层后出现：首领60%(火元素)、英雄10%(元素生命·五行)、魔法传承5%、高级商店10%、危险5%、奇遇5%、魔力剥夺5%
                 const rM = Math.random() * 100;
                 if (rM < 60) {
-                    return { type: '魔界', eventType: 'battle', monsters: [createMonsterInstance('fire_elemental_boss', floor + 5, 1.0, true)], summary: '魔界遭遇首领【火元素】（法师被动在魔界叠加×2）' };
+                    return { kind: 'monster', monsters: [createMonsterInstance('fire_elemental_boss', floor + 5, 1.0, true)], summary: '魔界遭遇首领【火元素】（法师被动在魔界叠加×2）' };
                 } else if (rM < 70) {
-                    return { type: '魔界', eventType: 'battle', monsters: [createMonsterInstance('five_elements_hero', floor + 10, 1.0, true)], summary: '魔界遭遇英雄【元素生命（五行）】！' };
+                    return { kind: 'monster', monsters: [createMonsterInstance('five_elements_hero', floor + 10, 1.0, true)], summary: '魔界遭遇英雄【元素生命（五行）】！' };
                 } else if (rM < 75) {
-                    return { type: '魔界', eventType: 'event', eventKey: 'mage_inheritance', summary: '专属奇遇【魔法传承】：非法师职业解锁法师系技能，可从自选技能书学习魔法技能！' };
+                    return { kind: 'mage_inheritance', summary: '专属奇遇【魔法传承】：非法师职业解锁法师系技能，可从自选技能书学习魔法技能！' };
                 } else if (rM < 85) {
-                    return { type: '魔界', eventType: 'shop', isHighShop: true, summary: '魔界高级商店（出售高阶药水与自选技能书）' };
+                    return { kind: 'otherworld_shop', isHighShop: true, summary: '魔界高级商店（出售高阶药水、技能破限书与永久强化）' };
                 } else if (rM < 90) {
-                    return { type: '魔界', eventType: 'danger', summary: '魔界危险区域（突发陷阱或强敌）' };
+                    return { kind: 'ruins_danger', summary: '魔界危险区域（突发魔力风暴或陷阱）' };
                 } else if (rM < 95) {
-                    return { type: '魔界', eventType: 'adventure', summary: '魔界奇遇（随机获得祝福或稀有技能书）' };
+                    return { kind: 'blessing', summary: '魔界奇遇（随机获得属性祝福或稀有技能书）' };
                 } else {
-                    return { type: '魔界', eventType: 'event', eventKey: 'mana_deprivation', summary: '专属危险【魔力剥夺】：仅法师职业触发，法师被动加成 -90%！' };
+                    return { kind: 'mana_deprivation', summary: '专属危险【魔力剥夺】：仅法师职业触发，法师被动加成 -90%！' };
                 }
             }
             if (roadType === '废弃教堂') {
@@ -1797,6 +1813,10 @@
                 return `获得【奇遇祝福】×${mult}！`;
             } else if (ev.type === 'ruins_ascendant') {
                 return `获得通用奇遇【飞升者的馈赠】：经验获取 +${200 * mult}%！`;
+            } else if (ev.type === 'mage_inheritance') {
+                return ev._magicInheritText || '🔮 获得魔界专属奇遇【魔法传承】：解锁法师系技能权限，可通过自选技能书学习法师系魔法技能！';
+            } else if (ev.type === 'mana_deprivation') {
+                return ev._manaDepriveText || '🌑 遭遇魔界专属危险【魔力剥夺】！';
             } else if (ev.type === 'ruins_sword_immortal') {
                 return `获得通用奇遇【剑仙遗留】：领悟风之意境，速度 +${50 * mult}%！`;
             } else if (ev.type === 'ruins_danger') {
@@ -1960,6 +1980,23 @@
                 unit = { blessings: { name: '奇遇祝福', healPct: 30, rewardPct: 30, turnsLeft: 10 } };
             } else if (ev.type === 'ruins_ascendant') {
                 unit = { expMultBonus: 200 };
+            } else if (ev.type === 'mage_inheritance') {
+                if (hasPlayerClassPassive(p, 'mage')) {
+                    p.dims.int = (p.dims.int || 0) + 20;
+                    ev._magicInheritText = '🔮 你本就是法师体系，共鸣【魔法传承】使智力永久 +20！';
+                } else {
+                    p.hasMageInheritance = true;
+                    ev._magicInheritText = '🔮 触发魔界专属奇遇【魔法传承】：你已解锁法师系技能权限，之后可通过自选技能书学习法师系魔法技能！';
+                }
+                unit = {};
+            } else if (ev.type === 'mana_deprivation') {
+                if (hasPlayerClassPassive(p, 'mage')) {
+                    p.hasManaDeprivation = true;
+                    ev._manaDepriveText = '🌑 触发魔界专属危险【魔力剥夺】：本局法师被动魔力环境加成 -90%！';
+                } else {
+                    ev._manaDepriveText = '✨ 你并非法师体系，安然免疫了魔界专属危险【魔力剥夺】！';
+                }
+                unit = {};
             } else if (ev.type === 'ruins_sword_immortal') {
                 unit = { spdPctBonus: 50 };
             } else if (ev.type === 'ruins_danger') {
@@ -2993,6 +3030,19 @@
                 if (b.playerStrBuff > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50">💪力量+${b.playerStrBuff}</span>`;
                 if (b.mindSyncBonus > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/50">🧠同步+${b.mindSyncBonus}</span>`;
 
+                // 高阶专属增益与庇护类
+                if (b.lifeDeathLineTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-amber-400 font-black">⚔️生死一线(${b.lifeDeathLineTurns}回)</span>`;
+                if (b.mindPurifyTurns > 0 && b.mindPurifyCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-400">✨心灵庇护×${b.mindPurifyCharges}(${b.mindPurifyTurns}回)</span>`;
+                if (b.holyBlessingStacks > 0 && b.holyBlessingTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-yellow-200 border border-yellow-300 font-bold">👼神圣庇佑×${b.holyBlessingStacks}(${b.holyBlessingTurns}回)</span>`;
+                if ((b.eternalAnchorRevives || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-400 font-bold">⚓锚点×${b.eternalAnchorRevives}</span>`;
+                if ((b.brightFutureTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400">🌟未来可期(${b.brightFutureTurns}回)</span>`;
+                if ((b.shadowDevourTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">🌑噬影(${b.shadowDevourTurns}回)</span>`;
+                if ((b.dharmaBodyTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-amber-200 border border-amber-400 font-bold">✨法神姿态(${b.dharmaBodyTurns}回)</span>`;
+                if (b.demonRealmActive) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-fuchsia-950 text-fuchsia-200 border border-fuchsia-400">😈魔界领域-${b.demonRealmPeakStacks || 0}%</span>`;
+                if ((b.qiShield || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-400 font-bold">💨真气护盾:${b.qiShield}</span>`;
+                if ((b.pureSwordStacks || 0) > 0 && (b.pureSwordTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-amber-400 font-bold">⚔️剑×${b.pureSwordStacks}(${b.pureSwordTurns}回)</span>`;
+                if ((b.pureDaoTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-950 text-teal-200 border border-teal-400 font-bold">☯️道(${b.pureDaoTurns}回)</span>`;
+
                 // 负面 Debuff 类
                 if (b.playerBleedStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/60">🩸流血×${b.playerBleedStacks}</span>`;
                 if (b.playerPoisonStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">🐸剧毒×${b.playerPoisonStacks}${b.playerPoisonTurns > 0 ? `(${b.playerPoisonTurns}回)` : ''}</span>`;
@@ -3004,9 +3054,6 @@
                 if (b.playerHighTempStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-orange-300 border border-orange-500/60">🔥高温×${b.playerHighTempStacks}</span>`;
                 if (b.playerHypoStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-cyan-300 border border-cyan-500/60">❄️失温×${b.playerHypoStacks}</span>`;
                 if (b.playerImbalanceStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-rose-300 border border-rose-500/60">⚖️失衡×${b.playerImbalanceStacks}</span>`;
-                if (b.lifeDeathLineTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-amber-200 border border-amber-400 font-black">⚔️生死一线(${b.lifeDeathLineTurns}回)</span>`;
-                if (b.mindPurifyTurns > 0 && b.mindPurifyCharges > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-400">✨心灵庇护×${b.mindPurifyCharges}(${b.mindPurifyTurns}回)</span>`;
-                if (b.holyBlessingStacks > 0 && b.holyBlessingTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-yellow-200 border border-yellow-300 font-bold">👼神圣庇佑×${b.holyBlessingStacks}(${b.holyBlessingTurns}回)</span>`;
                 if (b.playerBurnDebuffTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-orange-200 border border-orange-500">🔥烧伤(${b.playerBurnDebuffTurns}回)</span>`;
                 if (b.playerUndercurrentTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-cyan-200 border border-cyan-500">🌊暗流(${b.playerUndercurrentTurns}回)</span>`;
                 if (b.enemyManaMarkStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/60">💥印记×${b.enemyManaMarkStacks}/4</span>`;
@@ -3484,7 +3531,9 @@
                     const skId = btn.getAttribute('data-town-lb');
                     const sk = p.learnedSkills.find(s => s.id === skId);
                     if (!sk) return;
-                    if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
+                    const _lbUnupg = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity']);
+                    const _lbCfg = ALL_SKILLS[sk.id];
+                    if (_lbUnupg.has(sk.id) || (_lbCfg && _lbCfg.maxLevelBase === 1) || (sk.id === 'pure_dao' && !p.isAwakened)) return showToast('【' + sk.name + '】为不可升级技能！');
                     playClickSfx();
                     p.coins -= 2000;
                     const baseCap = getClassConfig(p.classId).isHighTier ? 15 : ((ALL_SKILLS[sk.id] && ALL_SKILLS[sk.id].isAdvSkill) ? 6 : 3);
@@ -3585,7 +3634,18 @@
                     </div>
                     <p class="text-xs text-amber-100 leading-relaxed">
                         神光降临！你的高级职业【${curCls.name}】可立即觉醒：等级上限提升至 <b class="text-yellow-300">${curCls.id === 'wanfa_tianzun' ? '300级（觉醒200+天尊100）' : '200级'}</b>，
-                        ${curCls.id === 'wanfa_tianzun' ? '【万法】额外解锁全技能等级上限 +10！' : (curCls.id === 'war_god_demon' ? '【乘胜追击】后手减伤跃升至 95%+100%血盾，开局自动触发【战神】！' : (curCls.id === 'arrow_sun_moon' ? '【日月同陨】连发+3、装弹100%无视防闪、速度就是力量3段×1.5，开局自动【箭神】！' : (curCls.id === 'holy_angel' ? '【神圣】反转所有伤害与减属性类Debuff，【神圣庇佑】期间被挂Debuff持续无限且不爆发！' : '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！')))}
+                        ${({
+                            wanfa_tianzun: '【万法】额外解锁全技能等级上限 +10！',
+                            war_god_demon: '【乘胜追击】后手减伤跃升至 95%+100%血盾，开局自动触发【战神】！',
+                            arrow_sun_moon: '【日月同陨】连发+3、装弹100%无视防闪、速度就是力量3段×1.5，开局自动【箭神】！',
+                            holy_angel: '【神圣】反转所有伤害与减属性类Debuff，【神圣庇佑】期间被挂Debuff持续无限且不爆发！',
+                            eternal_anchor: '【锚点】复活次数再 +3（共 5 次），开局自动获得一层【未来可期】！',
+                            dual_slayer: '【双面】继承两个下位进阶职业天赋与全部被动，且三个下位职业被动效果 ×2！',
+                            fantasy_archgod: '【法身】开局自动获得且每 15 级持续+1回合，【魔界领域】永不消失且随峰值增强！',
+                            qi_sovereign: '【气压】真气上限再+100%、每回合回复再+5%，且所有回气同步回血、溢出同样计入【真气护盾】！',
+                            pure_sword_dao: '【剑】等级上限+30、初始等级+10、每10级多叠1层；【道】解锁升级，每3级持续+1回合！',
+                            destiny_master: '【命运】跃升至 99% 天衍四九（固定留1%不利），【命中注定】解锁无限连击！'
+                        }[curCls.id] || '至高觉醒神通全面解放！')}
                     </p>
                     <button id="btn-sanctuary-awaken" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 text-slate-950 font-black text-sm shadow-xl active:scale-95 transition">
                         ⚡ 立即觉醒【${curCls.name}·觉醒】
@@ -3602,6 +3662,11 @@
                 else if (cls.id === 'war_god_demon') { isLineageReqOk = ['berserker', 'combo_guard'].includes(p.classId); lineageReqMsg = '🔒仅限狂战士/连携卫士'; }
                 else if (cls.id === 'arrow_sun_moon') { isLineageReqOk = ['ballista', 'myriad_arrows'].includes(p.classId); lineageReqMsg = '🔒仅限弩炮手/万箭'; }
                 else if (cls.id === 'holy_angel') { isLineageReqOk = ['summoner', 'inquisitor'].includes(p.classId); lineageReqMsg = '🔒仅限召唤师/审判者'; }
+                else if (cls.id === 'eternal_anchor') { isLineageReqOk = ['knight', 'fortress'].includes(p.classId); lineageReqMsg = '🔒仅限圣盾骑士/钢铁堡垒'; }
+                else if (cls.id === 'dual_slayer') { isLineageReqOk = ['shadow_assassin', 'phantom_shadow'].includes(p.classId); lineageReqMsg = '🔒仅限暗影刺客/幻影'; }
+                else if (cls.id === 'fantasy_archgod') { isLineageReqOk = ['archmage', 'mind_controller'].includes(p.classId); lineageReqMsg = '🔒仅限大魔导师/精神控制者'; }
+                else if (cls.id === 'qi_sovereign') { isLineageReqOk = ['qi_refining', 'qi_master'].includes(p.classId); lineageReqMsg = '🔒仅限炼气期/掌气者'; }
+                else if (cls.id === 'pure_sword_dao') { isLineageReqOk = ['sword_grandmaster', 'sword_saint'].includes(p.classId); lineageReqMsg = '🔒仅限剑道宗师/剑圣'; }
                 const canDoTransfer = hasAchUnlock && canTransferFromAdv && isLineageReqOk && !isCurrent;
                 let btnLabel = '免费转职高级职业';
                 if (isCurrent) btnLabel = '当前职业';
@@ -3638,7 +3703,7 @@
                         <h3 class="text-sm font-black text-amber-300">🏛️ 欢迎来到【第 ${run.floor} 层 · 永恒圣地】（高级职业转职休整点）</h3>
                         <span class="text-[11px] text-emerald-400">100层起每50层出现</span>
                     </div>
-                    <p class="text-xs text-slate-300">圣地拥有与中心城镇相同的全部特化商店服务（购买的高级药水将存入背包随时可喝），并可在此由对应体系进阶职业转职为至高【高级职业】（万法天尊 / 命运我定 / 好战神魔 / 箭陨日月 / 神圣天使）！</p>
+                    <p class="text-xs text-slate-300">圣地拥有与中心城镇相同的全部特化商店服务（购买的高级药水将存入背包随时可喝），并可在此由对应体系进阶职业转职为十大至高【高级职业】（万法天尊 / 命运我定 / 好战神魔 / 箭陨日月 / 神圣天使 / 永恒锚点 / 双面杀神 / 幻想法神 / 气压诸天 / 纯粹剑道）！</p>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between">
@@ -3774,7 +3839,9 @@
                     const skId = btn.getAttribute('data-sanc-lb');
                     const sk = p.learnedSkills.find(s => s.id === skId);
                     if (!sk) return;
-                    if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
+                    const _lbUnupg = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity']);
+                    const _lbCfg = ALL_SKILLS[sk.id];
+                    if (_lbUnupg.has(sk.id) || (_lbCfg && _lbCfg.maxLevelBase === 1) || (sk.id === 'pure_dao' && !p.isAwakened)) return showToast('【' + sk.name + '】为不可升级技能！');
                     playClickSfx();
                     p.coins -= 2000;
                     const curCap = getSkillMaxLevelCap(p, sk);
@@ -3819,6 +3886,24 @@
                     if (cid === 'arrow_sun_moon' && !['ballista', 'myriad_arrows'].includes(p.classId)) {
                         return showToast('🔒 【箭陨日月】仅限射手进阶职业（弩炮手 / 万箭）转职！');
                     }
+                    if (cid === 'holy_angel' && !['summoner', 'inquisitor'].includes(p.classId)) {
+                        return showToast('🔒 【神圣天使】仅限牧师进阶职业（召唤师 / 审判者）转职！');
+                    }
+                    if (cid === 'eternal_anchor' && !['knight', 'fortress'].includes(p.classId)) {
+                        return showToast('🔒 【永恒锚点】仅限坦克进阶职业（圣盾骑士 / 钢铁堡垒）转职！');
+                    }
+                    if (cid === 'dual_slayer' && !['shadow_assassin', 'phantom_shadow'].includes(p.classId)) {
+                        return showToast('🔒 【双面杀神】仅限刺客进阶职业（暗影刺客 / 幻影）转职！');
+                    }
+                    if (cid === 'fantasy_archgod' && !['archmage', 'mind_controller'].includes(p.classId)) {
+                        return showToast('🔒 【幻想法神】仅限法师进阶职业（大魔导师 / 精神控制者）转职！');
+                    }
+                    if (cid === 'qi_sovereign' && !['qi_refining', 'qi_master'].includes(p.classId)) {
+                        return showToast('🔒 【气压诸天】仅限气功师进阶职业（炼气期 / 掌气者）转职！');
+                    }
+                    if (cid === 'pure_sword_dao' && !['sword_grandmaster', 'sword_saint'].includes(p.classId)) {
+                        return showToast('🔒 【纯粹剑道】仅限剑客进阶职业（剑道宗师 / 剑圣）转职！');
+                    }
                     playClickSfx();
                     transferPlayerClass(p, cid);
                     const newHighName = getClassConfig(cid).name;
@@ -3833,6 +3918,14 @@
                     playBattleSfx('levelup');
                     p.isAwakened = true;
                     p.className = `${curCls.name}·觉醒`;
+                    if (curCls.id === 'pure_sword_dao' && !p._pureSwordAwakenBonusDone) {
+                        p._pureSwordAwakenBonusDone = true;
+                        const ps = p.learnedSkills.find(s => s.id === 'pure_sword');
+                        if (ps) { ps.level += 10; ps.maxCap = Math.max(ps.maxCap || 15, 45); }
+                    }
+                    if (curCls.id === 'dual_slayer') {
+                        p.inheritedClasses = Array.from(new Set([...(p.inheritedClasses || []), 'assassin', 'shadow_assassin', 'phantom_shadow']));
+                    }
                     state.unlockedAwakenedClasses = state.unlockedAwakenedClasses || {};
                     state.unlockedAwakenedClasses[curCls.id] = true;
                     savePersistedGameData(true);
@@ -3882,7 +3975,8 @@
             if (m.silencedActions > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-rose-300 border border-rose-500/50">🤐沉默(${m.silencedActions}次)</span>`);
             if (m.chainLinked && (m.chainLinkTurns || 0) > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-400 font-black">⛓️锁链(${m.chainLinkTurns}回)</span>`);
             if (m.shadowEraseTurns > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-950 text-purple-200 border border-purple-400 font-black">🌑闪避-100%(${m.shadowEraseTurns}回)</span>`);
-            if (m.wxFrozenTurns > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-400 font-black">❄️冻结(${m.wxFrozenTurns}回)</span>`);
+            if ((m.actionDebt || 0) > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-400 font-black">⛓️行动-${m.actionDebt}</span>`);
+            if (battle && battle.demonRealmActive && (battle.demonRealmPeakStacks || 0) > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-fuchsia-950 text-fuchsia-200 border border-fuchsia-400 font-bold">🌌领域-${battle.demonRealmPeakStacks}%</span>`);
             if (m.wx) {
                 if (m.wx.cycleActive) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-950 text-amber-300 border border-amber-400 font-black">☯️五行轮回</span>`);
                 if (m.wx.fire && m.wx.fire.stacks > 0) tags.push(`<span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-500/50">🔥火×${m.wx.fire.stacks}</span>`);
@@ -4684,7 +4778,9 @@
                         const skId = btn.getAttribute('data-lb-sk');
                         const sk = p.learnedSkills.find(s => s.id === skId);
                         if (!sk) return;
-                        if (sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') return showToast('【' + sk.name + '】为不可升级技能！');
+                        const _lbUnupg = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity']);
+                    const _lbCfg = ALL_SKILLS[sk.id];
+                    if (_lbUnupg.has(sk.id) || (_lbCfg && _lbCfg.maxLevelBase === 1) || (sk.id === 'pure_dao' && !p.isAwakened)) return showToast('【' + sk.name + '】为不可升级技能！');
                         playClickSfx();
                         p.coins -= 2000;
                         const baseCap = getClassConfig(p.classId).isHighTier ? 15 : ((ALL_SKILLS[sk.id] && ALL_SKILLS[sk.id].isAdvSkill) ? 6 : 3);
@@ -5561,12 +5657,12 @@
             const getUnlearnedForTier = (bookTier) =>
                 Object.values(PUBLIC_SKILLS).filter(sk => canLearnPublicSkill(sk, bookTier) && !p.learnedSkills.some(s => s.id === sk.id));
 
-            const UNUPGRADABLE_SKILL_IDS = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge']);
+            const UNUPGRADABLE_SKILL_IDS = new Set(['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity']);
             const getUpgradableForTier = (bookTier) => {
-                const tierCap = bookTier === 3 ? 15 : (bookTier === 2 ? 6 : 3);
+                const tierCap = bookTier === 3 ? 9 : (bookTier === 2 ? 6 : 3);
                 return p.learnedSkills.filter(s => {
                     const cfg = ALL_SKILLS[s.id];
-                    if (UNUPGRADABLE_SKILL_IDS.has(s.id) || (cfg && cfg.maxLevelBase === 1)) return false;
+                    if (UNUPGRADABLE_SKILL_IDS.has(s.id) || (cfg && cfg.maxLevelBase === 1) || (s.id === 'pure_dao' && !p.isAwakened)) return false;
                     if ((s.id === 'chain_link' || s.id === 'mind_sync') && !isSkillExclusiveActive(p, s.id, 'mage')) return false;
                     const effectiveCap = Math.max(getSkillMaxLevelCap(p, s), tierCap);
                     return s.level < effectiveCap;
@@ -5581,7 +5677,7 @@
 
             const renderSelectTierBlock = (tierNum, count, title, borderCls, titleCls) => {
                 if (!count || count <= 0) return '';
-                const capNum = tierNum === 3 ? 15 : (tierNum === 2 ? 6 : 3);
+                const capNum = tierNum === 3 ? 9 : (tierNum === 2 ? 6 : 3);
                 const unlearned = getUnlearnedForTier(tierNum);
                 const upgradable = getUpgradableForTier(tierNum);
                 const learnModeKey = `sel_${tierNum}_learn`;
@@ -6478,13 +6574,13 @@
                     swift_motion: { cost: '标准公共蓝耗', cap: '可升级', detail: '施加1回合(+1回合/3级)Buff：每次行动对敌方造成 速度×Lv + 力量×0.5×Lv 伤害。' },
                     assassinate: { cost: '标准公共蓝耗', cap: '可升级', detail: '消耗剩余行动次数发动连斩，造成 (剩余行动次数 + 2×(Lv-1))×速度 伤害。' },
                     battle_sense: { cost: '标准公共蓝耗', cap: '可升级', detail: '5回合内+30%独立闪避（每级+5%最高50%，满后每级+1回合）；每次成功闪避下回合行动次数+1。' },
-                    five_elements: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机发动5道金/木/水/火/土攻击并挂对应层数（满5层引爆：火真伤/水冻结/土破防超100%转增伤/金易伤/木回血转盾）；按木→火→土→金→水→木触发相生双倍，集齐5行触发【五行轮回】。' },
+                    five_elements: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机发动5道金/木/水/火/土攻击并挂对应层数（满5层引爆：火真伤/水行动-3/土破防超100%转增伤/金易伤/木回血转盾）；按木→火→土→金→水→木触发相生双倍，集齐5行触发【五行轮回】。' },
                     domain_passive: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '受击时优先用剩余蓝量抵消伤害，且每回合对敌方造成 剩余蓝量×10% 伤害。' },
                     condense: { cost: '标准公共蓝耗', cap: '可升级', detail: '3回合内蓝耗-50%（每级-5%最多-90%），耗蓝技能效果+50%（每级+50%）；按原耗蓝算伤害的技能照旧按未减耗前的原蓝耗计算。' },
                     super_armor: { cost: '标准公共蓝耗(仅三级自选)', cap: '不可升级(1级)', detail: '开局自动触发1回合；主动开启后3回合内免疫一切Debuff、免疫斩杀且受到全类型伤害-30%。' },
                     pursuit_combo: { cost: '被动 0 耗(自选可得)', cap: '不可升级(1级)', detail: '所有连击型攻击（万箭齐发、影子狂击、万剑、无边剑气、连狙、机关枪、命中注定及各类连发/连携追加）若当前目标死亡且仍有剩余次数，自动转火下一个存活敌人继续打出。' },
                     // === 新增8进阶职业 & 核心重做技能 ===
-                    assault: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '不跳过下回合、不退出隐身，对单体造成 速度×(2 + 0.5×(Lv-1)) 伤害。' },
+                    assault: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '不跳过下回合、不退出隐身，对单体造成 速度×(2 + (Lv-1)) 伤害。' },
                     shadow_blessing: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '对自己施加无视接下来 5+(Lv-1) 次任意攻击的庇佑（面对敌方多段技能每段扣1层）。' },
                     blood_shield: { cost: '消耗5%最大生命', cap: '进阶6级', detail: '消耗5%最大生命，生成持续2回合的 最大生命×(2+Lv-1) 独立虚假生命【血盾】，可加成【气血冲天】【气血光环】【群体护盾】等所有生命系技能。' },
                     mana_shield: { cost: '精神×2', cap: '初阶3级', detail: '生成 精神×10 独立【魔力护盾】及 精神×(1+0.5×(Lv-1)) 独立护盾防御（护盾防御仅对魔力护盾层生效，不与普通护盾混池）。' },
@@ -6493,19 +6589,22 @@
                     synergy_strike: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '连携卫士专属：2回合Buff（升级成长同【应激】）。我方（含召唤物）每次攻击均触发，叠N层追加N次 攻击×1.5 的金色连携攻击（同线不套娃）。' },
                     arrow_barrage: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '万箭专属：随机对敌方发动多段独立攻击（每箭独立触发线），基础2段(+1段/级)+本回合已攻击次数，每3级倍率+1，每段造成 速度×倍率 伤害。' },
                     rapid_burst: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '万箭专属：2回合Buff（上限3层，升级成长同【应激】）。叠N层后每次攻击追加N次独立 速度×1 金色箭矢攻击（同线不套娃）。' },
-                    phantom_threat: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '鬼影专属：不退出隐身，造成 速度×(2+(Lv-1)) 伤害；隐身期间每次行动额外叠+1倍速度伤害（每5级+0.5倍），一旦退出隐身层数立即清零。' },
+                    phantom_threat: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '鬼影专属：会破影，造成 速度×(2+(Lv-1)) 伤害；隐身期间每次行动额外叠+1倍速度伤害（每5级+0.5倍），退出隐身时结算并清零。' },
                     phantom_mirage: { cost: '标准公共蓝耗', cap: '不可升级(1级)', detail: '鬼影专属：下一次受击获得 +100% 闪避率（进入正常闪避池，可被高命中/无视闪避反制）；每场战斗开局自动赠送1层。' },
                     despair_shield: { cost: '标准公共蓝耗+跳过下回合', cap: '进阶6级', detail: '堡垒专属：跳过下回合，防御 +200%（每级+100%，加法叠加）；期间每次被攻击（含0伤未破防/护盾吸收）回复 10% 最大生命（每5级+5%）。' },
                     courting_death: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '堡垒专属：本回合防御 +50%（每级+50%，加法叠加），且本回合敌方每次攻击都会追加1次 80% 伤害的额外攻击（每3级-5%），配合反击/绝望之盾极速刷反击。' },
-                    sword_awe: { cost: '30%剑气上限(限1次/回合)', cap: '不可升级(1级)', detail: '剑圣专属：消耗30%剑气上限，强制跳过敌方全体下一次回合！' },
-                    enlightened: { cost: '0耗+跳过下回合', cap: '不可升级(1级)', detail: '剑圣专属：跳过下回合，瞬间回复 100% 剑气！' },
+                    sword_awe: { cost: '30%剑气上限(限1次/回合)', cap: '不可升级(1级)', detail: '剑圣专属：消耗30%剑气上限，使敌方全体下回合行动次数 -3！' },
+                    enlightened: { cost: '0耗+下回合行动-3', cap: '不可升级(1级)', detail: '剑圣专属：下回合自身行动次数 -3，瞬间回复 100% 剑气！' },
                     qi_mirror: { cost: '被动(触发耗对应蓝量)', cap: '不可升级(1级)', detail: '掌气者专属被动：敌方释放主动技能时，消耗对应蓝量同步镜像反制，造成与敌方该技能同等的伤害。' },
                     qi_pressure: { cost: '须100%满真气(每级-5%最低50%)', cap: '进阶6级', detail: '掌气者专属：仅可在100%满真气时释放，算1次全体攻击造成 真气上限×5 伤害；消耗降至50%后每级额外+1倍真气伤害。' },
                     slow_heal: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '审判者专属：3回合Buff，上限3层(+1上限/级，+1层/3级，+0.1倍/5级)，每回合回/伤 精神×0.2；叠满立即爆发 层数×剩余回合×精神×倍率 并清层；经【毒奶】对敌方为无视防御伤害并回伤害×20%圣力。' },
                     holy_rain: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '审判者专属：3回合Buff（升级同【缓慢治疗】）；对我方持续回蓝且不爆发；经【毒奶】对敌方扣蓝（无蓝转等额真伤），叠满立即爆发并清层。' },
                     machine_gun: { cost: '1点精准', cap: '进阶6级', detail: '步枪手专属：对随机敌方发动 max(1+floor(Lv/3), floor(命中/100)) 次独立攻击，每发造成 命中×Lv 伤害。' },
                     quick_reload: { cost: '0精准', cap: '进阶6级', detail: '步枪手专属：瞬间回满精准，本战命中扣除 max(20, 100-(Lv-1)*5)；降至最低扣除20（Lv.17+）后使用额外获得2回合每回+3精准Buff（之后每级+1回合，每3级每回精准+1）。' },
-                    all_methods: { cost: '须100%满万能(消耗全部)', cap: '不可升级(1级)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
+                    all_methods: { cost: '须100%满万能(消耗全部)', cap: '不可升级(1级)', detail: '万法天尊专属：仅可在100%满万能时释放，依次释放全部已学其他主动技（自动过滤削减我方行动及跳过回合类技能）；觉醒后额外提供【全技能等级上限 +10】常驻被动效果。' },
+                    contemplate_all: { cost: '0耗+消耗3次行动', cap: '不可升级(1级)', detail: '万法天尊专属：消耗 3 次行动，刷新全技能冷却并回复 100% 万能！' },
+                    mind_blast: { cost: '标准公共蓝耗', cap: '初阶3级', detail: '法师专属：无视防御，对敌方全体造成 (我方精神×(2+Lv-1) - 敌方精神) 伤害。' },
+                    mind_trauma: { cost: '标准公共蓝耗', cap: '进阶6级', detail: '精神控制者专属：无视防御，施加可叠加精神创伤，每回合造成 (我方精神-敌方精神)×层数 伤害。' },
                     destined_hit: { cost: '须满精准(消耗全部精准)', cap: '不可升级(1级)', detail: '命运我定专属：未觉醒时发动5段独立攻击，每段90%(命运95%)概率额外+1段；觉醒后改为无限连续攻击直到敌方闪避！每段造成 命中×当前段数 伤害，且所有怪物（含0闪避/世界意识）均固定保留1%闪避率。' },
                     block_shield: { cost: '标准公共蓝耗', cap: '跟随技能书上限', detail: '全职业通用：施加 最高五维主属性×5 的护盾，每级+1倍，15级开局自动施加1次。' },
                     life_death_line: { cost: '被动 0 耗(二级书+)', cap: '不可升级(1级)', detail: '战士系专属被动：生命跌破0点时强制锁1血持续2回合，2回合未胜直接死亡。' },
@@ -6513,18 +6612,28 @@
                     spark_fire: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：3回合不可叠加，【火】爆发强留1层且上限/爆发门槛提至10层，每级+1回、每3级+1上限。' },
                     borrow_fire: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '法师系专属：消除敌方全部【火】并转化为等量【土】。' },
                     wildfire_spread: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '法师系专属：施加3层延迟【木】下回合引爆【火】（+200%伤），提前引爆触发双重爆发；每级+1木、每5级+100%伤。' },
-                    interrupt_skill: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '坦克系专属：选定1敌，下回合若其使用技能则直接跳过其1回合。' },
+                    interrupt_skill: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '坦克系专属：选定1敌，下回合若其使用技能则使其行动次数 -5（不足部分延续至后续回合继续扣除）。' },
                     predict_dodge: { cost: '标准公共蓝耗(二级书+)', cap: '不可升级(1级)', detail: '射手系专属：选定1敌，下回合若其使用技能则必定闪避。' },
                     mass_purify: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：净化我方全体1个Debuff（超10层减10层），每级+1上限、每10级+1净化数。' },
                     summon_mass_sword: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：召唤自动普攻并挂【金】的【量产剑】，每次召唤全场量产剑齐射1次。' },
                     summon_detonate_puppet: { cost: '标准公共蓝耗(二级书+)', cap: '跟随技能书上限', detail: '牧师系专属：召唤自动攻击并随机引爆目标可爆发Debuff（+100%效果）的【引爆傀儡】。' },
                     holy_judgment: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：清全场Buff/Debuff并造成 总层数×精神 伤害，每3级保留10%，每10级伤+100%。' },
                     holy_blessing: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '神圣天使专属：1层(上限10层/10回)免疫攻击，带状态攻击额外+1层；觉醒持有期间被挂Debuff变无限回合且不爆发。' },
-                    roll_dice: { cost: '10点精准', cap: '不可升级(1级)', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' }
+                    roll_dice: { cost: '10点精准', cap: '不可升级(1级)', detail: '命运我定专属：20%清零敌方闪避、20%清零敌方命中、59%造成 命中×精准/10 伤害、1%全部同时触发（受【命运】50%/觉醒99%偏向加成）。' },
+                    shield_bash: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '永恒锚点专属：消耗自身所有护盾，对单体造成 全部护盾 + 已损失生命×(100%+(Lv-1)×50%) 伤害。' },
+                    bright_future: { cost: '消耗max(10%,50%-(Lv-1)×5%)生命', cap: '高阶15级', detail: '永恒锚点专属：3+floor((Lv-1)/3)回合内每回合回复 30%+floor((Lv-1)/5)×5% 最大生命；觉醒开局自动获得1层。' },
+                    shadow_devour_buff: { cost: '标准高阶蓝耗(不破隐)', cap: '高阶15级', detail: '双面杀神专属：不破隐，持续3+(Lv-1)回合，每次击杀额外+1层【影子操控】；Lv.10+开局自动获得1层。' },
+                    shadow_reap: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '双面杀神专属：锁定初始场上总人数×速度伤害，击杀自动顺延下一人不衰减，触发【鬼影】额外+100%+(Lv-1)×50%伤害，每5级+1段。' },
+                    dharma_body: { cost: '标准高阶蓝耗', cap: '高阶15级', detail: '幻想法神专属：2回合【法神姿态】（觉醒每15级+1回且开局自带），精神判定×(2+floor((Lv-1)/5))，受击减免精神×(20+(Lv-1)×10)%，精神不可削弱。' },
+                    demon_realm_domain: { cost: '标准高阶蓝耗', cap: '不可升级(1级)', detail: '幻想法神专属：敌方全体全属性降低【魔力环境】×1%，直到环境归0（觉醒永不消散且环境创新高时继续增强）。' },
+                    qi_level_mountains: { cost: '消耗50%当前真气', cap: '高阶15级', detail: '气压诸天专属：消耗50%真气对敌方全体造成同等伤害（每3级+1段），击杀回复20%真气上限（觉醒同步回血、溢出转真气护盾）。' },
+                    qi_magnanimity: { cost: '消耗全部真气与真气护盾', cap: '不可升级(1级)', detail: '气压诸天专属：倾尽全部蓝量与真气护盾，等额扣除敌方蓝量（不足扣血量）；若击杀敌方则全额返还。' },
+                    pure_sword: { cost: '标准高阶蓝耗', cap: '高阶15级(觉醒+30上限)', detail: '纯粹剑道专属：3+(Lv-1)回合，最高5+floor((Lv-1)/10)层，每次攻击追加层数次 剑气×(5%+floor((Lv-1)/3)×5%) 伤害；觉醒初始+10级、每10级多叠1层。' },
+                    pure_dao: { cost: '标准高阶蓝耗', cap: '未觉醒不可升级(觉醒每3级+1回)', detail: '纯粹剑道专属：3回合免疫一切Debuff；若施放时身上已有Debuff则清除全部Debuff并使持续回合-1。' }
                 };
                 const getSkillDetailBoxHtml = (sk) => {
                     const info = SKILL_FULL_DETAIL_MAP[sk.id];
-                    const isUnupg = ['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge'].includes(sk.id);
+                    const isUnupg = ['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity'].includes(sk.id);
                     const autoCost = sk.isPassive ? '被动（0 消耗）' : (info ? info.cost : (sk.isHighSkill ? '高阶专属消耗' : '标准能量消耗'));
                     const autoCap = info ? info.cap : (isUnupg ? '不可升级（固定 1 级）' : (sk.isHighSkill ? '高阶基础上限 15 级' : (sk.isAdvSkill ? '进阶基础上限 6 级' : '初阶基础上限 3 级')));
                     const detailTxt = info ? info.detail : sk.desc;
@@ -7247,12 +7356,16 @@
 
         // 自定义测试房（王者训练营模式）：简洁开局选人选怪，局内随时打开训练营指令面板实时调试
         function launchCustomSandboxRun(preset) {
-            const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level || 1, []);
             const clsCfg = getClassConfig(preset.classId);
-            if (clsCfg && clsCfg.isHighTier && preset.inheritedAdvClassId) {
-                p.inheritedClasses = [preset.inheritedAdvClassId];
+            const advCfg = preset.inheritedAdvClassId ? getClassConfig(preset.inheritedAdvClassId) : null;
+            const inhList = (clsCfg && clsCfg.isHighTier && preset.inheritedAdvClassId)
+                ? [advCfg && advCfg.baseClassId, preset.inheritedAdvClassId].filter(Boolean)
+                : [];
+            const p = initPlayerStats(preset.talentId || null, preset.classId, preset.level || 1, inhList);
+            if (inhList.length > 0) {
+                p.inheritedClasses = Array.from(new Set([...(p.inheritedClasses || []), ...inhList]));
                 Object.values(CLASS_SKILLS).forEach(sk => {
-                    if (sk.classId === preset.inheritedAdvClassId && !p.learnedSkills.some(x => x.id === sk.id)) {
+                    if (inhList.includes(sk.classId) && !p.learnedSkills.some(x => x.id === sk.id)) {
                         p.learnedSkills.push({
                             id: sk.id, name: sk.name, level: 1,
                             maxCap: sk.isUnupgradable ? 1 : (sk.isAdvSkill ? 6 : 3),
@@ -7268,7 +7381,9 @@
             p.bag.selectSkillBook1 = 50;
             p.bag.selectSkillBook2 = 50;
             p.bag.selectSkillBook3 = 50;
-            const mons = (preset.monsters || []).map(mo => createMonsterInstance(mo.id, mo.level || 1, preset.diffId || 'normal'));
+            const prevDiff = state.selectedDifficultyId; state.selectedDifficultyId = preset.diffId || 'normal';
+            const mons = (preset.monsters || []).map(mo => createMonsterInstance(mo.id, mo.level || 1, 1.0));
+            state.selectedDifficultyId = prevDiff;
             state.run = {
                 mode: 'custom',
                 isCustomSandbox: true,
@@ -7322,11 +7437,16 @@
                 const highCfg = getClassConfig(highClsId);
                 if (!highCfg || !highCfg.isHighTier) return [];
                 const advMap = {
-                    wanfa_tianzun: ['archmage', 'mind_controller'],
+                    wanfa_tianzun: [],
                     destiny_master: ['gunslinger', 'rifleman'],
-                    war_god_demon: ['berserker', 'knight'],
+                    war_god_demon: ['berserker', 'combo_guard'],
                     arrow_sun_moon: ['ballista', 'myriad_arrows'],
-                    holy_angel: ['summoner', 'inquisitor']
+                    holy_angel: ['summoner', 'inquisitor'],
+                    eternal_anchor: ['knight', 'fortress'],
+                    dual_slayer: ['shadow_assassin', 'phantom_shadow'],
+                    fantasy_archgod: ['archmage', 'mind_controller'],
+                    qi_sovereign: ['qi_refining', 'qi_master'],
+                    pure_sword_dao: ['sword_grandmaster', 'sword_saint']
                 };
                 const ids = advMap[highClsId] || CLASSES.filter(c => c.baseClassId === highCfg.baseClassId && !c.isHighTier).map(c => c.id);
                 return ids.map(id => getClassConfig(id)).filter(Boolean);
@@ -7557,6 +7677,14 @@
                 if (awBtn) awBtn.onclick = () => {
                     p.isAwakened = !p.isAwakened;
                     p.className = p.isAwakened ? `${clsCfg.name}·觉醒` : clsCfg.name;
+                    if (p.isAwakened && p.classId === 'pure_sword_dao' && !p._pureSwordAwakenBonusDone) {
+                        p._pureSwordAwakenBonusDone = true;
+                        const ps = p.learnedSkills.find(s => s.id === 'pure_sword');
+                        if (ps) { ps.level += 10; ps.maxCap = Math.max(ps.maxCap || 15, 45); }
+                    }
+                    if (p.isAwakened && p.classId === 'dual_slayer') {
+                        p.inheritedClasses = Array.from(new Set([...(p.inheritedClasses || []), 'assassin', 'shadow_assassin', 'phantom_shadow']));
+                    }
                     const nd = computePlayerDerived(p);
                     p.hp = Math.min(nd.maxHp, p.hp); p.mp = Math.min(nd.maxMp, p.mp);
                     renderPanel(); renderRunView();
@@ -7588,7 +7716,9 @@
                     const nd = computePlayerDerived(p);
                     p.hp = nd.maxHp; p.mp = nd.maxMp;
                     if (b && b.monsters) {
-                        const freshMons = b.monsters.map(m => createMonsterInstance(m.id, m.level, run.difficultyId || 'normal'));
+                        const prevD1 = state.selectedDifficultyId; state.selectedDifficultyId = run.difficultyId || 'normal';
+                        const freshMons = b.monsters.map(m => createMonsterInstance(m.id, m.level, 1.0));
+                        state.selectedDifficultyId = prevD1;
                         initCombatState(freshMons, false, false);
                     }
                     modal.classList.add('hidden');
@@ -7597,7 +7727,9 @@
                 modal.querySelector('#btn-tc-spawn-mon').onclick = () => {
                     const mid = modal.querySelector('#tc-mon-sel').value;
                     const mlv = Math.max(1, parseInt(modal.querySelector('#tc-mon-lv').value, 10) || 50);
-                    const freshMons = [createMonsterInstance(mid, mlv, run.difficultyId || 'normal')];
+                    const prevD2 = state.selectedDifficultyId; state.selectedDifficultyId = run.difficultyId || 'normal';
+                    const freshMons = [createMonsterInstance(mid, mlv, 1.0)];
+                    state.selectedDifficultyId = prevD2;
                     initCombatState(freshMons, false, false);
                     modal.classList.add('hidden');
                     renderRunView();
@@ -7618,7 +7750,7 @@
             const books = [
                 { key: 'selectSkillBook1', name: '一级自选书', maxCap: 3, cnt: p.bag.selectSkillBook1 || 0 },
                 { key: 'selectSkillBook2', name: '二级自选书', maxCap: 6, cnt: p.bag.selectSkillBook2 || 0 },
-                { key: 'selectSkillBook3', name: '三级自选书', maxCap: 15, cnt: p.bag.selectSkillBook3 || 0 },
+                { key: 'selectSkillBook3', name: '三级自选书', maxCap: 9, cnt: p.bag.selectSkillBook3 || 0 },
                 { key: 'randomSkillBook', name: '通用技能书', maxCap: cap, cnt: p.bag.randomSkillBook || 0 }
             ].filter(b => b.cnt > 0);
             if (books.length === 0) return showToast('背包里暂无可用于一键升级的技能书！');

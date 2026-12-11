@@ -299,7 +299,7 @@
                 maxLevelBase: 1,
                 allowedClasses: ['tank'],
                 dropSource: '仅限【二级及以上自选技能书】（坦克体系专属）',
-                desc: '（坦克系专属·不可升级·二级自选+）选定 1 名敌方，若其下回合使用的是技能，则直接跳过敌方 1 个回合。'
+                desc: '（坦克系专属·不可升级·二级自选+）选定 1 名敌方，若其下回合使用的是技能，使其行动次数 -5（不足部分延续至后续回合继续扣除）。'
             },
             predict_dodge: {
                 id: 'predict_dodge',
@@ -403,7 +403,7 @@
             },
             burn_origin: {
                 id: 'burn_origin', classId: 'qigong', name: '燃烧本源',
-                desc: '消耗50%最大蓝量，对自身施加 真气上限×2 的护盾；每升1级提升 1 倍护盾。'
+                desc: '消耗50%最大蓝量，对自身施加 真气上限×2 的【真气护盾】（可同步计入蓝量上限）；每升1级提升 1 倍护盾。'
             },
             ten_thousand_swords: {
                 id: 'ten_thousand_swords', classId: 'swordsman', name: '万剑',
@@ -533,7 +533,7 @@
 
                 id: 'mind_blast', classId: 'mind_controller', isAdvSkill: true, name: '精神冲击',
 
-                desc: '对所有敌方造成（我方精神强度 - 敌方精神强度）×10倍的伤害；每升1级自身精神强度判定+0.5倍。'
+                desc: '无视防御，对所有敌方造成（我方精神强度×2 - 敌方精神强度）伤害；每升1级自身精神强度倍率 +1倍。'
 
             },
 
@@ -541,7 +541,7 @@
 
                 id: 'mind_trauma', classId: 'mind_controller', isAdvSkill: true, name: '精神创伤',
 
-                desc: '对敌方施加Debuff，每回合造成（我方精神强度 - 敌方精神强度）伤害（上限5层）；每级+0.5倍自身精神判定、每3级上限+1层、每5级施加数量+1。'
+                desc: '无视防御，对敌方施加Debuff，每回合造成（我方精神强度 - 敌方精神强度）伤害（上限5层）；每级+0.5倍自身精神判定、每3级上限+1层、每5级施加数量+1。'
 
             },
 
@@ -646,11 +646,11 @@
             // ==================== 万法天尊专属技能 ====================
             all_methods: {
                 id: 'all_methods', maxLevelBase: 1, classId: 'wanfa_tianzun', isHighSkill: true, name: '万法',
-                desc: '仅满万能(100%)时可用，消耗当前所有万能一次性释放所有已学其他主动技（自动跳过会跳过下回合的技能）；觉醒后额外使全技能等级上限 +10！'
+                desc: '仅满万能(100%)时可用，消耗当前所有万能一次性释放所有已学其他主动技（自动过滤削减我方行动及跳过回合类技能）；觉醒后额外使全技能等级上限 +10！'
             },
             contemplate_all: {
                 id: 'contemplate_all', maxLevelBase: 1, classId: 'wanfa_tianzun', isHighSkill: true, name: '观想万物',
-                desc: '立即跳过本回合剩余行动，回复 100% 所有万能！'
+                desc: '消耗 3 次行动，立即回复 100% 所有万能！'
             },
             // ==================== 狙击手 / 神枪手 / 命运我定 专属技能 ====================
             rapid_snipe: {
@@ -712,11 +712,11 @@
             },
             sword_awe: {
                 id: 'sword_awe', classId: 'sword_saint', isAdvSkill: true, name: '剑意震慑',
-                desc: '（不可升级·限每回合1次）消耗 30% 剑气上限，强制跳过敌方全体下一次回合！'
+                desc: '（不可升级·限每回合1次）消耗 30% 剑气上限，使敌方全体下回合行动次数 -3！'
             },
             enlightened: {
                 id: 'enlightened', classId: 'sword_saint', isAdvSkill: true, name: '我悟了',
-                desc: '（不可升级）跳过下回合，立即回复 100% 剑气！'
+                desc: '（不可升级）下回合行动次数 -3，立即回复 100% 剑气！'
             },
             qi_mirror: {
                 id: 'qi_mirror', maxLevelBase: 1, classId: 'qi_master', isAdvSkill: true, isPassive: true, name: '以形还形',
@@ -793,6 +793,46 @@
             holy_blessing: {
                 id: 'holy_blessing', classId: 'holy_angel', isHighSkill: true, name: '神圣庇佑',
                 desc: '施加1层Buff（上限10层，持续10回合）：免疫下次受到的攻击，若该攻击带有Buff/Debuff则额外获得1层【神圣庇佑】；每级+1回合、每3级施加+1层、每10级额外获得+1层（觉醒：持有期间被施加的Debuff持续无限且不爆发）。'
+            },
+            shield_bash: {
+                id: 'shield_bash', classId: 'eternal_anchor', isHighSkill: true, name: '盾击',
+                desc: '消耗当前所有护盾，对敌方造成 消耗护盾 + 已损血量×100% 的攻击伤害；每升1级已损血量伤害额外 +50%。'
+            },
+            bright_future: {
+                id: 'bright_future', classId: 'eternal_anchor', isHighSkill: true, name: '未来可期',
+                desc: '消耗50%生命，施加1层不可叠加Buff，每回合回复30%最大生命，持续3回合；每级消耗生命-5%（最低10%）、每3级持续回合+1、每5级回复血量+5%（觉醒：开局自动叠加1层）。'
+            },
+            shadow_devour_buff: {
+                id: 'shadow_devour_buff', classId: 'dual_slayer', isHighSkill: true, name: '噬影',
+                desc: '不破隐，对自己施加Buff持续3回合（不可叠加）：期间每次击杀额外叠加1层【影子操控】；每级持续回合+1，10级起开局自动获得1层。'
+            },
+            shadow_reap: {
+                id: 'shadow_reap', classId: 'dual_slayer', isHighSkill: true, name: '收割',
+                desc: '对敌方造成 场上总人数（含我方与敌方）×速度 的伤害，每次击杀对下一人追加同等伤害（不随人数减少而衰减）；触发【鬼影】时伤害额外+100%，每级+50%鬼影伤害，每5级技能攻击次数+1。'
+            },
+            dharma_body: {
+                id: 'dharma_body', classId: 'fantasy_archgod', isHighSkill: true, name: '法身',
+                desc: '对自己施加【法神姿态】2回合（不可叠加）：所有精神判定×2、每次受击减免精神强度×20%、精神强度不会被削弱；每级减伤+10%、每5级精神判定+1倍（觉醒：开局自带1层，每15级持续回合+1）。'
+            },
+            demon_realm_domain: {
+                id: 'demon_realm_domain', classId: 'fantasy_archgod', isHighSkill: true, name: '魔界领域', maxLevelBase: 1,
+                desc: '（不可叠加·不可升级）对敌方施加Debuff，持续至【魔力环境】清0，减少【魔力环境】层数×1%的全属性（觉醒：不会消失，【魔力环境】超过原记录层数时继续加强）。'
+            },
+            qi_level_mountains: {
+                id: 'qi_level_mountains', classId: 'qi_sovereign', isHighSkill: true, name: '气平山河',
+                desc: '消耗50%真气，对所有敌方造成1次同等伤害；若击杀敌方回复20%真气；每升3级增加1次伤害段数。'
+            },
+            qi_magnanimity: {
+                id: 'qi_magnanimity', classId: 'qi_sovereign', isHighSkill: true, name: '有气量', maxLevelBase: 1,
+                desc: '（不可升级）消耗自身所有蓝量（含【真气护盾】），同步扣除敌方同等蓝量（不足扣血量）；若敌方因此死亡，全额返还消耗的所有蓝量与【真气护盾】。'
+            },
+            pure_sword: {
+                id: 'pure_sword', classId: 'pure_sword_dao', isHighSkill: true, name: '剑',
+                desc: '对自己施加1层Buff，持续3回合，上限5层：每层使每次攻击追加1次 剑气×5% 伤害；每级持续回合+1、每3级+5%伤害、每10级层数上限+1（觉醒：上限+30级、初始等级+10、每10级每次施加层数+1）。'
+            },
+            pure_dao: {
+                id: 'pure_dao', classId: 'pure_sword_dao', isHighSkill: true, name: '道', maxLevelBase: 1,
+                desc: '（不可叠加·未觉醒不可升级）施加3回合免控Buff，不会被施加Debuff；若释放时身上已有Debuff则持续回合-1并清除所有Debuff（觉醒：可升级，每3级持续回合+1）。'
             }
         };
         const ALL_SKILLS = { ...PUBLIC_SKILLS, ...CLASS_SKILLS };

@@ -523,11 +523,11 @@
 
                 },
 
-                passiveText: '【剑道】：所有攻击无视防御，每回合开始自动叠加1层剑心（保留剑客【剑印】）。',
+                passiveText: '【宗师】：所有攻击无视防御，每回合开始自动叠加1层剑心（保留剑客【剑印】）。',
 
                 exclusiveSkills: ['man_sword_unity', 'clear_conscience', 'boundless_sword_qi'],
 
-                desc: '【剑客进阶】第40关城镇转职解锁 · 被动【剑道】，专属【人剑合一】【无愧于心】【无边剑气】'
+                desc: '【剑客进阶】第40关城镇转职解锁 · 被动【宗师】，专属【人剑合一】【无愧于心】【无边剑气】'
 
             },
 
@@ -578,7 +578,7 @@
             },
             // ==================== 高级职业（无限挑战100层【圣地】转职，基础上限150级（觉醒200级 / 万法300级）） ====================
             {
-                id: 'wanfa_tianzun', name: '万法天尊', isHighTier: true, energyName: '万能', unlockedDefault: false,
+                id: 'wanfa_tianzun', name: '万法天尊', isHighTier: true, isUniversalHighTier: true, energyName: '万能', unlockedDefault: false,
                 base: { hp: 2000, mp: 1000, atk: 50, def: 50, spd: 50, spi: 50, hit: 0, eva: 0 },
                 initDims: { str: 20, vit: 20, agi: 20, int: 20, wis: 20 },
                 dimDesc: {
@@ -710,7 +710,7 @@
                     int: '+80真气、+4闪避',
                     wis: '+3精神强度、+30真气、+2命中'
                 },
-                passiveText: '【气海】：真气上限 +100%，每回合额外回复 5% 真气上限（继承气功师【血气相连】）；专属被动【以形还形】、主动【以气压人】【掌气】。',
+                passiveText: '【气海】：真气上限 +50%，每回合额外回复 5% 真气上限（继承气功师【血气相连】）；专属被动【以形还形】、主动【以气压人】【掌气】。',
                 exclusiveSkills: ['qi_mirror', 'qi_pressure', 'palm_qi'],
                 desc: '【气功师进阶】第40关城镇转职解锁 · 被动【气海】【以形还形】，专属【以气压人】【掌气】'
             },
@@ -791,6 +791,81 @@
                 passiveText: '【神圣】：Debuff对自己影响-90%，施加的Buff效果+100%（觉醒：伤害与减属性类Debuff效果完全反转）；【天使】：场上每次有人施加Buff/Debuff使下回合行动次数+1（群体与单次多层均计1次）。',
                 exclusiveSkills: ['holy_judgment', 'holy_blessing'],
                 desc: '【高级职业】仅限牧师进阶职业（召唤师/审判者）在圣地转职解锁 · 被动【神圣】【天使】，专属【神圣审判】【神圣庇佑】'
+            },
+            {
+                id: 'eternal_anchor', name: '永恒锚点', isHighTier: true, baseClassId: 'tank', energyName: '硬气', unlockedDefault: false,
+                base: { hp: 2600, mp: 800, atk: 40, def: 180, spd: 40, spi: 0, hit: 0, eva: 0 },
+                initDims: { str: 15, vit: 50, agi: 10, int: 15, wis: 10 },
+                dimDesc: {
+                    str: '+4攻击、+3防御、+2命中',
+                    vit: '+80生命、+6防御、+20硬气',
+                    agi: '+5速度、+2防御、+4闪避',
+                    int: '+50硬气、+30生命、+2防御',
+                    wis: '+4精神、+20硬气、+6命中'
+                },
+                passiveText: '【永恒】：每次回复血量判定（满血亦触发）或血量减少时下回合行动+1；每次完全抵挡伤害时对敌方发动防御×1的无视闪避与防御反击；【锚点】：死后满血复活2次（觉醒+3次，共5次），每次复活无敌1回合。',
+                exclusiveSkills: ['shield_bash', 'bright_future'],
+                desc: '【高级职业】仅限坦克进阶职业（骑士/堡垒）在圣地转职解锁 · 被动【永恒】【锚点】，专属【盾击】【未来可期】'
+            },
+            {
+                id: 'dual_slayer', name: '双面杀神', isHighTier: true, baseClassId: 'assassin', energyName: '影力', unlockedDefault: false,
+                base: { hp: 1000, mp: 800, atk: 120, def: 0, spd: 240, spi: 0, hit: 0, eva: 0 },
+                initDims: { str: 15, vit: 10, agi: 55, int: 10, wis: 10 },
+                dimDesc: {
+                    str: '+6攻击、+2速度、+4命中',
+                    vit: '+50生命、+20影力、+4闪避',
+                    agi: '+8速度、+2攻击、+4闪避、+2命中',
+                    int: '+50影力、+20生命、+6闪避',
+                    wis: '+4精神、+20影力、+8命中'
+                },
+                passiveText: '【双面】：每次破隐下回合行动+3，【影子操控】每层使下回合行动+1（觉醒：同时继承影刺与鬼影全部被动，且刺客/影刺/鬼影三下位被动效果×2）；【杀神】：用攻击技能消耗全部【影子操控】层数造成双倍伤害（击杀反获双倍层数）；破隐后首次攻击额外攻击1次并触发【鬼影】。',
+                exclusiveSkills: ['shadow_devour_buff', 'shadow_reap'],
+                desc: '【高级职业】仅限刺客进阶职业（影刺/鬼影）在圣地转职解锁 · 被动【双面】【杀神】，专属【噬影】【收割】'
+            },
+            {
+                id: 'fantasy_archgod', name: '幻想法神', isHighTier: true, baseClassId: 'mage', energyName: '魔力', unlockedDefault: false,
+                base: { hp: 1000, mp: 2000, atk: 0, def: 0, spd: 60, spi: 200, hit: 0, eva: 0 },
+                initDims: { str: 5, vit: 10, agi: 15, int: 25, wis: 45 },
+                dimDesc: {
+                    str: '+4攻击、+20生命、+4命中',
+                    vit: '+50生命、+2防御、+20魔力',
+                    agi: '+6速度、+4闪避、+2命中',
+                    int: '+80魔力、+3精神强度、+2闪避',
+                    wis: '+9精神强度、+20魔力、+4命中'
+                },
+                passiveText: '【幻想】：敌方命中加成清0；强化【魔力源泉】，每回合额外获得【魔力环境】层数×1%的护盾与血量；【法神】：每次使用攻击技能下回合行动次数+1。',
+                exclusiveSkills: ['dharma_body', 'demon_realm_domain'],
+                desc: '【高级职业】仅限法师进阶职业（大魔导师/精神操控师）在圣地转职解锁 · 被动【幻想】【法神】，专属【法身】【魔界领域】'
+            },
+            {
+                id: 'qi_sovereign', name: '气压诸天', isHighTier: true, baseClassId: 'qigong', energyName: '真气', unlockedDefault: false,
+                base: { hp: 1200, mp: 2400, atk: 60, def: 40, spd: 80, spi: 60, hit: 0, eva: 0 },
+                initDims: { str: 10, vit: 15, agi: 15, int: 50, wis: 10 },
+                dimDesc: {
+                    str: '+5攻击、+2速度、+4命中',
+                    vit: '+50生命、+40真气、+2防御',
+                    agi: '+6速度、+4闪避、+2命中',
+                    int: '+100真气、+20生命、+4闪避',
+                    wis: '+4精神、+40真气、+4命中'
+                },
+                passiveText: '【气压】：真气上限+100%，每回合额外回复5%真气，溢出真气转为【真气护盾】（2回合，增加时刷新；觉醒再+100%上限、+5%回复并同步回血且溢出转真气护盾）；【诸天】：免疫一切机制杀与即死效果。',
+                exclusiveSkills: ['qi_level_mountains', 'qi_magnanimity'],
+                desc: '【高级职业】仅限气功师进阶职业（练气期/掌气者）在圣地转职解锁 · 被动【气压】【诸天】，专属【气平山河】【有气量】'
+            },
+            {
+                id: 'pure_sword_dao', name: '纯粹剑道', isHighTier: true, baseClassId: 'swordsman', energyName: '剑气', unlockedDefault: false,
+                base: { hp: 1200, mp: 2000, atk: 120, def: 20, spd: 120, spi: 40, hit: 0, eva: 0 },
+                initDims: { str: 15, vit: 15, agi: 20, int: 40, wis: 10 },
+                dimDesc: {
+                    str: '+6攻击、+3速度、+4命中',
+                    vit: '+50生命、+30剑气、+2防御',
+                    agi: '+7速度、+2命中、+4闪避',
+                    int: '+90剑气、+20生命、+4闪避',
+                    wis: '+4精神、+30剑气、+4命中'
+                },
+                passiveText: '【纯粹】：免疫一切减少行动次数的效果；【剑道】：【剑印】层数永不减少或消失。',
+                exclusiveSkills: ['pure_sword', 'pure_dao'],
+                desc: '【高级职业】仅限剑客进阶职业（剑道宗师/剑圣）在圣地转职解锁 · 被动【纯粹】【剑道】，专属【剑】【道】'
             }
         ];
 

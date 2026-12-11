@@ -438,6 +438,11 @@
                 if (classId === 'arrow_sun_moon') return 'archer';
                 if (classId === 'destiny_master') return 'sniper';
                 if (classId === 'holy_angel') return 'priest';
+                if (classId === 'eternal_anchor') return 'tank';
+                if (classId === 'dual_slayer') return 'assassin';
+                if (classId === 'fantasy_archgod') return 'mage';
+                if (classId === 'qi_sovereign') return 'qigong';
+                if (classId === 'pure_sword_dao') return 'swordsman';
                 const cls = (typeof CLASSES !== 'undefined' && Array.isArray(CLASSES))
                     ? CLASSES.find(c => c.id === classId)
                     : getClassConfig(classId);
@@ -2952,6 +2957,8 @@
                         const copy = JSON.parse(JSON.stringify(me));
                         const targetSk = copy.learnedSkills.find(s => s.id === skId);
                         if (!targetSk) return;
+                        const _pvpUnupg = ['guardian_passive', 'ten_thousand_poisons', 'pursuit_combo', 'phantom_mirage', 'sword_awe', 'enlightened', 'myriad_swords_one', 'domain_passive', 'super_armor', 'law_passive', 'all_methods', 'contemplate_all', 'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror', 'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge', 'demon_realm_domain', 'qi_magnanimity'];
+                        if (_pvpUnupg.includes(targetSk.id) || (targetSk.id === 'pure_dao' && !(copy.classId === 'pure_sword_dao' && copy.isAwakened))) return showToast(`【${targetSk.name}】为不可升级技能！`);
                         targetSk.level += 1;
                         copy.selectBooksLeft -= 1;
                         syncMeToRoom(copy);
