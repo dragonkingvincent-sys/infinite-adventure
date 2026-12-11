@@ -431,7 +431,7 @@
             try {
                 ensureAudio();
                 if (!state.settings.sfx) return;
-                const spdMult = state.battleSpeed === 2 ? 2 : 1;
+                const spdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : (state.battleSpeed === 2 ? 2 : 1);
                 const s = (t) => t / spdMult;
 
                 switch (key) {
@@ -709,9 +709,52 @@
             } catch (e) {}
         }
 
+        function getBattleSpeedMult() {
+            const sp = state && state.battleSpeed;
+            if (sp === 99) return 20;
+            if (sp === 4) return 4;
+            if (sp === 2) return 2;
+            return 1;
+        }
+
         function combatSleep(ms) {
-            const spdMult = state.battleSpeed === 2 ? 2 : 1;
-            return new Promise(resolve => setTimeout(resolve, Math.max(20, Math.round(ms / spdMult))));
+            if (state && state.battleSpeed === 99) {
+                return new Promise(resolve => setTimeout(resolve, 8));
+            }
+            const spdMult = getBattleSpeedMult();
+            const floorMs = spdMult >= 4 ? 12 : 20;
+            return new Promise(resolve => setTimeout(resolve, Math.max(floorMs, Math.round(ms / spdMult))));
+        }
+
+        function triggerBattleMicroShake(heavy = false) {
+            if (typeof document === 'undefined') return;
+            if (state && state.battleSpeed === 99 && !heavy) return;
+            const target = document.getElementById('view-run') || document.body;
+            if (!target) return;
+            target.classList.remove('battle-screen-shake');
+            void target.offsetWidth;
+            target.classList.add('battle-screen-shake');
+            setTimeout(() => { if (target) target.classList.remove('battle-screen-shake'); }, 190);
+        }
+
+        function playImpactThudSfx(heavy = false) {
+            try {
+                if (typeof state !== 'undefined' && state.sfxMuted) return;
+                const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(heavy ? 115 : 88, now);
+                osc.frequency.exponentialRampToValueAtTime(heavy ? 28 : 36, now + (heavy ? 0.095 : 0.065));
+                gain.gain.setValueAtTime(heavy ? 0.24 : 0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.11 : 0.075));
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + (heavy ? 0.12 : 0.08));
+            } catch (e) {}
         }
 
         // ================= 60fps 双 Canvas 极限视觉引擎（动态星空极光 + 物理火花剑弧） =================
@@ -1121,10 +1164,26 @@
             }
         }
 
-        function playPlayerSkillVfxAndSfx(skillId, targetRects, hitCount = 1, dispName = '') {
+        function applyKillSlowMoCamera(active) {
+            if (typeof document === 'undefined') return;
+            const viewRun = document.getElementById('view-run');
+            if (!viewRun || !viewRun.style) return;
+            if (active) {
+                viewRun.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease';
+                viewRun.style.transform = 'scale(1.045)';
+                viewRun.style.filter = 'contrast(1.16) brightness(1.06)';
+            } else {
+                viewRun.style.transition = 'transform 0.25s ease, filter 0.25s ease';
+                viewRun.style.transform = '';
+                viewRun.style.filter = '';
+            }
+        }
+
+        function playPlayerSkillVfxAndSfx(skillId, targetRects, hitCount = 1, dispName = '', isSlowMo = false) {
             const playerRect = getPlayerHudRect();
             const rects = (targetRects && targetRects.length > 0) ? targetRects : [playerRect];
-            const spdMult = state.battleSpeed === 2 ? 2 : 1;
+            const rawSpdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : (state.battleSpeed === 2 ? 2 : 1);
+            const spdMult = isSlowMo ? Math.max(0.42, rawSpdMult * 0.45) : rawSpdMult;
 
             // 【五行】专属：按实际触发顺序逐道错位展示，节奏清晰不堆叠！
             if (skillId === 'five_elements') {
@@ -1360,28 +1419,63 @@
                 war_god:              { sfx: 'taunt_roar',         vfx: 'doomsday',       target: 'player' },
                 arrow_god:            { sfx: 'combo_horn',         vfx: 'buff',           target: 'player' },
                 arrow_swift_motion:   { sfx: 'arrow_shot',         vfx: 'buff',           target: 'player' },
-                summon_pursuer:       { sfx: 'summon_portal',      vfx: 'summon',         target: 'player' }
+                summon_pursuer:       { sfx: 'summon_portal',      vfx: 'summon',         target: 'player' },
+                shield_bash:          { sfx: 'punch_heavy',        vfx: 'fist_smash',     target: 'enemy' },
+                bright_future:        { sfx: 'heal_chime',         vfx: 'heal',           target: 'player' },
+                shadow_devour_buff:   { sfx: 'stealth_vanish',     vfx: 'shadow_blade',   target: 'player' },
+                shadow_reap:          { sfx: 'shadow_flurry',      vfx: 'shadow_blade',   target: 'enemy' },
+                dharma_body:          { sfx: 'enlighten_bell',     vfx: 'cosmic_all',     target: 'player' },
+                demon_realm_domain:   { sfx: 'magic_explosion',    vfx: 'doomsday',       target: 'enemy' },
+                qi_level_mountains:   { sfx: 'qigong_blast',       vfx: 'qigong_wave',    target: 'enemy' },
+                qi_magnanimity:       { sfx: 'qi_pressure',        vfx: 'cannon_beam',    target: 'enemy' },
+                pure_sword:           { sfx: 'sword_chime',        vfx: 'sword_qi',       target: 'player' },
+                pure_dao:             { sfx: 'enlighten_bell',     vfx: 'shield',         target: 'player' }
             };
 
             const prof = profileMap[skillId] || { sfx: 'buff_power', vfx: 'buff', target: 'player' };
-            playSignatureSfx(prof.sfx);
+            const cappedHits = Math.min(10, Math.max(1, hitCount || 1));
+            const baseHitGap = isSlowMo ? 175 : 85;
+            const hitGap = Math.max(isSlowMo ? 65 : 18, Math.round(baseHitGap / spdMult));
+            let totalDurationMs = 0;
 
             if (prof.target === 'player' || prof.target === 'both') {
+                playSignatureSfx(prof.sfx);
                 triggerPlayerBuffVisual();
                 playSingleImpactVfx(playerRect, prof.vfx, dispName ? ('✨ ' + dispName) : '');
             }
             if (prof.target === 'enemy' || prof.target === 'both') {
-                rects.forEach((r, idx) => {
-                    setTimeout(() => playSingleImpactVfx(r, prof.vfx, idx === 0 && dispName ? ('💥 ' + dispName) : ''), idx * 45);
-                });
+                if (cappedHits > 1) {
+                    for (let h = 0; h < cappedHits; h++) {
+                        const delay = h * hitGap;
+                        totalDurationMs = Math.max(totalDurationMs, delay + hitGap);
+                        setTimeout(() => {
+                            playSignatureSfx(prof.sfx);
+                            if (typeof playImpactThudSfx === 'function') playImpactThudSfx(isSlowMo || h === cappedHits - 1);
+                            const r = rects[h % rects.length];
+                            const lbl = (h === 0 && dispName) ? `💥 ${dispName}` : (isSlowMo && h === cappedHits - 1 ? '💥 终结!' : `#${h + 1}`);
+                            playSingleImpactVfx(r, prof.vfx, lbl);
+                        }, delay);
+                    }
+                } else {
+                    playSignatureSfx(prof.sfx);
+                    if (typeof playImpactThudSfx === 'function') playImpactThudSfx(isSlowMo);
+                    const tgtGap = Math.max(16, Math.round((isSlowMo ? 90 : 45) / spdMult));
+                    rects.forEach((r, idx) => {
+                        const d = idx * tgtGap;
+                        totalDurationMs = Math.max(totalDurationMs, d + (isSlowMo ? 180 : 80));
+                        setTimeout(() => playSingleImpactVfx(r, prof.vfx, idx === 0 && dispName ? (isSlowMo ? '💥 终结·' + dispName : '💥 ' + dispName) : ''), d);
+                    });
+                }
             }
             // 若身上带有【连发】或【连携】Buff，在原技能青色攻击后追加一道轻量化金色追击光效
             const _curBat = state.run && state.run.battle;
             if (_curBat && ((_curBat.rapidBurstStacks || 0) > 0 || (_curBat.synergyStacks || 0) > 0) && prof && prof.target !== 'player') {
+                const extraDelay = Math.max(totalDurationMs, Math.max(60, Math.round(110 / spdMult)));
                 setTimeout(() => {
                     playSingleImpactVfx(rects[0], (_curBat.rapidBurstStacks || 0) > 0 ? 'arrow' : 'sword_qi', '✨ 金色追加!');
-                }, Math.max(60, Math.round(110 / spdMult)));
+                }, extraDelay);
             }
+            return totalDurationMs;
         }
 
         async function playMonsterComboVisual(monster, hitCount, style, segDmgs = [], titleText = '') {
@@ -1474,7 +1568,14 @@
                 'counter-hit-anim'
             );
             void cardEl.offsetWidth;
-            if (animClass) cardEl.classList.add(animClass);
+            if (animClass) {
+                cardEl.classList.add(animClass);
+                const isHeavyHit = (animClass === 'monster-heavy-anim' || animClass === 'monster-multihit-anim' || animClass === 'counter-hit-anim');
+                if (animClass === 'monster-hit-anim' || isHeavyHit) {
+                    if (typeof playImpactThudSfx === 'function') playImpactThudSfx(isHeavyHit);
+                    if (isHeavyHit && typeof triggerBattleMicroShake === 'function') triggerBattleMicroShake(animClass === 'monster-heavy-anim');
+                }
+            }
 
             if (badgeHtml) {
                 const oldBadge = cardEl.querySelector('.action-pop-badge');
@@ -1538,7 +1639,7 @@
         function playCondensedMultiHitVfx(targetRect, vfxType, perHitDmg, hitCount, labelPrefix = '') {
             if (!targetRect || hitCount <= 0) return;
             const cappedVfx = Math.min(10, hitCount);
-            const gap = (state && state.battleSpeed === 2) ? 45 : 75;
+            const gap = (state && state.battleSpeed === 99) ? 10 : ((state && state.battleSpeed === 4) ? 24 : ((state && state.battleSpeed === 2) ? 45 : 75));
             for (let i = 0; i < cappedVfx; i++) {
                 setTimeout(() => {
                     if (typeof playSingleImpactVfx === 'function') {

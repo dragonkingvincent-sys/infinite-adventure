@@ -926,20 +926,20 @@
                 }
                 if (r < 0.25) {
                     return rollUniversalDanger();
-                } else if (r < 0.75) {
+                } else if (r < 0.84) {
                     const list = adjustMonstersForDailyCap([createMonsterInstance('time_abandoned', bossLv)], 'time_abandoned', bossLv);
                     return { kind: 'monster', summary: `遭遇时空首领【时空遗弃者 Lv.${bossLv}】`, monsters: list };
-                } else if (r < 0.80) {
+                } else if (r < 0.89) {
                     const list = adjustMonstersForDailyCap([createMonsterInstance('time_walker', bossLv + 2, 1.0, true)], 'time_abandoned', bossLv);
                     return { kind: 'monster', summary: `遭遇时空英雄【时空行者 Lv.${bossLv + 2}】！`, monsters: list };
-                } else if (r < 0.90) {
+                } else if (r < 0.99) {
                     return rollUniversalAdventure(floor);
                 } else {
                     const targetRewindFl = Math.max(1, floor - 20);
                     return {
                         kind: 'time_turbulence_rewind',
                         targetFloor: targetRewindFl,
-                        summary: `触发专属奇遇【时空乱流】：回到第 ${targetRewindFl} 关（20关之前），且未来 20 关可无视等级获得全部经验！`
+                        summary: `触发专属奇遇【时空乱流】：可选择回到第 ${targetRewindFl} 关（20关之前），未来 20 关无视等级获得全部经验！`
                     };
                 }
             } else if (roadType === '末地') {
@@ -1948,7 +1948,6 @@
                 run.forcedOtherworldChoicesLeft = 10;
                 unit = {};
             } else if (ev.type === 'time_turbulence_rewind') {
-                run.uncappedExpFloorsLeft = 20;
                 run.pendingPortalFloor = ev.targetFloor || Math.max(1, run.floor - 20);
                 run.pendingPortalType = 'time_turbulence';
                 unit = {};
@@ -2393,6 +2392,7 @@
                 run.pendingPortalFloor = null;
                 run.pendingPortalType = null;
                 if (portalType === 'time_turbulence') {
+                    run.uncappedExpFloorsLeft = 20;
                     showToast(`🌀 【时空乱流】启动！已回溯至第 ${targetFl} 关，未来 20 关无视等级衰减获得全部经验！`);
                 } else {
                     showToast(`🌌 【末地传送门】启动！已直接跨越空间传送至第 ${targetFl} 关首领决战！`);
@@ -4004,19 +4004,23 @@
                 battle.activeActorUid = 'player';
             }
 
-            // 1. 渲染顶部右侧固定框：速度回合 + 行动次数 + 1x/2x 加速按钮
+            // 1. 渲染顶部右侧固定框：速度回合 + 行动次数 + 4档加速按钮 (1x/2x/4x/极速)
             const statusBox = document.getElementById('hud-battle-status-box');
-            const isFast = state.battleSpeed === 2;
+            const curSpd = state.battleSpeed || 1;
+            const spdLabel = curSpd === 99 ? '⚡极速' : (curSpd === 4 ? '⚡4x' : (curSpd === 2 ? '⚡2x' : '⏩1x'));
+            const spdCls = curSpd === 99
+                ? 'bg-rose-500 text-white border-rose-300 shadow'
+                : (curSpd >= 4
+                    ? 'bg-orange-500 text-slate-950 border-orange-300 shadow'
+                    : (curSpd === 2
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'));
             if (statusBox) {
                 statusBox.innerHTML = `
                     <div class="flex items-center justify-between gap-1 leading-tight">
                         <span class="font-black text-amber-400 truncate text-[11px]">第${battle.round}回·${activeSummon ? '召' : '行'}:${activeSummon ? activeSummon.actionsLeft : battle.playerActionsLeft}</span>
-                        <button id="btn-toggle-battle-speed" class="px-1.5 py-0.5 rounded text-[10px] font-black border flex-shrink-0 transition ${
-                            isFast
-                                ? 'bg-amber-500 text-slate-950 border-amber-400 shadow'
-                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                        }">
-                            ${isFast ? '⚡2x' : '⏩1x'}
+                        <button id="btn-toggle-battle-speed" class="px-1.5 py-0.5 rounded text-[10px] font-black border flex-shrink-0 active:scale-95 transition ${spdCls}">
+                            ${spdLabel}
                         </button>
                     </div>
                     <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400 mt-1 leading-tight">
@@ -4028,8 +4032,10 @@
                 if (spdToggleBtn) {
                     spdToggleBtn.onclick = () => {
                         playClickSfx();
-                        state.battleSpeed = state.battleSpeed === 2 ? 1 : 2;
-                        showToast(state.battleSpeed === 2 ? '⚡ 已开启 2x 战斗动画倍速！' : '⏩ 已恢复 1x 标准战斗速度');
+                        const nextSpdMap = { 1: 2, 2: 4, 4: 99, 99: 1 };
+                        state.battleSpeed = nextSpdMap[state.battleSpeed || 1] || 2;
+                        const spdToastMap = { 1: '⏩ 已切换至 1x 标准战斗速度', 2: '⚡ 已切换至 2x 战斗倍速', 4: '🔥 已切换至 4x 高速战斗', 99: '⚡ 已开启极速模式（跳过冗余等待）' };
+                        showToast(spdToastMap[state.battleSpeed]);
                         renderRunView();
                     };
                 }
@@ -4101,7 +4107,7 @@
                 card.className = `relative p-3 rounded-2xl border transition ${tierAura} ${
                     isActing
                         ? 'monster-acting-spotlight'
-                        : (isTarget ? 'bg-slate-900 border-amber-500 shadow-md shadow-amber-500/15' : 'bg-slate-900/90 border-slate-800 hover:border-slate-700 cursor-pointer')
+                        : (isTarget ? 'bg-slate-900 border-amber-400 ring-2 ring-amber-400/70 shadow-lg shadow-amber-500/20' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600 cursor-pointer')
                 }`;
 
                 card.onclick = () => {
@@ -4110,6 +4116,9 @@
                 };
 
                 const hpPct = Math.max(0, Math.min(100, Math.round((m.hp / m.maxHp) * 100)));
+                const prevHpPct = (typeof m._lastRenderedHpPct === 'number') ? m._lastRenderedHpPct : hpPct;
+                const showGhostTrail = prevHpPct > hpPct;
+                m._lastRenderedHpPct = hpPct;
                 const mShield = m.shield || 0;
                 const mShieldPct = mShield > 0 ? Math.min(100, Math.max(8, Math.round((mShield / m.maxHp) * 100))) : 0;
                 const mBadgesHtml = getMonsterBuffDebuffBadgesHtml(m, battle);
@@ -4127,9 +4136,10 @@
                             🔍 属性
                         </button>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-slate-950 overflow-hidden mb-1.5 relative">
-                        <div class="h-full bg-rose-500 transition-all" style="width: ${hpPct}%"></div>
-                        ${mShield > 0 ? `<div class="absolute top-0 left-0 h-full bg-gradient-to-r from-sky-400/85 to-cyan-300/90 transition-all" style="width: ${mShieldPct}%"></div>` : ''}
+                    <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden mb-1.5 relative border border-slate-800/80">
+                        ${showGhostTrail ? `<div data-ghost-target="${hpPct}" class="monster-hp-ghost absolute top-0 left-0 h-full bg-amber-200/90 ${state.battleSpeed >= 4 ? 'hp-ghost-trail-fast' : 'hp-ghost-trail'}" style="width: ${prevHpPct}%"></div>` : ''}
+                        <div class="relative z-10 h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width: ${hpPct}%"></div>
+                        ${mShield > 0 ? `<div class="absolute z-20 top-0 left-0 h-full bg-gradient-to-r from-sky-400/85 to-cyan-300/90 transition-all duration-200" style="width: ${mShieldPct}%"></div>` : ''}
                     </div>
                     <div class="flex items-center justify-between text-[11px] gap-1">
                         <span class="text-slate-300">
@@ -4149,6 +4159,11 @@
                 monsterListEl.appendChild(corpseBar);
             }
             upper.appendChild(monsterListEl);
+            requestAnimationFrame(() => {
+                monsterListEl.querySelectorAll('.monster-hp-ghost').forEach(g => {
+                    g.style.width = `${g.getAttribute('data-ghost-target')}%`;
+                });
+            });
 
             upper.querySelectorAll('.btn-inspect-m').forEach(btn => {
                 btn.onclick = (e) => {
@@ -4167,15 +4182,38 @@
             const guideDef = battle.isTutorialFloor2 && battle.round === 2;
 
             const activeLearnedSkills = p.learnedSkills.filter(s => !(ALL_SKILLS[s.id] && ALL_SKILLS[s.id].isPassive));
+            // 记忆技能/战报抽屉的滚动位置，避免操作后回弹
+            const prevSkScrollEl = document.getElementById('battle-skill-drawer-scroll');
+            const savedSkScrollTop = prevSkScrollEl ? prevSkScrollEl.scrollTop : 0;
+            const prevLogScrollEl = document.getElementById('battle-log-drawer-scroll');
+            const savedLogScrollTop = prevLogScrollEl ? prevLogScrollEl.scrollTop : 0;
+
             if (!Array.isArray(p.pinnedSkills)) p.pinnedSkills = [];
             p.pinnedSkills = p.pinnedSkills.filter(id => activeLearnedSkills.some(s => s.id === id));
             activeLearnedSkills.forEach(s => {
-                if (p.pinnedSkills.length < 2 && !p.pinnedSkills.includes(s.id)) {
+                if (p.pinnedSkills.length < 4 && !p.pinnedSkills.includes(s.id)) {
                     p.pinnedSkills.push(s.id);
                 }
             });
 
-            const pinnedObjs = p.pinnedSkills.slice(0, 2).map(id => activeLearnedSkills.find(s => s.id === id)).filter(Boolean);
+            const pinnedObjs = p.pinnedSkills.slice(0, 4).map(id => activeLearnedSkills.find(s => s.id === id)).filter(Boolean);
+
+            const getSkillCastStatus = (sk) => {
+                const cost = getSkillMpCost(p, sk);
+                if (battle.isEnemyTurnAnimating) return { ok: false, reason: '等待中', cost };
+                if ((battle.playerActionsLeft || 0) <= 0) return { ok: false, reason: '无行动', cost };
+                if ((sk.id === 'all_methods' || sk.id === 'qi_pressure') && p.mp < combatD.maxMp) return { ok: false, reason: '需满蓝', cost };
+                if (sk.id === 'charged_shot') {
+                    const needA = Math.max(2, 5 - Math.floor((sk.level - 1) / 3));
+                    if (battle.playerActionsLeft < needA) return { ok: false, reason: `需${needA}行`, cost };
+                } else if ((sk.id === 'boundless_sword_qi' || sk.id === 'contemplate_all') && battle.playerActionsLeft < 3) {
+                    return { ok: false, reason: '需3行', cost };
+                } else if (sk.id === 'arrow_god' && battle.playerActionsLeft < 5) {
+                    return { ok: false, reason: '需5行', cost };
+                }
+                if (cost > 0 && p.mp < cost) return { ok: false, reason: '蓝不足', cost };
+                return { ok: true, reason: '', cost };
+            };
             const isSkillPageOpen = !!state.battleSkillPageOpen;
             const isLogOpen = !!state.battleLogDrawerOpen;
             const latestLog = battle.logs.length > 0 ? battle.logs[battle.logs.length - 1] : '⚔️ 战斗开始！';
@@ -4189,14 +4227,18 @@
                     <div class="grid grid-cols-2 gap-1.5">
                         ${pinnedObjs.map((sk, sIdx) => {
                             const dispName = getFormattedSkillName(p, sk.id, sk.name);
-                            const cost = getSkillMpCost(p, sk);
+                            const st = getSkillCastStatus(sk);
                             return `
-                                <button data-sk="${sk.id}" class="btn-cast-skill py-1.5 px-2.5 rounded-xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/50 text-left transition shadow">
+                                <button data-sk="${sk.id}" class="btn-cast-skill py-1.5 px-2 rounded-xl border text-left transition shadow active:scale-95 ${
+                                    st.ok
+                                        ? 'bg-indigo-950/90 hover:bg-indigo-900 border-indigo-500/55'
+                                        : 'bg-slate-900/80 border-slate-700/80 opacity-55'
+                                }">
                                     <div class="flex items-center justify-between gap-1">
-                                        <span class="text-xs font-black text-indigo-300 truncate">✨ ${dispName} Lv.${sk.level}</span>
-                                        <span class="text-[10px] text-sky-400 flex-shrink-0">-${cost}</span>
+                                        <span class="text-[11px] font-black ${st.ok ? 'text-indigo-200' : 'text-slate-400'} truncate">✨ ${dispName} Lv.${sk.level}</span>
+                                        <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${st.ok ? `-${st.cost}` : st.reason}</span>
                                     </div>
-                                    <div class="text-[10px] text-slate-400 truncate">快捷${sIdx + 1} · ${sk.desc}</div>
+                                    <div class="text-[9px] text-slate-400 truncate">快捷${sIdx + 1} · ${sk.desc}</div>
                                 </button>
                             `;
                         }).join('')}
@@ -4257,18 +4299,21 @@
                 skillPageDrawerHtml = `
                     <div class="p-2 rounded-xl bg-slate-950 border border-indigo-500/60 space-y-1.5">
                         <div class="flex items-center justify-between text-[11px]">
-                            <span class="font-black text-indigo-300">📖 全部技能（点技能释放 / 点下方设快捷1·2）</span>
+                            <span class="font-black text-indigo-300">📖 全部技能（点技能释放 / 下方设快捷1~4）</span>
                             <button id="btn-close-skill-page" class="text-slate-400 hover:text-white px-1.5">收起 ▾</button>
                         </div>
                         ${p.learnedSkills.length === 0 ? '<p class="text-[11px] text-slate-500">暂未学习任何技能</p>' : `
-                            <div class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto scroll-container pr-0.5">
+                            <div id="battle-skill-drawer-scroll" class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto scroll-container pr-0.5">
                                 ${p.learnedSkills.map(sk => {
                                     const cfg = ALL_SKILLS[sk.id];
                                     const isPassive = !!(cfg && cfg.isPassive);
                                     const dispName = getFormattedSkillName(p, sk.id, sk.name);
-                                    const cost = getSkillMpCost(p, sk);
+                                    const st = isPassive ? { ok: true, reason: '', cost: 0 } : getSkillCastStatus(sk);
+                                    const cost = st.cost;
                                     const isPin1 = p.pinnedSkills[0] === sk.id;
                                     const isPin2 = p.pinnedSkills[1] === sk.id;
+                                    const isPin3 = p.pinnedSkills[2] === sk.id;
+                                    const isPin4 = p.pinnedSkills[3] === sk.id;
                                     if (isPassive) {
                                         if (sk.id !== 'great_sword_passive') return '';
                                         const gsOn = p.greatSwordEnabled !== false;
@@ -4286,21 +4331,19 @@
                                         `;
                                     }
                                     return `
-                                        <div class="p-2 rounded-xl bg-slate-900 border border-indigo-500/40 flex flex-col justify-between space-y-1">
-                                            <button data-sk="${sk.id}" class="btn-cast-skill text-left w-full">
-                                                <div class="flex items-center justify-between">
-                                                    <span class="text-xs font-black text-indigo-300 truncate">✨ ${dispName} Lv.${sk.level}</span>
-                                                    <span class="text-[10px] text-sky-400">-${cost}</span>
+                                        <div class="p-2 rounded-xl border flex flex-col justify-between space-y-1 ${st.ok ? 'bg-slate-900 border-indigo-500/45' : 'bg-slate-900/70 border-slate-800 opacity-60'}">
+                                            <button data-sk="${sk.id}" class="btn-cast-skill text-left w-full active:scale-95 transition">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="text-xs font-black ${st.ok ? 'text-indigo-300' : 'text-slate-400'} truncate">✨ ${dispName} Lv.${sk.level}</span>
+                                                    <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${st.ok ? `-${cost}` : st.reason}</span>
                                                 </div>
                                                 <div class="text-[10px] text-slate-400 line-clamp-2 mt-0.5">${sk.desc}</div>
                                             </button>
-                                            <div class="grid grid-cols-2 gap-1 pt-1 border-t border-slate-800">
-                                                <button data-pin-slot="0" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin1 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
-                                                    ${isPin1 ? '★快捷1' : '设快捷1'}
-                                                </button>
-                                                <button data-pin-slot="1" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin2 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
-                                                    ${isPin2 ? '★快捷2' : '设快捷2'}
-                                                </button>
+                                            <div class="grid grid-cols-4 gap-0.5 pt-1 border-t border-slate-800">
+                                                <button data-pin-slot="0" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin1 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin1 ? '★1' : '快1'}</button>
+                                                <button data-pin-slot="1" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin2 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin2 ? '★2' : '快2'}</button>
+                                                <button data-pin-slot="2" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin3 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin3 ? '★3' : '快3'}</button>
+                                                <button data-pin-slot="3" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin4 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin4 ? '★4' : '快4'}</button>
                                             </div>
                                             ${['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit'].includes(sk.id) ? `<button data-battle-sum-prev="${sk.id}" data-battle-sum-lv="${sk.level}" class="btn-battle-preview-summon w-full py-0.5 rounded text-[9px] font-bold bg-sky-950 text-sky-300 border border-sky-500/40">🔍 查看召唤物属性</button>` : ''}
                                         </div>
@@ -4319,7 +4362,7 @@
                            <span class="font-bold text-slate-400">📜 最近战报（共 ${battle.logs.length} 条）</span>
                            <button id="btn-expand-battle-log" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-black transition">🔍 放大全屏战报</button>
                        </div>
-                       <div class="max-h-32 overflow-y-auto scroll-container space-y-1 text-[10px] text-slate-300">
+                       <div id="battle-log-drawer-scroll" class="max-h-32 overflow-y-auto scroll-container space-y-1 text-[10px] text-slate-300">
                            ${battle.logs.slice().reverse().map(l => `<div class="leading-relaxed border-b border-slate-900 pb-0.5">${l}</div>`).join('')}
                        </div>
                    </div>`
@@ -4335,13 +4378,13 @@
                 ${skillPageDrawerHtml}
                 <!-- 4 大核心战斗按钮 -->
                 <div class="grid grid-cols-4 gap-1.5">
-                    <button id="btn-cmd-atk" class="py-2.5 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition ${guideAtk ? 'guide-pulse' : ''}">
+                    <button id="btn-cmd-atk" class="py-2.5 px-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95 transition ${guideAtk ? 'guide-pulse' : ''}">
                         🗡️ ${activeSummon ? '召攻' : '攻击'}
                     </button>
-                    <button id="btn-cmd-def" class="py-2.5 px-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs transition ${guideDef ? 'guide-pulse' : ''}">
+                    <button id="btn-cmd-def" class="py-2.5 px-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs active:scale-95 transition ${guideDef ? 'guide-pulse' : ''}">
                         🛡️ ${activeSummon ? '召防' : '防御'}
                     </button>
-                    <button id="btn-cmd-escape" class="py-2.5 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs transition">
+                    <button id="btn-cmd-escape" class="py-2.5 px-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">
                         ${activeSummon ? '👤 切本体' : '💤 休息'}
                     </button>
                     <button id="btn-cmd-skill-page" class="py-2.5 px-1.5 rounded-xl ${isSkillPageOpen ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-slate-800 hover:bg-slate-700 text-indigo-300 border-slate-700'} border font-black text-xs transition">
@@ -4437,15 +4480,19 @@
                     const slotIdx = parseInt(btn.getAttribute('data-pin-slot'), 10) || 0;
                     const skId = btn.getAttribute('data-pin-sk');
                     if (!Array.isArray(p.pinnedSkills)) p.pinnedSkills = [];
-                    const otherSlot = slotIdx === 0 ? 1 : 0;
-                    if (p.pinnedSkills[otherSlot] === skId) {
-                        p.pinnedSkills[otherSlot] = p.pinnedSkills[slotIdx];
+                    const existingIdx = p.pinnedSkills.indexOf(skId);
+                    if (existingIdx !== -1 && existingIdx !== slotIdx) {
+                        p.pinnedSkills[existingIdx] = p.pinnedSkills[slotIdx];
                     }
                     p.pinnedSkills[slotIdx] = skId;
                     showToast(`📌 已将【${ALL_SKILLS[skId]?.name || skId}】固定到外部快捷技能 ${slotIdx + 1}！`);
                     renderRunView();
                 };
             });
+            const newSkScrollEl = document.getElementById('battle-skill-drawer-scroll');
+            if (newSkScrollEl && savedSkScrollTop > 0) newSkScrollEl.scrollTop = savedSkScrollTop;
+            const newLogScrollEl = document.getElementById('battle-log-drawer-scroll');
+            if (newLogScrollEl && savedLogScrollTop > 0) newLogScrollEl.scrollTop = savedLogScrollTop;
         }
         
         function renderEventOrSettledStage(upper, run, p) {
@@ -4499,9 +4546,20 @@
                     <p class="text-slate-200 leading-relaxed">${ev.settleSummary || '本关奖励已发放。'}</p>
                     ${extraGuide}
                     ${(run.lastBattleLogs && run.lastBattleLogs.length > 0) ? `<button id="btn-review-last-battle-log" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-black text-xs transition">📜 回看本场完整战报（共 ${run.lastBattleLogs.length} 条伤害记录）</button>` : ''}
-                    <button id="btn-next-floor" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg">
-                        ${run.pendingPortalFloor ? (run.pendingPortalType === 'time_turbulence' ? `进入【时空乱流】回溯至第 ${run.pendingPortalFloor} 关 ▸` : `进入【末地传送门】直达第 ${run.pendingPortalFloor} 关 ▸`) : (run.mode !== 'tutorial' && run.floor === 10 ? '前往【村庄】休整与转职 ▸' : (run.mode !== 'tutorial' && run.floor === 40 && run.maxFloor > 40 ? '前往【中心城镇】进阶转职 ▸' : (run.mode === 'endless' && run.floor >= 100 && (run.floor - 100) % 50 === 0 ? '前往【永恒圣地】高级转职 ▸' : (run.mode !== 'endless' && run.floor >= run.maxFloor ? '完成最终章结算 ▸' : `前往第 ${run.floor + 1} 关 ▸`))))}
-                    </button>
+                    ${(run.pendingPortalFloor && run.pendingPortalType === 'time_turbulence') ? `
+                        <div class="space-y-2">
+                            <button id="btn-next-floor" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
+                                🌀 进入【时空乱流】回溯至第 ${run.pendingPortalFloor} 关（未来20关全额经验）▸
+                            </button>
+                            <button id="btn-skip-rewind-portal" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-black text-xs active:scale-95 transition">
+                                🚫 放弃回溯，直接前往第 ${run.floor + 1} 关 ▸
+                            </button>
+                        </div>
+                    ` : `
+                        <button id="btn-next-floor" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
+                            ${run.pendingPortalFloor ? `进入【末地传送门】直达第 ${run.pendingPortalFloor} 关 ▸` : (run.mode !== 'tutorial' && run.floor === 10 ? '前往【村庄】休整与转职 ▸' : (run.mode !== 'tutorial' && run.floor === 40 && run.maxFloor > 40 ? '前往【中心城镇】进阶转职 ▸' : (run.mode === 'endless' && run.floor >= 100 && (run.floor - 100) % 50 === 0 ? '前往【永恒圣地】高级转职 ▸' : (run.mode !== 'endless' && run.floor >= run.maxFloor ? '完成最终章结算 ▸' : `前往第 ${run.floor + 1} 关 ▸`))))}
+                        </button>
+                    `}
                 `;
                 upper.appendChild(card);
                 const revLogBtn = document.getElementById('btn-review-last-battle-log');
@@ -4509,6 +4567,16 @@
                     revLogBtn.onclick = () => {
                         playClickSfx();
                         openBattleLogModal(run.lastBattleLogs || [], `📜 第 ${run.floor} 关 · 战后完整战报回看`);
+                    };
+                }
+                const skipRewindBtn = document.getElementById('btn-skip-rewind-portal');
+                if (skipRewindBtn) {
+                    skipRewindBtn.onclick = () => {
+                        playClickSfx();
+                        run.pendingPortalFloor = null;
+                        run.pendingPortalType = null;
+                        showToast('🚫 已放弃时空回溯，继续推进下一关！');
+                        proceedToNextFloor();
                     };
                 }
                 document.getElementById('btn-next-floor').onclick = () => {
@@ -5971,7 +6039,7 @@
                         isAdvSkill: !!sk.isAdvSkill,
                         isHighSkill: !!sk.isHighSkill
                     });
-                    if (!sk.isPassive && Array.isArray(p.pinnedSkills) && p.pinnedSkills.length < 2 && !p.pinnedSkills.includes(sk.id)) {
+                    if (!sk.isPassive && Array.isArray(p.pinnedSkills) && p.pinnedSkills.length < 4 && !p.pinnedSkills.includes(sk.id)) {
                         p.pinnedSkills.push(sk.id);
                     }
                     showToast(`📘 成功学会技能【${getFormattedSkillName(p, sk.id, sk.name)} Lv.${initLv}】（上限 Lv.${initCap}）！`);
@@ -6387,11 +6455,11 @@
                 subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'],
                 subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
                 events: [
-                    { key: 'time_abandoned', pct: 50, label: '首领战【时空遗弃者】' },
+                    { key: 'time_abandoned', pct: 59, label: '首领战【时空遗弃者】' },
                     { key: 'danger', pct: 25, label: '通用【危险事件】' },
                     { key: 'adventure', pct: 10, label: '通用【奇遇事件】' },
-                    { key: 'rewind', pct: 10, label: '专属奇遇【时空乱流回溯】（回溯20关且全额经验）' },
-                    { key: 'time_walker', pct: 5, label: '英雄战【时空行者】' }
+                    { key: 'time_walker', pct: 5, label: '英雄战【时空行者】' },
+                    { key: 'rewind', pct: 1, label: '专属奇遇【时空乱流回溯】（可选回溯20关且全额经验）' }
                 ]
             },
             {

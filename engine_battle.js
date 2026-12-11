@@ -4308,10 +4308,10 @@
 
             let mult = customMult;
 
-            if (skipHitCheck || ignoreDodge) {
-                // 无视闪避也正常计算命中压制增伤（仅跳过闪避判定）
+            if ((skipHitCheck || ignoreDodge) && !(opts && opts.hitMultAlreadyApplied)) {
+                // 无视闪避也正常计算命中压制增伤（仅跳过闪避判定；若外层已乘算过命中压制则不重复叠乘）
                 const dIgn = getCombatPlayerStats(battle);
-                if (target.id !== 'world_consciousness' && p.classId !== 'mind_controller') {
+                if (target.id !== 'world_consciousness' && !hasPlayerClassPassive(p, 'mind_controller')) {
                     const pHitMultIgn = getPlayerHitBonusMult(p);
                     const hitResIgn = resolveHitAndEvade(dIgn.hit, target.eva, [], 9999, pHitMultIgn, 1);
                     if (hitResIgn && hitResIgn.dmgMult > 1) mult *= hitResIgn.dmgMult;
@@ -4987,7 +4987,7 @@
                         baseRaw = Math.round(baseRaw * (1.5 + (battle.arrowRainLv - 1) * 0.5));
                     }
 
-                    const dmg = dealPlayerDamageToMonster(battle, target, baseRaw, false, hitRes.dmgMult, true, { isBasicAttack: true, keepStealth: hasPlayerClassPassive(p, 'assassin') });
+                    const dmg = dealPlayerDamageToMonster(battle, target, baseRaw, false, hitRes.dmgMult, true, { isBasicAttack: true, hitMultAlreadyApplied: true, keepStealth: hasPlayerClassPassive(p, 'assassin') });
                     totalDealtToTarget += dmg;
                     hitDmgs.push(dmg);
                     if (dmg <= 0) {
@@ -5042,27 +5042,36 @@
                 }
             }
             battle.playerActionsLeft = Math.max(0, battle.playerActionsLeft - actionCost);
-            consumeFriendlyAction();
+            const willKillAllBasic = (getAliveMonsters(battle).length === 0 && !hasPendingVampireRevive(battle));
 
-            // 播放普攻（或射手2连发/弩炮手重炮）真实段数特效与音效
+            // 播放普攻（或射手2连发/弩炮手重炮）真实段数特效与音效；若本次将直接击杀全部敌人则自动切入慢动作演出
             const isBallista = p.classId === 'ballista';
             const isPrecGun = isPrecisionPlayer(p);
             const isArcher = hasPlayerClassPassive(p, 'archer');
             const isMage = hasPlayerClassPassive(p, 'mage');
             const vfxStyle = isBallista ? 'thin_beam' : (isPrecGun ? 'sniper_trace' : (isArcher ? 'arrow' : (isMage ? 'magic_bolt' : (greatSwordSk ? 'axe_cleave' : 'slash'))));
             const sfxKey = isBallista ? 'cannon_shot' : (isPrecGun ? 'sniper_suppressed' : (isArcher ? 'arrow_shot' : (isMage ? 'magic_bolt' : (greatSwordSk ? 'axe_chop' : 'slash_single'))));
-            const gap = state.battleSpeed === 2 ? 75 : 140;
+            const baseGap = state.battleSpeed === 99 ? 14 : (state.battleSpeed === 4 ? 38 : (state.battleSpeed === 2 ? 75 : 140));
+            const gap = willKillAllBasic ? Math.max(55, Math.round(baseGap * 2.1)) : baseGap;
+
+            if (willKillAllBasic && typeof applyKillSlowMoCamera === 'function') {
+                battle.isEnemyTurnAnimating = true;
+                battle._slowMoAlreadyPlayed = true;
+                applyKillSlowMoCamera(true);
+                renderRunView();
+            }
 
             hitDmgs.forEach((hVal, idx) => {
                 setTimeout(() => {
                     playSignatureSfx(sfxKey);
-                    const lbl = typeof hVal === 'number' ? (hVal > 0 ? `-${hVal}` : '🛡️0') : '💨闪避';
+                    if (typeof playImpactThudSfx === 'function') playImpactThudSfx(willKillAllBasic || isBallista);
+                    const lbl = typeof hVal === 'number' ? (hVal > 0 ? (willKillAllBasic && idx === hitDmgs.length - 1 ? `💥-${hVal}` : `-${hVal}`) : '🛡️0') : '💨闪避';
                     playSingleImpactVfx(targetRect, vfxStyle, lbl);
                 }, idx * gap);
             });
 
             setTimeout(() => {
-                const animType = hitTimes > 1 ? 'monster-multihit-anim' : (isBallista ? 'monster-heavy-anim' : 'monster-hit-anim');
+                const animType = willKillAllBasic ? 'monster-heavy-anim' : (hitTimes > 1 ? 'monster-multihit-anim' : (isBallista ? 'monster-heavy-anim' : 'monster-hit-anim'));
                 const hitLabel = hitTimes > 1 ? `🏹 ${hitTimes}连击 -${totalDealtToTarget}` : `🗡️ -${totalDealtToTarget}`;
                 triggerMonsterCardVisual(
                     target.uid,
@@ -5072,6 +5081,20 @@
                         : `<span class="bg-slate-800 text-slate-300 border-slate-600">🛡️ 未破防</span>`
                 );
             }, 30);
+
+            if (willKillAllBasic) {
+                const settleDelay = state.battleSpeed === 99
+                    ? Math.max(120, hitDmgs.length * gap + 80)
+                    : Math.max(520, hitDmgs.length * gap + 320);
+                setTimeout(() => {
+                    if (typeof applyKillSlowMoCamera === 'function') applyKillSlowMoCamera(false);
+                    if (!state.run || state.run.battle !== battle) return;
+                    battle.isEnemyTurnAnimating = false;
+                    consumeFriendlyAction();
+                }, settleDelay);
+            } else {
+                consumeFriendlyAction();
+            }
         }
         function playerDoSkill(skillId, forcedSide = null) {
             const run = state.run;
@@ -7004,9 +7027,9 @@
             battle.phantomSkillBoostActive = false;
             battle._castingActiveSkill = false;
             battle.playerActionsLeft = Math.max(0, battle.playerActionsLeft - 1);
-            consumeFriendlyAction();
+            const willKillAllSkill = (getAliveMonsters(battle).length === 0 && !hasPendingVampireRevive(battle));
 
-            // 计算多段技能的真实攻击段数，并触发全技能特色视听演出
+            // 计算多段技能的真实攻击段数（补全魔力连击、万箭齐发、机关枪、箭神、命中注定、影袭收割、气平山河等）
             const dispName = getFormattedSkillName(p, sk.id, sk.name);
             let exactHitCount = 1;
             if (sk.id === 'ten_thousand_swords') exactHitCount = 3 + (sk.level - 1);
@@ -7014,17 +7037,32 @@
             else if (sk.id === 'shadow_flurry') exactHitCount = 10 + (sk.level - 1) * 2;
             else if (sk.id === 'boundless_sword_qi') exactHitCount = 20;
             else if (sk.id === 'rapid_snipe') exactHitCount = Math.max(1, battle._lastRapidSnipeHits || 3);
-
+            else if (sk.id === 'mana_bomb') exactHitCount = 5 + Math.floor((sk.level - 1) / 3);
+            else if (sk.id === 'arrow_barrage') exactHitCount = Math.min(10, 3 + (sk.level - 1));
+            else if (sk.id === 'machine_gun') exactHitCount = Math.min(10, 5 + (sk.level - 1));
+            else if (sk.id === 'arrow_god') exactHitCount = Math.min(10, 5 + Math.floor((sk.level - 1) / 2));
+            else if (sk.id === 'destined_hit') exactHitCount = Math.min(10, 3 + Math.floor((sk.level - 1) / 2));
+            else if (sk.id === 'shadow_reap') exactHitCount = 1 + Math.floor((sk.level - 1) / 5);
+            else if (sk.id === 'qi_level_mountains') exactHitCount = 1 + Math.floor((sk.level - 1) / 3);
             if (sk.id === 'assassinate') exactHitCount = Math.max(2, (battle.playerActionsLeft || 1) + 2 * (sk.level - 1));
-            playPlayerSkillVfxAndSfx(sk.id, capturedTargetRects, exactHitCount, dispName);
+
+            if (willKillAllSkill && typeof applyKillSlowMoCamera === 'function') {
+                battle.isEnemyTurnAnimating = true;
+                battle._slowMoAlreadyPlayed = true;
+                applyKillSlowMoCamera(true);
+                renderRunView();
+            }
+
+            const totalVfxMs = playPlayerSkillVfxAndSfx(sk.id, capturedTargetRects, exactHitCount, dispName, willKillAllSkill) || 0;
 
             // 触发受击怪物卡片专属物理动作（多段残影 / 重创压扁 / 奥术脉冲 / 毒蚀震颤）
-            const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'shadow_flurry', 'boundless_sword_qi', 'assassinate', 'five_elements'];
-            const heavyAnimSkills = ['heavy_strike', 'raging_strike', 'cleave_sweep', 'charged_shot', 'dimension_slash', 'assault', 'all_methods'];
-            const magicAnimSkills = ['ignite_fire', 'holy_judgment', 'holy_blessing', 'mass_purify', 'block_shield', 'mana_bomb', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit'];
+            const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'shadow_flurry', 'boundless_sword_qi', 'assassinate', 'five_elements', 'mana_bomb', 'arrow_barrage', 'machine_gun', 'arrow_god', 'destined_hit', 'shadow_reap', 'qi_level_mountains'];
+            const heavyAnimSkills = ['heavy_strike', 'raging_strike', 'cleave_sweep', 'charged_shot', 'dimension_slash', 'assault', 'all_methods', 'shield_bash', 'qi_magnanimity'];
+            const magicAnimSkills = ['ignite_fire', 'holy_judgment', 'holy_blessing', 'mass_purify', 'block_shield', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit', 'demon_realm_domain'];
             const debuffAnimSkills = ['spark_fire', 'borrow_fire', 'wildfire_spread', 'interrupt_skill', 'predict_dodge', 'mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'chain_link', 'shadow_erase', 'despair_devour', 'taunt'];
             let hitAnimCls = '';
-            if (multiAnimSkills.includes(sk.id)) hitAnimCls = 'monster-multihit-anim';
+            if (willKillAllSkill) hitAnimCls = 'monster-heavy-anim';
+            else if (multiAnimSkills.includes(sk.id)) hitAnimCls = 'monster-multihit-anim';
             else if (heavyAnimSkills.includes(sk.id)) hitAnimCls = 'monster-heavy-anim';
             else if (magicAnimSkills.includes(sk.id)) hitAnimCls = 'monster-magic-anim';
             else if (debuffAnimSkills.includes(sk.id)) hitAnimCls = 'monster-debuff-anim';
@@ -7034,6 +7072,20 @@
                         triggerMonsterCardVisual(tm.uid, hitAnimCls, '<span class="bg-indigo-950 text-amber-300 border-amber-400">✨ ' + dispName + '</span>');
                     });
                 }, 35);
+            }
+
+            if (willKillAllSkill) {
+                const settleDelay = state.battleSpeed === 99
+                    ? Math.max(120, totalVfxMs + 60)
+                    : Math.max(540, totalVfxMs + 320);
+                setTimeout(() => {
+                    if (typeof applyKillSlowMoCamera === 'function') applyKillSlowMoCamera(false);
+                    if (!state.run || state.run.battle !== battle) return;
+                    battle.isEnemyTurnAnimating = false;
+                    consumeFriendlyAction();
+                }, settleDelay);
+            } else {
+                consumeFriendlyAction();
             }
         }
         function getEffectivePlayerDef(battle, baseDef) {
@@ -7877,7 +7929,7 @@
                 sumUnit.lifestealTurns = lsTurns;
                 sumUnit.lifestealPct = Math.max(sumUnit.lifestealPct || 0, lsPct);
                 let totalDmg = 0;
-                const gap = state.battleSpeed === 2 ? 55 : 100;
+                const gap = state.battleSpeed === 99 ? 12 : (state.battleSpeed === 4 ? 28 : (state.battleSpeed === 2 ? 55 : 100));
                 for (let i = 0; i < hits; i++) {
                     if (target.hp <= 0) break;
                     const seg = calcDamageWithDefense(effAtk, target.def, false, 1.0);
@@ -8078,11 +8130,20 @@
             autoSelectNextAvailableActor(battle);
 
             if (getTotalFriendlyActionsLeft(battle) <= 0) {
-                if (!battle.enemyActedThisRound) {
-                    executeMonstersTurn(false);
-                } else {
-                    advanceBattleRound();
-                }
+                // 留出真实受击与扣血残影的结算缓冲延迟，避免 0ms 瞬切敌方回合盖掉我方打击感
+                battle.isEnemyTurnAnimating = true;
+                renderRunView();
+                const sp = state && state.battleSpeed;
+                const turnHandoverDelay = sp === 99 ? 18 : (sp === 4 ? 95 : (sp === 2 ? 190 : 340));
+                setTimeout(() => {
+                    if (!state.run || state.run.battle !== battle || state.run.phase === 'defeated') return;
+                    if (!battle.enemyActedThisRound) {
+                        executeMonstersTurn(false);
+                    } else {
+                        battle.isEnemyTurnAnimating = false;
+                        advanceBattleRound();
+                    }
+                }, turnHandoverDelay);
             } else {
                 renderRunView();
             }
@@ -8533,7 +8594,7 @@
                 settleCurrentStageEvent();
             };
 
-            if (typeof playFinishingBlowSlowMo === 'function' && typeof document !== 'undefined' && document.body) {
+            if (!battle._slowMoAlreadyPlayed && typeof playFinishingBlowSlowMo === 'function' && typeof document !== 'undefined' && document.body) {
                 battle._finishSlowMoPending = true;
                 battle.isEnemyTurnAnimating = true;
                 renderRunView();
