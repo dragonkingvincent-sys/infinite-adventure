@@ -5044,10 +5044,22 @@
                             state.run = sRun;
                             if (state.run.battle) {
                                 state.run.battle.isEnemyTurnAnimating = false;
+                                state.run.battle._slowMoAlreadyPlayed = false;
                             }
                             switchView('view-run');
                             renderRunView();
                             showToast(`▶️ 已恢复【${sPlayer.className} Lv.${sPlayer.level}】在第 ${sRun.floor} 关的闯关进度！`);
+                            if (state.run && state.run.phase === 'battle' && state.run.battle && typeof getTotalFriendlyActionsLeft === 'function' && getTotalFriendlyActionsLeft(state.run.battle) <= 0) {
+                                const bRes = state.run.battle;
+                                setTimeout(() => {
+                                    if (!state.run || state.run.battle !== bRes || state.run.phase !== 'battle') return;
+                                    if (!bRes.enemyActedThisRound) {
+                                        executeMonstersTurn(false);
+                                    } else {
+                                        advanceBattleRound();
+                                    }
+                                }, 120);
+                            }
                         };
                     }
                     const discardBtn = document.getElementById('btn-discard-saved-run');

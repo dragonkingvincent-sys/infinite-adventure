@@ -8137,10 +8137,10 @@
                 const turnHandoverDelay = sp === 99 ? 18 : (sp === 4 ? 95 : (sp === 2 ? 190 : 340));
                 setTimeout(() => {
                     if (!state.run || state.run.battle !== battle || state.run.phase === 'defeated') return;
+                    battle.isEnemyTurnAnimating = false;
                     if (!battle.enemyActedThisRound) {
                         executeMonstersTurn(false);
                     } else {
-                        battle.isEnemyTurnAnimating = false;
                         advanceBattleRound();
                     }
                 }, turnHandoverDelay);
