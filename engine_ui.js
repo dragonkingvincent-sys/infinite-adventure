@@ -4345,7 +4345,7 @@
                                                 <button data-pin-slot="2" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin3 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin3 ? '★3' : '快3'}</button>
                                                 <button data-pin-slot="3" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin4 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin4 ? '★4' : '快4'}</button>
                                             </div>
-                                            ${['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit'].includes(sk.id) ? `<button data-battle-sum-prev="${sk.id}" data-battle-sum-lv="${sk.level}" class="btn-battle-preview-summon w-full py-0.5 rounded text-[9px] font-bold bg-sky-950 text-sky-300 border border-sky-500/40">🔍 查看召唤物属性</button>` : ''}
+                                            ${['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit', 'summon_pursuer', 'summon_mass_sword', 'summon_detonate_puppet'].includes(sk.id) ? `<button data-battle-sum-prev="${sk.id}" data-battle-sum-lv="${sk.level}" class="btn-battle-preview-summon w-full py-0.5 rounded text-[9px] font-bold bg-sky-950 text-sky-300 border border-sky-500/40">🔍 召唤物属性/技能</button>` : ''}
                                         </div>
                                     `;
                                 }).join('')}
@@ -5317,9 +5317,24 @@
             let sumLv = skillLv * 2;
             if (skillId === 'summon_fire_spirit') sumType = 'fire_spirit';
             else if (skillId === 'summon_stone_spirit') sumType = 'stone_spirit';
+            else if (skillId === 'summon_pursuer') { sumType = 'pursuer'; sumLv = skillLv; }
+            else if (skillId === 'summon_mass_sword') { sumType = 'mass_sword'; sumLv = skillLv; }
+            else if (skillId === 'summon_detonate_puppet') { sumType = 'detonate_puppet'; sumLv = skillLv; }
             else if (skillId === 'paladin_preview') { sumType = 'paladin'; sumLv = p ? p.level : 10; }
             const sample = createFriendlySummon(sumType, sumLv, d.spd);
             const sumSkills = getSummonSkillsList(sample);
+            const extraPassives = [];
+            if (sumType === 'fire_spirit') {
+                extraPassives.push({ name: '火焰的宠儿', type: '专属被动', desc: '火精灵造成的所有伤害均会为目标叠加 1 层独立的火精灵【火】灼烧。' });
+            } else if (sumType === 'stone_spirit') {
+                extraPassives.push({ name: '石化', type: '专属被动', desc: '石灵受到的所有伤害降低 50%。' });
+            } else if (sumType === 'mass_sword') {
+                extraPassives.push({ name: '自动 / 剑', type: '专属被动', desc: '每回合自动普攻，每次攻击施加 1 层【金】；再次召唤时全场量产剑立即自动攻击 1 次。' });
+            } else if (sumType === 'detonate_puppet') {
+                extraPassives.push({ name: '自动 / 引爆', type: '专属被动', desc: '每回合自动普攻，每次攻击随机引爆目标身上 1 个可爆发 Debuff 且本次爆发效果 +100%。' });
+            } else if (sumType === 'pursuer') {
+                extraPassives.push({ name: '追击', type: '专属被动', desc: '我方每次攻击时对同一目标自动追击 1 次。' });
+            }
             const fakeM = {
                 name: `【友方召唤物】${sample.name}`,
                 level: sample.level,
@@ -5332,12 +5347,80 @@
                 atk: sample.atk,
                 def: sample.def,
                 spd: sample.spd,
-                spi: 0,
+                spi: sample.spi || 0,
                 hit: sample.hit || 10,
                 eva: sample.eva || 10,
-                skills: sumSkills.map(s => ({ name: s.name, type: s.cd > 0 ? `冷却${s.cd}回` : '无冷却', desc: s.desc }))
+                skills: [...extraPassives, ...sumSkills.map(s => ({ name: s.name, type: s.cd > 0 ? `冷却${s.cd}回` : '无冷却', desc: s.desc }))]
             };
             openMonsterInspectModal(fakeM);
+        }
+
+        function openSkillLearnPreviewModal(skId, tierNum) {
+            const p = state.run && state.run.player;
+            if (!p) return;
+            const sk = ALL_SKILLS[skId];
+            if (!sk) return;
+            const bagKey = `selectSkillBook${tierNum}`;
+            const bookCnt = p.bag[bagKey] || 0;
+            const capNum = tierNum === 3 ? 9 : (tierNum === 2 ? 6 : 3);
+            const isWanfa = p.classId === 'wanfa_tianzun';
+            const initLv = isWanfa ? 6 : 1;
+            const isSumSk = ['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit', 'summon_pursuer', 'summon_mass_sword', 'summon_detonate_puppet'].includes(sk.id);
+            const detailBoxHtml = typeof getSkillDetailBoxHtml === 'function'
+                ? getSkillDetailBoxHtml(sk)
+                : `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 leading-relaxed">${sk.desc || ''}</div>`;
+
+            let modal = document.getElementById('skill-learn-preview-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'skill-learn-preview-modal';
+                modal.className = 'fixed inset-0 z-[54] bg-black/85 flex items-center justify-center p-4';
+                document.body.appendChild(modal);
+            }
+            modal.innerHTML = `
+                <div class="w-full max-w-sm rounded-2xl bg-slate-900 border-2 border-amber-500/70 p-4 space-y-3 text-xs shadow-2xl max-h-[85vh] overflow-y-auto scroll-container">
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
+                        <div>
+                            <div class="text-sm font-black text-amber-400">📖 【${sk.name}】</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">学习初始 Lv.${initLv} · 本书上限 Lv.${capNum} · 剩余${tierNum}级自选书 × ${bookCnt}</div>
+                        </div>
+                        <button id="btn-close-sk-learn-prev" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex-shrink-0">✕</button>
+                    </div>
+                    ${detailBoxHtml}
+                    ${sk.exclusiveDesc ? `<div class="p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 leading-relaxed">✨ <b>职业专属效果：</b>${sk.exclusiveDesc}</div>` : ''}
+                    ${isSumSk ? `<button id="btn-learn-prev-summon" type="button" class="w-full py-2 rounded-xl bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50 font-black text-xs transition">🔍 查看召唤物属性与技能（Lv.${initLv}）</button>` : ''}
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button id="btn-cancel-sk-learn-prev" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-black text-xs">
+                            ↩️ 返回看其他
+                        </button>
+                        <button id="btn-confirm-sk-learn-prev" type="button" class="py-2.5 rounded-xl ${bookCnt > 0 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} font-black text-xs">
+                            ✅ 确认学习
+                        </button>
+                    </div>
+                </div>
+            `;
+            const closeFn = () => { playClickSfx(); modal.classList.add('hidden'); };
+            modal.querySelector('#btn-close-sk-learn-prev').onclick = closeFn;
+            modal.querySelector('#btn-cancel-sk-learn-prev').onclick = closeFn;
+            const sumBtn = modal.querySelector('#btn-learn-prev-summon');
+            if (sumBtn) {
+                sumBtn.onclick = () => {
+                    playClickSfx();
+                    openSummonPreviewModal(sk.id, initLv);
+                };
+            }
+            modal.querySelector('#btn-confirm-sk-learn-prev').onclick = () => {
+                if ((p.bag[bagKey] || 0) <= 0) return showToast('自选技能书数量不足！');
+                playClickSfx();
+                if (learnOrUpgradeSkill(sk.id, tierNum)) {
+                    p.bag[bagKey] -= 1;
+                    if (p.bag[bagKey] <= 0) state.bagSelectBookMode = null;
+                }
+                modal.classList.add('hidden');
+                renderCharModal();
+                renderRunView();
+            };
+            modal.classList.remove('hidden');
         }
 
         function openMonsterInspectModal(m) {
@@ -5520,30 +5603,30 @@
                     const cost = getSkillMpCost(p, s);
                     const dispName = getFormattedSkillName(p, s.id, s.name);
                     const cap = getSkillMaxLevelCap(p, s);
-                    const isSummonSk = ['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit'].includes(s.id);
+                    const isSummonSk = ['wolf_king_call_mutant', 'summon_fire_spirit', 'summon_stone_spirit', 'summon_pursuer', 'summon_mass_sword', 'summon_detonate_puppet'].includes(s.id);
                     const canQuickUpg = cap > 1 && s.level < cap;
                     const quickUpgBtn = canQuickUpg
                         ? `<button type="button" onclick="openQuickUpgradeSkillModal('${s.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/50">⚡ 一键升级</button>`
                         : '';
-                    const sumInspectBtn = (isSummonSk
-                        ? `<button data-preview-sum="${s.id}" data-preview-lv="${s.level}" type="button" class="btn-preview-summon px-2 py-0.5 rounded-lg text-[10px] font-black bg-sky-950 text-sky-300 border border-sky-500/50">🔍 召唤物属性</button>`
-                        : '') + quickUpgBtn;
+                    const sumInspectBtn = isSummonSk
+                        ? `<button data-preview-sum="${s.id}" data-preview-lv="${s.level}" type="button" class="btn-preview-summon px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50">🔍 查看召唤物属性/技能</button>`
+                        : '';
                     const toggleBtnHtml = s.id === 'great_sword_passive'
                         ? `<button id="btn-toggle-greatsword" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-black border ${
                             p.greatSwordEnabled !== false ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-800 text-slate-400 border-slate-600'
                           }">${p.greatSwordEnabled !== false ? '已开启 ✓' : '已关闭 ✕'}</button>`
                         : '';
+                    const actionStripHtml = (sumInspectBtn || quickUpgBtn || toggleBtnHtml)
+                        ? `<div class="flex flex-wrap items-center gap-1.5 pt-0.5">${sumInspectBtn}${quickUpgBtn}${toggleBtnHtml}</div>`
+                        : '';
                     return `
-                        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                            <div class="flex items-center justify-between gap-2">
+                        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span class="text-xs font-bold text-amber-400">【${dispName} Lv.${s.level}${cap < 999 ? `/${cap}` : ''}】</span>
-                                <div class="flex items-center space-x-1.5">
-                                    ${sumInspectBtn}
-                                    ${toggleBtnHtml}
-                                    <span class="text-[10px] text-sky-400">耗 ${cost} · 熟练 ${s.uses || 0}/${s.maxUses || 10}</span>
-                                </div>
+                                <span class="text-[10px] text-sky-400">耗 ${cost} · 熟练 ${s.uses || 0}/${s.maxUses || 10}</span>
                             </div>
-                            <p class="text-[11px] text-slate-300">${s.desc}</p>
+                            ${actionStripHtml}
+                            <p class="text-[11px] text-slate-300 leading-relaxed">${s.desc}</p>
                         </div>
                     `;
                 }).join('')
@@ -6096,15 +6179,10 @@
 
             body.querySelectorAll('.btn-select-learn').forEach(btn => {
                 btn.onclick = () => {
+                    playClickSfx();
                     const tierNum = parseInt(btn.getAttribute('data-sel-tier'), 10) || 1;
                     const skId = btn.getAttribute('data-sel-learn');
-                    const bagKey = `selectSkillBook${tierNum}`;
-                    if ((p.bag[bagKey] || 0) <= 0) return;
-                    if (learnOrUpgradeSkill(skId, tierNum)) {
-                        p.bag[bagKey] -= 1;
-                        if (p.bag[bagKey] <= 0) state.bagSelectBookMode = null;
-                    }
-                    renderCharModal(); renderRunView();
+                    openSkillLearnPreviewModal(skId, tierNum);
                 };
             });
 
@@ -7830,10 +7908,9 @@
             const books = [
                 { key: 'selectSkillBook1', name: '一级自选书', maxCap: 3, cnt: p.bag.selectSkillBook1 || 0 },
                 { key: 'selectSkillBook2', name: '二级自选书', maxCap: 6, cnt: p.bag.selectSkillBook2 || 0 },
-                { key: 'selectSkillBook3', name: '三级自选书', maxCap: 9, cnt: p.bag.selectSkillBook3 || 0 },
-                { key: 'randomSkillBook', name: '通用技能书', maxCap: cap, cnt: p.bag.randomSkillBook || 0 }
+                { key: 'selectSkillBook3', name: '三级自选书', maxCap: 9, cnt: p.bag.selectSkillBook3 || 0 }
             ].filter(b => b.cnt > 0);
-            if (books.length === 0) return showToast('背包里暂无可用于一键升级的技能书！');
+            if (books.length === 0) return showToast('背包里暂无自选技能书（随机技能书仅支持随机升级）！');
             let modal = document.getElementById('quick-upg-skill-modal');
             if (!modal) {
                 modal = document.createElement('div');
