@@ -5355,7 +5355,7 @@
             openMonsterInspectModal(fakeM);
         }
 
-        function openSkillLearnPreviewModal(skId, tierNum) {
+        function openSkillLearnPreviewModal(skId, tierNum, onConfirmLearn) {
             const p = state.run && state.run.player;
             if (!p) return;
             const sk = ALL_SKILLS[skId];
@@ -5387,7 +5387,7 @@
                         <button id="btn-close-sk-learn-prev" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex-shrink-0">✕</button>
                     </div>
                     ${detailBoxHtml}
-                    ${sk.exclusiveDesc ? `<div class="p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 leading-relaxed">✨ <b>职业专属效果：</b>${sk.exclusiveDesc}</div>` : ''}
+                    ${sk.exclusiveDesc ? (() => { const _pf = typeof getPublicSkillProfInfo === 'function' ? getPublicSkillProfInfo(sk.id) : { exclusiveUnlocked: false }; return `<div class="p-2.5 rounded-xl border text-[11px] leading-relaxed ${_pf.exclusiveUnlocked ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-slate-950/80 border-slate-700 text-slate-400'}">${_pf.exclusiveUnlocked ? '✨ <b>职业专属效果（已激活）：</b>' : '🔒 <b>职业专属效果（熟练度达【出神入化】解锁）：</b>'}${sk.exclusiveDesc}</div>`; })() : ''}
                     ${isSumSk ? `<button id="btn-learn-prev-summon" type="button" class="w-full py-2 rounded-xl bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-500/50 font-black text-xs transition">🔍 查看召唤物属性与技能（Lv.${initLv}）</button>` : ''}
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button id="btn-cancel-sk-learn-prev" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-black text-xs">
@@ -5412,9 +5412,8 @@
             modal.querySelector('#btn-confirm-sk-learn-prev').onclick = () => {
                 if ((p.bag[bagKey] || 0) <= 0) return showToast('自选技能书数量不足！');
                 playClickSfx();
-                if (learnOrUpgradeSkill(sk.id, tierNum)) {
-                    p.bag[bagKey] -= 1;
-                    if (p.bag[bagKey] <= 0) state.bagSelectBookMode = null;
+                if (typeof onConfirmLearn === 'function') {
+                    onConfirmLearn(sk.id, tierNum, bagKey);
                 }
                 modal.classList.add('hidden');
                 renderCharModal();
@@ -6182,7 +6181,13 @@
                     playClickSfx();
                     const tierNum = parseInt(btn.getAttribute('data-sel-tier'), 10) || 1;
                     const skId = btn.getAttribute('data-sel-learn');
-                    openSkillLearnPreviewModal(skId, tierNum);
+                    openSkillLearnPreviewModal(skId, tierNum, (confirmSkId, confirmTier, bagKey) => {
+                        if ((p.bag[bagKey] || 0) <= 0) return;
+                        if (learnOrUpgradeSkill(confirmSkId, confirmTier)) {
+                            p.bag[bagKey] -= 1;
+                            if (p.bag[bagKey] <= 0) state.bagSelectBookMode = null;
+                        }
+                    });
                 };
             });
 
