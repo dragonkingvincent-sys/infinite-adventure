@@ -5232,7 +5232,7 @@
        const condenseMult = getCondensePowerMult(p, battle, sk.id);
        battle._castingActiveSkill = true;
        battle._lastPlayerSkillDmg = 0;
-            const _keepStealthIds = ['stealth', 'assault', 'devouring_shadow', 'shadow_devour_buff'];
+            const _keepStealthIds = ['stealth', 'assault', 'devouring_shadow', 'shadow_flurry', 'shadow_devour_buff'];
             const _isKeepStealthSkill = _keepStealthIds.includes(sk.id) || (sk.id === 'assassinate' && isSkillExclusiveActive(p, 'assassinate', 'assassin'));
             if (battle.stealthTurns > 0 && !_isKeepStealthSkill) {
                 breakPlayerStealth(battle, `释放【${sk.name}】`);
@@ -5428,7 +5428,7 @@
                 battle.playerStrBuff = (battle.playerStrBuff || 0) + addStr;
                 addBattleLog(battle, `💪 你释放【力量加强 Lv.${sk.level}】：本场战斗自身【力量】主属性提升 +${addStr}！`);
             } else if (sk.id === 'chain_link') {
-                if (forcedSide !== 'enemy' && isSkillExclusiveActive(p, 'chain_link', 'priest') && getAliveSummons(battle).length > 0 && !battle.allyChainLinked) {
+                if (forcedSide !== 'enemy' && isSkillExclusiveActive(p, 'chain_link', 'priest') && (forcedSide === 'ally' || getAliveSummons(battle).length > 0) && !battle.allyChainLinked) {
                     battle.allyChainLinked = true;
                     addBattleLog(battle, `⛓️ 牧师【链接锁链】出神入化对我方生效：全体平摊伤害并共享治疗！`);
                 } else {
@@ -7034,7 +7034,6 @@
             let exactHitCount = 1;
             if (sk.id === 'ten_thousand_swords') exactHitCount = 3 + (sk.level - 1);
             else if (sk.id === 'wild_chop') exactHitCount = 5 + (sk.level - 1);
-            else if (sk.id === 'shadow_flurry') exactHitCount = 10 + (sk.level - 1) * 2;
             else if (sk.id === 'boundless_sword_qi') exactHitCount = 20;
             else if (sk.id === 'rapid_snipe') exactHitCount = Math.max(1, battle._lastRapidSnipeHits || 3);
             else if (sk.id === 'mana_bomb') exactHitCount = 5 + Math.floor((sk.level - 1) / 3);
@@ -7056,7 +7055,7 @@
             const totalVfxMs = playPlayerSkillVfxAndSfx(sk.id, capturedTargetRects, exactHitCount, dispName, willKillAllSkill) || 0;
 
             // 触发受击怪物卡片专属物理动作（多段残影 / 重创压扁 / 奥术脉冲 / 毒蚀震颤）
-            const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'shadow_flurry', 'boundless_sword_qi', 'assassinate', 'five_elements', 'mana_bomb', 'arrow_barrage', 'machine_gun', 'arrow_god', 'destined_hit', 'shadow_reap', 'qi_level_mountains'];
+            const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'boundless_sword_qi', 'assassinate', 'five_elements', 'mana_bomb', 'arrow_barrage', 'machine_gun', 'arrow_god', 'destined_hit', 'shadow_reap', 'qi_level_mountains'];
             const heavyAnimSkills = ['heavy_strike', 'raging_strike', 'cleave_sweep', 'charged_shot', 'dimension_slash', 'assault', 'all_methods', 'shield_bash', 'qi_magnanimity'];
             const magicAnimSkills = ['ignite_fire', 'holy_judgment', 'holy_blessing', 'mass_purify', 'block_shield', 'mana_impact', 'mind_blast', 'chaos_field', 'qigong_wave', 'micro_control', 'purify_soundwave', 'clear_conscience', 'summon_fire_spirit', 'demon_realm_domain'];
             const debuffAnimSkills = ['spark_fire', 'borrow_fire', 'wildfire_spread', 'interrupt_skill', 'predict_dodge', 'mana_erosion', 'poison_arrow', 'ghost_miasma', 'mind_trauma', 'chain_link', 'shadow_erase', 'despair_devour', 'taunt'];

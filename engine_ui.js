@@ -47,7 +47,7 @@
                 talentStep.classList.add('hidden');
                 nextBtn.textContent = isChallenge
                     ? `⚔️ 以【${curCls.name} Lv.10】直接开始挑战`
-                    : (noTalentAllowed ? `⚔️ 以【${curCls.name} Lv.${startLv}】直接进入第 1 关` : `下一步：以【${curCls.name} Lv.${startLv}】进入天赋抽取`);
+                    : (noTalentAllowed ? `⚔️ 以【${curCls.name} Lv.${startLv}】直接${(state.selectedStageId === 'endless' && (state.selectedEndlessStartFloor || 1) >= 100) ? `进入第 ${state.selectedEndlessStartFloor} 层` : '进入第 1 关'}` : `下一步：以【${curCls.name} Lv.${startLv}】进入天赋抽取`);
 
                 classStep.innerHTML = '';
 
@@ -340,7 +340,7 @@
                 const cls = getClassConfig(state.selectedClassId);
                 const _alvs2 = getClassAllowedStartLevels(cls.id);
                 const startLv = _alvs2.includes(state.selectedStartLevel) ? state.selectedStartLevel : 1;
-                nextBtn.textContent = `以【${cls.name} Lv.${startLv}】进入第 1 关`;
+                nextBtn.textContent = `以【${cls.name} Lv.${startLv}】${(state.selectedStageId === 'endless' && (state.selectedEndlessStartFloor || 1) >= 100) ? `进入第 ${state.selectedEndlessStartFloor} 层` : '进入第 1 关'}`;
 
                 const listEl = document.getElementById('talent-cards-list');
                 listEl.innerHTML = '';
@@ -515,7 +515,7 @@
             p.hp = hasDailyMod('kidney_deficiency') ? Math.max(1, Math.round(derived.maxHp * 0.70)) : derived.maxHp;
             p.mp = derived.maxMp;
 
-            prepareFloor(1);
+            prepareFloor(state.run.floor);
             switchView('view-run');
             renderRunView();
             if (isChallenge) {
