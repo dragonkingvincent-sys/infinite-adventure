@@ -72,7 +72,7 @@
             { id: 'ach_epic3_inhuman', cat: 'epic', name: '止戈为武', tier: 'gold', cond: '通关史诗剧情～3非人（人祸）模式', bonusText: '攻击力+5，生命+100', stats: { atk: 5, hp: 100 } },
             { id: 'ach_epic3_transcend', cat: 'epic', name: '板块支配者', tier: 'red', cond: '通关史诗剧情～3超越（天灾）模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 } },
             { id: 'ach_epic_all_inhuman', cat: 'epic', name: '祸乱终结者', tier: 'red', cond: '通关所有史诗剧情关卡（史诗1-5）非人模式', bonusText: '攻击力+10，速度+10，生命+200', stats: { atk: 10, spd: 10, hp: 200 }, multiEpic: 'inhuman' },
-            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-5）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200 }, multiEpic: 'transcend' },
+            { id: 'ach_epic_all_transcend', cat: 'epic', name: '万劫不灭', tier: 'rainbow', cond: '通关所有史诗剧情关卡（史诗1-5）超越模式', bonusText: '攻/速/防/精+150，生命/蓝量+10000，命中/闪避+200，每回合行动次数+1', stats: { atk: 150, spd: 150, def: 150, spi: 150, hp: 10000, mp: 10000, hit: 200, eva: 200, bonusActions: 1 }, multiEpic: 'transcend' },
 
             // === 全剧情通关成就（颜色不变，套用品级属性） ===
             { id: 'ach_all_easy', cat: 'story_all', name: '虐菜', tier: 'white', cond: '通关所有简单难度剧情关卡（剧情～1至剧情～5）', bonusText: '攻击力+1', stats: { atk: 1 }, multiStory: 'easy' },
@@ -180,7 +180,7 @@
         }
 
         function getAchievementBonusStats() {
-            const bonus = { hp: 0, mp: 0, atk: 0, def: 0, spd: 0, spi: 0, hit: 0, eva: 0 };
+            const bonus = { hp: 0, mp: 0, atk: 0, def: 0, spd: 0, spi: 0, hit: 0, eva: 0, bonusActions: 0 };
             if (!state.achievementStatsEnabled) return bonus;
 
             ACHIEVEMENTS.forEach(ach => {
@@ -193,6 +193,7 @@
                     if (ach.stats.spi) bonus.spi += ach.stats.spi;
                     if (ach.stats.hit) bonus.hit += ach.stats.hit;
                     if (ach.stats.eva) bonus.eva += ach.stats.eva;
+                    if (ach.stats.bonusActions) bonus.bonusActions += ach.stats.bonusActions;
                 }
             });
 
@@ -632,6 +633,70 @@
             updateHomeMedalBadge();
         }
 
+        function openMedalSourcesModal() {
+            let modal = document.getElementById('medal-sources-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'medal-sources-modal';
+                modal.className = 'fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+                document.body.appendChild(modal);
+            }
+            const sources = [
+                { icon: '🏰', title: '关卡首通奖励', desc: '每章剧情/史诗关卡的每个难度首次通关 +1🏅', action: 'stages' },
+                { icon: '🏆', title: '金色及以上成就', desc: '解锁任意金色、闪金、红色或炫彩成就 +1🏅', action: 'achievements' },
+                { icon: '👾', title: '怪物图鉴进度', desc: '怪物图鉴击败解锁每达 10% 进度 +1🏅', action: 'bestiary_monster' },
+                { icon: '🗺️', title: '道路图鉴 100%', desc: '任意一条道路探索度达到 100% +1🏅', action: 'bestiary_road' },
+                { icon: '📘', title: '公共技能【出神入化】', desc: '任意公共技能熟练度达到【出神入化】 +1🏅', action: 'bestiary_skill' },
+                { icon: '🧙', title: '初/进阶职业满 3 星', desc: '任意初阶或进阶职业熟练度达到满 3 星 +1🏅', action: 'bestiary_class' }
+                // 预留：后续正式接入广告后再显示「看广告领勋章」入口
+            ];
+            modal.innerHTML = `
+                <div class="w-full max-w-sm bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+                    <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800">
+                        <div>
+                            <h3 class="text-sm font-black text-amber-400">🏅 勋章获取途径</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5">当前余额：🏅 ${state.medals || 0}</p>
+                        </div>
+                        <button id="btn-close-medal-sources" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
+                    </div>
+                    <div class="p-3.5 space-y-2 max-h-[68vh] overflow-y-auto scroll-container">
+                        ${sources.map(s => `
+                            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2.5">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-black text-slate-100">${s.icon} ${s.title}</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${s.desc}</div>
+                                </div>
+                                <button type="button" data-medal-go="${s.action}" class="btn-medal-go px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] flex-shrink-0 shadow transition">前往</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+            const closeBtn = modal.querySelector('#btn-close-medal-sources');
+            if (closeBtn) closeBtn.onclick = () => { playClickSfx(); modal.classList.add('hidden'); };
+            modal.querySelectorAll('.btn-medal-go').forEach(btn => {
+                btn.onclick = () => {
+                    playClickSfx();
+                    const act = btn.getAttribute('data-medal-go');
+                    modal.classList.add('hidden');
+                    if (act === 'stages') {
+                        if (typeof switchHomeTab === 'function') switchHomeTab('stages');
+                    } else if (act === 'achievements') {
+                        if (typeof renderAchievementModal === 'function') renderAchievementModal();
+                        const m = document.getElementById('achievement-modal');
+                        if (m) m.classList.remove('hidden');
+                    } else if (act.startsWith('bestiary_')) {
+                        state.bestiaryTab = act.replace('bestiary_', '');
+                        if (typeof renderBestiaryModal === 'function') renderBestiaryModal();
+                        const m = document.getElementById('bestiary-modal');
+                        if (m) m.classList.remove('hidden');
+                    }
+                };
+            });
+        }
+
         function renderMedalShopPanel() {
             const box = document.getElementById('home-shop-panel');
             if (!box) return;
@@ -643,12 +708,15 @@
             const selTier = state.shopCustomTitleTier || 'white';
 
             box.innerHTML = `
-                <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/50 flex items-center justify-between">
-                    <div>
+                <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/50 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
                         <div class="text-xs font-black text-amber-400">🏅 我的勋章余额</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">关卡首通 / 金色及以上成就 / 怪物图鉴每10% / 道路100% / 技能与职业满级获取</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">点击右侧「+」查看全部获取途径并一键前往</div>
                     </div>
-                    <div class="text-2xl font-black text-amber-300">🏅 ${state.medals || 0}</div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <div class="px-2.5 py-1 rounded-xl bg-slate-950 border border-amber-500/40 text-lg font-black text-amber-300">🏅 ${state.medals || 0}</div>
+                        <button id="btn-medal-sources" type="button" title="勋章获取途径" class="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center shadow active:scale-95 transition">＋</button>
+                    </div>
                 </div>
 
                 <!-- 1. 自定义专属称号 -->
@@ -741,6 +809,13 @@
                 </div>
             `;
 
+            const medalSrcBtn = box.querySelector('#btn-medal-sources');
+            if (medalSrcBtn) {
+                medalSrcBtn.onclick = () => {
+                    playClickSfx();
+                    openMedalSourcesModal();
+                };
+            }
             box.querySelectorAll('.btn-pick-ct-tier').forEach(btn => {
                 btn.onclick = () => {
                     playClickSfx();

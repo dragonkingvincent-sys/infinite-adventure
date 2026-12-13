@@ -544,9 +544,9 @@
                 Object.entries(tabs).forEach(([k, btn]) => {
                     if (!btn) return;
                     if (k === currentLeaderboardTab) {
-                        btn.className = 'py-2 rounded-xl text-[10px] font-black transition bg-amber-500 text-slate-950 shadow';
+                        btn.className = 'flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-amber-500 text-slate-950 shadow';
                     } else {
-                        btn.className = 'py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700';
+                        btn.className = 'flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700';
                     }
                 });
 
@@ -565,18 +565,35 @@
                         diffFilterBox.querySelectorAll('.btn-lb-diff').forEach(btn => {
                             const dKey = btn.getAttribute('data-lb-diff');
                             const isHighTab = dKey === 'wanfa_tianzun';
-                            const colCls = isHighTab ? ' col-span-2' : '';
                             if (dKey === currentLeaderboardDiff) {
-                                btn.className = `btn-lb-diff${colCls} py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950 shadow`;
+                                btn.className = 'btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950 shadow';
                             } else if (isHighTab) {
-                                btn.className = `btn-lb-diff${colCls} py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40`;
+                                btn.className = 'btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40';
                             } else {
-                                btn.className = 'btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700';
+                                btn.className = 'btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700';
                             }
                         });
                     } else {
                         diffFilterBox.classList.add('hidden');
                     }
+                }
+
+                const algoPanel = document.getElementById('rank-algo-panel');
+                if (algoPanel) {
+                    const algoMap = {
+                        stage: ['1. 关卡最高推进积分（由高到低）', '2. 成就解锁数量（由多到少）'],
+                        endless: ['1. 最高到达层数（由高到低）'],
+                        ach: ['1. 成就解锁总数（由多到少）', '2. 关卡最高推进积分（由高到低）'],
+                        damage: ['1. 到达关卡数（由高到低）', '2. 累计消耗回合数（越少越靠前）', '3. 累计造成总伤害（由高到低）'],
+                        survival: ['1. 到达关卡数（由高到低）', '2. 累计撑过总回合（由多到少）', '3. 累计承受总伤害（由高到低）'],
+                        daily: ['1. 今日完成每日挑战（已通关优先）', '2. 通关总回合数（越少越靠前）'],
+                        skill_prof: ['1. 最高单项技能熟练度（满级并列按满级数）', '2. 各阶位技能达成数量', '3. 全部公共技能总熟练度', '4. 成就解锁总数（由多到少）'],
+                        class_prof: ['1. 最高单项职业熟练度（满级并列按满级数）', '2. 各阶位职业达成数量', '3. 全部职业总熟练度', '4. 成就解锁总数（由多到少）']
+                    };
+                    const rules = algoMap[currentLeaderboardTab] || algoMap.stage;
+                    algoPanel.innerHTML = `<div class="font-black text-sky-300">📐 排序优先级（从上到下）：</div>` +
+                        rules.map(r => `<div class="pl-2 text-slate-200 leading-snug">${r}</div>`).join('') +
+                        `<div class="text-[10px] text-slate-500 pt-0.5">※ 已登录账号打开排行榜时自动同步成绩，游客模式仅本地预览</div>`;
                 }
 
                 let listData = [...cachedLeaderboardPlayers];
@@ -1066,11 +1083,17 @@
                     renderLeaderboardList();
                 };
             });
-            document.getElementById('btn-refresh-leaderboard').onclick = () => {
-                playClickSfx();
-                window.__openAndFetchLeaderboard();
-                showToast(state.userAccount ? '🔄 已上传并刷新全服排行榜（最高纪录已锁定保护）！' : '🔄 已刷新榜单（当前为游客模式仅本地预览，登录账号可上传全服榜）');
-            };
+            const algoToggleBtn = document.getElementById('btn-toggle-rank-algo');
+            if (algoToggleBtn) {
+                algoToggleBtn.onclick = () => {
+                    playClickSfx();
+                    const pEl = document.getElementById('rank-algo-panel');
+                    if (pEl) {
+                        const hidden = pEl.classList.toggle('hidden');
+                        algoToggleBtn.textContent = hidden ? '📐 排名算法 ▾' : '📐 排名算法 ▴';
+                    }
+                };
+            }
             // =========================================================================
             // 九、 实时联机 PvP 系统（在线列表 / 1v1·2v2 邀请 / 10级10书准备 / 战斗 / 日月榜）
             // =========================================================================

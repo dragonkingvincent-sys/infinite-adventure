@@ -686,7 +686,7 @@
                 </div>
                 <div class="flex items-center space-x-1.5 flex-shrink-0">
                     <button id="btn-open-training-camp" type="button" class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/50 font-black flex-shrink-0">
-                        🛠️ 训练营
+                        ⚙️ 调整战术
                     </button>
                     <button id="btn-quit-run" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex-shrink-0">
                         退出关卡
@@ -906,11 +906,11 @@
                     </div>
                     <button id="btn-close-bestiary" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
                 </div>
-                <div class="px-3 py-2 bg-slate-950 border-b border-slate-800 grid grid-cols-4 gap-1.5 flex-shrink-0">
-                    <button id="tab-bestiary-monster" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow transition">👾 怪物</button>
-                    <button id="tab-bestiary-class" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🧙 职业</button>
-                    <button id="tab-bestiary-skill" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">📘 技能</button>
-                    <button id="tab-bestiary-road" type="button" class="py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🗺️ 道路</button>
+                <div class="px-3 py-2 bg-slate-950 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap flex-shrink-0 scroll-container">
+                    <button id="tab-bestiary-monster" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow transition">👾 怪物</button>
+                    <button id="tab-bestiary-class" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🧙 职业</button>
+                    <button id="tab-bestiary-skill" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">📘 技能</button>
+                    <button id="tab-bestiary-road" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🗺️ 道路</button>
                 </div>
 
                 <div id="bestiary-list" class="scroll-container flex-1 overflow-y-auto p-4 space-y-2.5"></div>
@@ -949,64 +949,49 @@
                     <button id="btn-close-leaderboard" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
                 </div>
 
-                <!-- 五榜切换栏 + 挑战难度筛选栏 + 刷新上传按钮 -->
+                <!-- 榜单横向滑动切换栏 + 排名算法展开 + 职业系横向筛选栏 -->
                 <div class="p-3 bg-slate-950/90 border-b border-slate-800 space-y-2">
-                    <div class="grid grid-cols-4 gap-1">
-                        <button id="tab-rank-stage" class="py-2 rounded-xl text-[10px] font-black transition bg-amber-500 text-slate-950 shadow">
-                            🏰 关卡榜
-                        </button>
-                        <button id="tab-rank-endless" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            ♾️ 无限榜
-                        </button>
-                        <button id="tab-rank-ach" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            🏆 成就榜
-                        </button>
-                        <button id="tab-rank-damage" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            💥 伤害榜
-                        </button>
+                    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 scroll-container">
+                        <button id="tab-rank-stage" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-amber-500 text-slate-950 shadow">🏰 关卡榜</button>
+                        <button id="tab-rank-endless" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">♾️ 无限榜</button>
+                        <button id="tab-rank-ach" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🏆 成就榜</button>
+                        <button id="tab-rank-damage" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">💥 伤害榜</button>
+                        <button id="tab-rank-survival" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🛡️ 生存榜</button>
+                        <button id="tab-rank-daily" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">📅 每日榜</button>
+                        <button id="tab-rank-skill" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">📘 技能榜</button>
+                        <button id="tab-rank-class" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🎓 职业榜</button>
                     </div>
-                    <div class="grid grid-cols-4 gap-1">
-                        <button id="tab-rank-survival" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            🛡️ 生存榜
-                        </button>
-                        <button id="tab-rank-daily" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            📅 每日榜
-                        </button>
-                        <button id="tab-rank-skill" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            📘 技能榜
-                        </button>
-                        <button id="tab-rank-class" class="py-2 rounded-xl text-[10px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">
-                            🎓 职业榜
+
+                    <div class="flex items-center justify-between gap-2 text-[11px] px-0.5">
+                        <span id="my-rank-summary" class="text-amber-300 font-bold truncate">我的当前排名：计算中...</span>
+                        <button id="btn-toggle-rank-algo" type="button" class="flex-shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-300 font-black text-[10px] transition">
+                            📐 排名算法 ▾
                         </button>
                     </div>
 
-                    <!-- 无限榜/伤害榜/生存榜专属：按职业系排行切换栏 -->
-                    <div id="leaderboard-diff-filter" class="hidden pt-1">
+                    <div id="rank-algo-panel" class="hidden p-2.5 rounded-xl bg-slate-900 border border-sky-500/35 text-[11px] text-slate-300 space-y-1">
+                    </div>
+
+                    <!-- 无限榜/伤害榜/生存榜专属：按职业系横向滑动筛选栏 -->
+                    <div id="leaderboard-diff-filter" class="hidden pt-0.5">
                         <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-0.5">
-                            <span>📌 按职业排行（进阶归入初阶 · 高阶独立）：</span>
-                            <span id="lb-current-diff-label" class="text-amber-400 font-bold">当前：全职业总榜</span>
+                            <span>📌 按职业排行（左右滑动）：</span>
+                            <span id="lb-current-diff-label" class="text-amber-400 font-bold truncate">当前：全职业总榜</span>
                         </div>
-                        <div class="grid grid-cols-5 gap-1">
-                            <button data-lb-diff="all" class="btn-lb-diff py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950">全职业</button>
-                            <button data-lb-diff="freelancer" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">散人</button>
-                            <button data-lb-diff="warrior" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">战士</button>
-                            <button data-lb-diff="archer" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">射手</button>
-                            <button data-lb-diff="mage" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">法师</button>
-                            <button data-lb-diff="tank" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">坦克</button>
-                            <button data-lb-diff="swordsman" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">剑客</button>
-                            <button data-lb-diff="assassin" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">刺客</button>
-                            <button data-lb-diff="priest" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">牧师</button>
-                            <button data-lb-diff="qigong" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">气功师</button>
-                            <button data-lb-diff="sniper" class="btn-lb-diff py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">狙击手</button>
-                            <button data-lb-diff="wanfa_tianzun" class="btn-lb-diff col-span-2 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">万法天尊</button>
+                        <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-1 scroll-container">
+                            <button data-lb-diff="all" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950">全职业</button>
+                            <button data-lb-diff="freelancer" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">散人</button>
+                            <button data-lb-diff="warrior" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">战士</button>
+                            <button data-lb-diff="archer" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">射手</button>
+                            <button data-lb-diff="mage" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">法师</button>
+                            <button data-lb-diff="tank" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">坦克</button>
+                            <button data-lb-diff="swordsman" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">剑客</button>
+                            <button data-lb-diff="assassin" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">刺客</button>
+                            <button data-lb-diff="priest" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">牧师</button>
+                            <button data-lb-diff="qigong" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">气功师</button>
+                            <button data-lb-diff="sniper" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">狙击手</button>
+                            <button data-lb-diff="wanfa_tianzun" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">万法天尊</button>
                         </div>
-                    </div>
-
-                    <div class="flex items-center justify-between text-[11px] px-1">
-                        <span id="my-rank-summary" class="text-amber-300 font-bold">我的当前排名：计算中...</span>
-                        <button id="btn-refresh-leaderboard" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold transition">
-                            🔄 上传并刷新排名
-                        </button>
                     </div>
                 </div>
 
@@ -1114,5 +1099,52 @@
         }
     </script>
     <script src="./i18n.js"></script>
+
+        <!-- 【进关前「塔」预加载界面】 -->
+        <div id="tower-preload-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[88] hidden flex flex-col items-center justify-between p-6">
+            <div class="w-full max-w-sm text-center pt-4 space-y-1">
+                <div id="tower-preload-title" class="text-base font-black text-amber-400">🏰 正在构筑冒险之塔</div>
+                <div id="tower-preload-sub" class="text-[11px] text-slate-400">正在预生成整局固定道路、怪物与事件...</div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center space-y-4 my-auto">
+                <div class="relative w-40 h-56 flex items-center justify-center">
+                    <svg viewBox="0 0 120 180" class="w-full h-full drop-shadow-[0_0_24px_rgba(245,158,11,0.35)]">
+                        <defs>
+                            <clipPath id="tower-fill-clip">
+                                <rect id="tower-fill-rect" x="0" y="180" width="120" height="0" />
+                            </clipPath>
+                            <linearGradient id="tower-grad" x1="0" y1="1" x2="0" y2="0">
+                                <stop offset="0%" stop-color="#f59e0b" />
+                                <stop offset="55%" stop-color="#fbbf24" />
+                                <stop offset="100%" stop-color="#38bdf8" />
+                            </linearGradient>
+                        </defs>
+                        <!-- 塔身轮廓底色 -->
+                        <path d="M60 6 L72 28 L68 28 L76 62 L72 62 L84 108 L78 108 L92 162 L102 162 L102 174 L18 174 L18 162 L28 162 L42 108 L36 108 L48 62 L44 62 L52 28 L48 28 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5" stroke-linejoin="round" />
+                        <!-- 自底向上填充的发光塔身 -->
+                        <path d="M60 6 L72 28 L68 28 L76 62 L72 62 L84 108 L78 108 L92 162 L102 162 L102 174 L18 174 L18 162 L28 162 L42 108 L36 108 L48 62 L44 62 L52 28 L48 28 Z" fill="url(#tower-grad)" clip-path="url(#tower-fill-clip)" />
+                        <!-- 塔窗装饰 -->
+                        <rect x="55" y="40" width="10" height="14" rx="5" fill="#0f172a" opacity="0.7" />
+                        <rect x="53" y="76" width="14" height="18" rx="7" fill="#0f172a" opacity="0.7" />
+                        <rect x="51" y="122" width="18" height="24" rx="9" fill="#0f172a" opacity="0.7" />
+                    </svg>
+                    <div id="tower-preload-pct" class="absolute -bottom-2 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-500/60 text-xs font-black text-amber-300 shadow">0%</div>
+                </div>
+
+                <button id="btn-tower-preload-start" type="button" disabled class="w-56 py-3 rounded-2xl bg-slate-800 text-slate-400 border border-slate-700 font-black text-sm transition shadow-lg">
+                    加载中 0%...
+                </button>
+            </div>
+
+            <div id="tower-preload-tip-box" class="w-full max-w-sm p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1 cursor-pointer">
+                <div class="flex items-center justify-between text-[10px]">
+                    <span class="text-amber-400 font-black">💡 冒险小贴士</span>
+                    <span class="text-slate-500">点击切换下一条</span>
+                </div>
+                <p id="tower-preload-tip-text" class="leading-relaxed text-slate-200"></p>
+            </div>
+        </div>
+
 </body>
 </html>

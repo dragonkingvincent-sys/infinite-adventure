@@ -1591,7 +1591,15 @@
             'precision_hit', 'destined_hit', 'roll_dice', 'rapid_fire_passive', 'qi_mirror',
             'life_death_line', 'borrow_fire', 'interrupt_skill', 'predict_dodge'
         ];
+        function getAchievementBonusActions() {
+            if (state.achievementStatsEnabled && state.unlockedAchievements && state.unlockedAchievements['ach_epic_all_transcend']) {
+                return 1;
+            }
+            return 0;
+        }
+
         function getSkillMaxLevelCap(p, skill) {
+            if (state.run && state.run.isCustomSandbox && state.run.customUncapSkill) return 999;
             const cfg = ALL_SKILLS[skill.id];
             const isAwakenedPureDao = (skill.id === 'pure_dao' && p && p.classId === 'pure_sword_dao' && p.isAwakened);
             if (!isAwakenedPureDao && (GLOBAL_UNUPGRADABLE_SKILLS.includes(skill.id) || (cfg && cfg.maxLevelBase === 1))) return 1;
@@ -3226,15 +3234,16 @@
                 if (battle.round === 1 && battle.forcePlayerFirst && battle.playerSpeedAcc < refSpd) {
                     battle.playerSpeedAcc = refSpd;
                 }
+                const achBonusActsSurv = getAchievementBonusActions();
                 if (battle.playerSpeedAcc >= refSpd) {
-                    const acts = Math.floor(battle.playerSpeedAcc / refSpd);
+                    const acts = Math.floor(battle.playerSpeedAcc / refSpd) + achBonusActsSurv;
                     battle.playerActionsLeft = acts;
                     battle.playerSpeedAcc = battle.playerSpeedAcc % refSpd;
                     addBattleLog(battle, state.run.floor === 4
                         ? `⚡ 【无限生存 · 第 ${battle.round} 回合（本轮速度 ${refSpd} = ${roundStep} 回合）】你获得 ${acts} 次行动！`
                         : `⚡ 【生存进度 ${battle.round}/100 回合（本轮速度 ${refSpd} = ${roundStep} 回合）】你获得 ${acts} 次行动！`);
                 } else {
-                    battle.playerActionsLeft = 0;
+                    battle.playerActionsLeft = achBonusActsSurv;
                 }
                 getAliveSummons(battle).forEach(s => {
                     s.defStance = false;
@@ -3257,7 +3266,7 @@
                     addBattleLog(battle, `⚔️ 被动【纯粹】触发！免疫跳过回合效果！`);
                     battle.skipNextTurn = false;
                 }
-                battle.playerActionsLeft = (p.hp <= 0 || battle.skipNextTurn) ? 0 : 1;
+                battle.playerActionsLeft = (p.hp <= 0 || battle.skipNextTurn) ? 0 : (1 + getAchievementBonusActions());
                 battle.skipNextTurn = false;
                 addBattleLog(battle, `⚖️ 受【强制回合】影响（剩余 ${battle.forcedTurnBasedTurns} 回合），取消速度差距，本回合固定行动 1 次！`);
                 getAliveSummons(battle).forEach(s => {
@@ -3325,7 +3334,8 @@
                         addBattleLog(battle, `⚔️ 被动【纯粹】触发！免疫本次 ${penTotal} 次行动次数削减！`);
                         penTotal = 0;
                     }
-                    const acts = Math.max(0, Math.floor(battle.playerSpeedAcc / refSpd) + extraSwordActs + extraBuffActs + bonusFromSense - penTotal);
+                    const achBonusActs = getAchievementBonusActions();
+                    const acts = Math.max(0, Math.floor(battle.playerSpeedAcc / refSpd) + extraSwordActs + extraBuffActs + bonusFromSense + achBonusActs - penTotal);
                     if (bonusFromSense > 0) addBattleLog(battle, `⚡ 【战斗意识】闪避奖励：本回合行动次数 +${bonusFromSense}！`);
                     if (penTotal > 0) {
                         const penParts = [];
@@ -3338,8 +3348,13 @@
                     battle.playerSpeedAcc = battle.playerSpeedAcc % refSpd;
                     addBattleLog(battle, `⚡ 【第 ${battle.round} 回合】角色可行动 ${acts} 次（累积速度 ${battle.playerSpeedAcc}/${refSpd}）。`);
                 } else {
-                    battle.playerActionsLeft = 0;
-                    addBattleLog(battle, `⏳ 【第 ${battle.round} 回合】角色累积速度 ${battle.playerSpeedAcc}/${refSpd}，本回合速度不足。`);
+                    const achBonusActs0 = getAchievementBonusActions();
+                    battle.playerActionsLeft = achBonusActs0;
+                    if (achBonusActs0 > 0) {
+                        addBattleLog(battle, `🌈 【万劫不灭】生效：虽累积速度 ${battle.playerSpeedAcc}/${refSpd}，仍获得额外 ${achBonusActs0} 次行动！`);
+                    } else {
+                        addBattleLog(battle, `⏳ 【第 ${battle.round} 回合】角色累积速度 ${battle.playerSpeedAcc}/${refSpd}，本回合速度不足。`);
+                    }
                 }
             }
 
@@ -4002,8 +4017,9 @@
             }
 
             const isInfDamageDummy = target.id === 'damage_dummy' && state.run && state.run.floor === 4;
-            const actualHpLost = target.id === 'damage_dummy' ? rem : Math.min(target.hp, rem);
-            target.hp = isInfDamageDummy ? 999999999999 : Math.max(0, target.hp - rem);
+            const isSandboxMonLock = !!(state.run && state.run.isCustomSandbox && state.run.customMonsterGodMode);
+            const actualHpLost = (target.id === 'damage_dummy' || isSandboxMonLock) ? rem : Math.min(target.hp, rem);
+            target.hp = isInfDamageDummy ? 999999999999 : (isSandboxMonLock ? Math.max(1, target.maxHp) : Math.max(0, target.hp - rem));
             // 【战争】技能【战争罪】：首次受到致命攻击回复 30% 最大生命并获得 1 回合 50% 减伤
             if (target.id === 'war_calamity' && target.hp <= 0 && !target.warCrimeUsed) {
                 target.warCrimeUsed = true;
