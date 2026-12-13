@@ -1,6 +1,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCorxE4e7KGsRuaoHUN2wJhabPTb6KFKoI",
@@ -1144,20 +1144,39 @@
                 rankList: []
             };
 
-            // 1. 在线心跳（每 25 秒上报一次，75 秒内活跃均显示为在线）
+            // 1. 在线心跳（使用 Firestore 服务端时间防客户端时钟偏差，每 25 秒上报一次，75 秒内活跃显示在线）
+            let _lastOnlineHeartbeatId = null;
             async function sendOnlineHeartbeat() {
                 try {
                     await ensureCloudAuth();
                     const myId = getPvpMyId();
+                    if (_lastOnlineHeartbeatId && _lastOnlineHeartbeatId !== myId) {
+                        const staleId = _lastOnlineHeartbeatId;
+                        deleteDoc(doc(db, 'pvp_online', staleId)).catch(() => {});
+                    }
+                    _lastOnlineHeartbeatId = myId;
                     await setDoc(doc(db, 'pvp_online', myId), {
                         playerId: myId,
                         playerName: getPvpMyName(),
                         titleId: state.equippedAchievementId || null,
                         status: pvpState.roomId ? (pvpState.roomData?.phase === 'battle' ? 'in_battle' : 'in_room') : 'idle',
-                        lastSeen: Date.now()
+                        lastSeen: Date.now(),
+                        serverLastSeen: serverTimestamp()
                     }, { merge: true });
                 } catch (e) {}
             }
+
+            function cleanupMyOnlinePresence() {
+                try {
+                    const myId = _lastOnlineHeartbeatId || getPvpMyId();
+                    if (myId) deleteDoc(doc(db, 'pvp_online', myId)).catch(() => {});
+                } catch (e) {}
+            }
+            window.addEventListener('pagehide', cleanupMyOnlinePresence);
+            window.addEventListener('beforeunload', cleanupMyOnlinePresence);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) sendOnlineHeartbeat();
+            });
 
             // 2. 监听发给自己的实时邀请
             async function startListenMyInvites() {
@@ -1325,22 +1344,43 @@
                 pl.eva = d.eva;
             }
 
-            // 4. 拉取在线玩家列表
+            // 4. 拉取在线玩家列表（基于服务端时间戳过滤，拦截未来时钟僵尸号并自动清理过期记录）
             async function fetchOnlinePlayers() {
                 try {
                     await ensureCloudAuth();
                     await sendOnlineHeartbeat();
                     const snap = await getDocs(collection(db, 'pvp_online'));
-                    const now = Date.now();
                     const myId = getPvpMyId();
-                    const list = [];
+                    const readServerMs = (val) => {
+                        if (!val) return 0;
+                        if (typeof val.toMillis === 'function') return val.toMillis();
+                        if (typeof val.seconds === 'number') return val.seconds * 1000;
+                        return 0;
+                    };
+                    let serverNow = Date.now();
                     snap.forEach(docSnap => {
-                        const d = docSnap.data();
-                        if (d && d.playerId && (now - (d.lastSeen || 0) < 75000)) {
-                            list.push({ ...d, isMe: d.playerId === myId });
+                        if (docSnap.id === myId) {
+                            const ms = readServerMs(docSnap.data()?.serverLastSeen);
+                            if (ms > 0) serverNow = ms;
                         }
                     });
-                    list.sort((a, b) => (a.isMe ? -1 : (b.isMe ? 1 : (b.lastSeen - a.lastSeen))));
+                    const list = [];
+                    let cleanedCount = 0;
+                    snap.forEach(docSnap => {
+                        const d = docSnap.data();
+                        if (!d || !d.playerId) return;
+                        const srvMs = readServerMs(d.serverLastSeen);
+                        const effTs = srvMs > 0 ? srvMs : (Number(d.lastSeen) || 0);
+                        const age = serverNow - effTs;
+                        const isValidOnline = effTs > 0 && age >= -10000 && age < 75000;
+                        if (isValidOnline || d.playerId === myId) {
+                            list.push({ ...d, _effLastSeen: effTs, isMe: d.playerId === myId });
+                        } else if (cleanedCount < 20 && (age > 300000 || (srvMs === 0 && age < -60000))) {
+                            cleanedCount += 1;
+                            deleteDoc(doc(db, 'pvp_online', docSnap.id)).catch(() => {});
+                        }
+                    });
+                    list.sort((a, b) => (a.isMe ? -1 : (b.isMe ? 1 : ((b._effLastSeen || 0) - (a._effLastSeen || 0)))));
                     pvpState.onlinePlayers = list;
                 } catch (e) {
                     pvpState.onlinePlayers = [];
