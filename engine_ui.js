@@ -461,7 +461,7 @@
             const isDaily = state.selectedStageId === 'daily';
             const isCustomDaily = isDaily && state.dailyCustomConfig && state.dailyCustomConfig.enabled;
             const dailyMods = isDaily ? (isCustomDaily ? getCustomDailyChallengeMods() : getDailyChallengeMods()) : null;
-            if (state.selectedStageId === 'epic_1' || state.selectedStageId === 'epic_2' || state.selectedStageId === 'epic_3') {
+            if (state.selectedStageId === 'epic_1' || state.selectedStageId === 'epic_2' || state.selectedStageId === 'epic_3' || state.selectedStageId === 'epic_4') {
                 if (!['hard', 'challenge', 'hell', 'inhuman', 'transcend'].includes(state.selectedDifficultyId)) {
                     state.selectedDifficultyId = 'hard';
                 }
@@ -542,7 +542,7 @@
                 ? 4
                 : (targetModeForFloor === 'endless'
                     ? 999999
-                    : ((targetModeForFloor === 'epic_1' || targetModeForFloor === 'epic_2' || targetModeForFloor === 'epic_3')
+                    : ((targetModeForFloor === 'epic_1' || targetModeForFloor === 'epic_2' || targetModeForFloor === 'epic_3' || targetModeForFloor === 'epic_4')
                         ? 110
                         : ((targetModeForFloor === 'story_5' || targetModeForFloor === 'daily')
                             ? 60
@@ -586,6 +586,35 @@
             p.mp = derived.maxMp;
 
             const finishEnterRun = () => {
+                if (state.run && state.run.mode === 'epic_4' && !state.infoCocoonFirstMeetDone && !state.run.isCustomSandbox) {
+                    const pFm = state.run.player;
+                    const clsFm = getClassConfig(pFm.classId);
+                    if (pFm.level < 100) {
+                        const lvDiff = 100 - pFm.level;
+                        const dimGain = (clsFm.isHighTier || clsFm.isAdvanced) ? 2 : 1;
+                        const freeGain = clsFm.isHighTier ? 10 : (clsFm.isAdvanced ? 7 : 5);
+                        pFm.level = 100;
+                        pFm.bonusHp += lvDiff * 100;
+                        pFm.str += lvDiff * dimGain; pFm.vit += lvDiff * dimGain; pFm.agi += lvDiff * dimGain; pFm.int += lvDiff * dimGain; pFm.wis += lvDiff * dimGain;
+                        pFm.freePoints += lvDiff * freeGain;
+                    }
+                    pFm.bag.selectSkillBook3 = (pFm.bag.selectSkillBook3 || 0) + 30;
+                    const dFm = computePlayerDerived(pFm);
+                    pFm.hp = dFm.maxHp;
+                    pFm.mp = dFm.maxMp;
+                    const fmBoss = createMonsterInstance('info_cocoon_calamity', 100, 1.0, true);
+                    state.run.currentEvent = {
+                        type: 'boss_encounter',
+                        title: '??? · 未知遭遇',
+                        monsters: [fmBoss],
+                        desc: '浓雾骤然笼罩视野，一股无法解析的信息流瞬间封锁了你的感官……'
+                    };
+                    state.run.phase = 'info_cocoon_prep';
+                    switchView('view-run');
+                    renderRunView();
+                    showToast('🌫️ 【初见杀】已临时提升至 Lv.100 并发放 30 本三级自选技能书！请先加点学技能再迎战！');
+                    return;
+                }
                 prepareFloor(state.run.floor);
                 switchView('view-run');
                 renderRunView();
@@ -913,7 +942,8 @@
             const isEpic1 = effMode === 'epic_1';
             const isEpic2 = effMode === 'epic_2';
             const isEpic3 = effMode === 'epic_3';
-            const isEpic = isEpic1 || isEpic2 || isEpic3;
+            const isEpic4 = effMode === 'epic_4';
+            const isEpic = isEpic1 || isEpic2 || isEpic3 || isEpic4;
             const isS5 = effMode === 'story_5' || effMode === 'daily' || effMode === 'endless' || isEpic;
             const range = getStoryFloorLevelRange(floor, run.mode);
             const eliteLv = range.max + 1;
@@ -1007,7 +1037,13 @@
             } else if (floor === 110 && isEpic) {
                 const epDiff = getEffectiveDifficultyId(run);
                 let epBossPreview;
-                if (isEpic3) {
+                if (isEpic4) {
+                    epBossPreview = epDiff === 'transcend'
+                        ? `迎战史诗4超越终极【天灾 · 引力缭乱 Lv.${floor + 15}】！`
+                        : (epDiff === 'inhuman'
+                            ? `迎战史诗4非人终极【人祸 · 信息茧房 Lv.${floor + 10}】！`
+                            : `迎战史诗4终极英雄【雾兽 Lv.${floor + 10}】！`);
+                } else if (isEpic3) {
                     epBossPreview = epDiff === 'transcend'
                         ? `迎战史诗3超越终极【天灾 · 板块运动 Lv.${floor + 15}】！`
                         : (epDiff === 'inhuman'
@@ -1015,7 +1051,7 @@
                             : `迎战史诗3终极英雄【五行之灵 Lv.${floor + 10}】！`);
                 } else if (isEpic2) {
                     epBossPreview = epDiff === 'transcend'
-                        ? `迎战史诗2超越终极【天灾 · 温度失衡 Lv.${floor + 15}】+ 10【恒星】！`
+                        ? `迎战史诗2超越终极【天灾 · 温度失衡 Lv.${floor + 15}】+ 10【太阳】！`
                         : (epDiff === 'inhuman'
                             ? `迎战史诗2非人终极【人祸 · 盲从 Lv.${floor + 10}】！`
                             : `迎战史诗2终极英雄【血族 Lv.${bossLv + 2}】！`);
@@ -1059,12 +1095,13 @@
                 }
                 if (floor > 80 && isS5) {
                     types.push('废弃教堂');
-                if (floor >= 100) types.push('魔界');
+                    if (floor >= 90) types.push('迷雾森林');
+                    if (floor >= 100) types.push('魔界');
                 }
                 if (run.forcedOtherworldChoicesLeft && run.forcedOtherworldChoicesLeft > 0) {
                     types = ['异界'];
                 }
-                const iconMap = { '山洞': '⛰️', '树林': '🌲', '小路': '🛤️', '废墟': '🏚️', '沼泽': '🐸', '墓地': '🪦', '异界': '🌌', '末地': '🌑', '时空乱流': '⏳', '废弃教堂': '⛪', '魔界': '😈' };
+                const iconMap = { '山洞': '⛰️', '树林': '🌲', '小路': '🛤️', '废墟': '🏚️', '沼泽': '🐸', '墓地': '🪦', '异界': '🌌', '末地': '🌑', '时空乱流': '⏳', '废弃教堂': '⛪', '迷雾森林': '🌫️', '魔界': '😈' };
                 const canUseFixed = !run._isPregenerating && !(run.forcedOtherworldChoicesLeft && run.forcedOtherworldChoicesLeft > 0) && run.fixedFloors && Array.isArray(run.fixedFloors[floor]) && run.fixedFloors[floor].length > 0;
                 if (canUseFixed) {
                     run.roads = JSON.parse(JSON.stringify(run.fixedFloors[floor]));
@@ -1128,6 +1165,22 @@
 
             const forceMonster = state.selectedDifficultyId === 'challenge' || (run.forcedMonsterChoicesLeft && run.forcedMonsterChoicesLeft > 0);
 
+            if (roadType === '迷雾森林') {
+                const rMf = Math.random() * 100;
+                if (rMf < 60) {
+                    return { kind: 'monster', monsters: [createMonsterInstance('mist_man', bossLv, 1.0, true)], summary: '迷雾森林遭遇首领【迷雾人】！' };
+                } else if (rMf < 70) {
+                    return { kind: 'monster', monsters: [createMonsterInstance('mist_beast', floor + 10, 1.0, true)], summary: '迷雾森林遭遇英雄【雾兽】！' };
+                } else if (rMf < 80) {
+                    return rollUniversalDanger();
+                } else if (rMf < 85) {
+                    return { kind: 'mist_lost', summary: '专属危险【迷路】：接下来 3 次道路选择无法查看道路种类！' };
+                } else if (rMf < 95) {
+                    return { kind: 'otherworld_shop', isHighShop: true, summary: '迷雾森林高级商店（出售高阶药水、技能破限书与永久强化）' };
+                } else {
+                    return rollUniversalAdventure(floor, false);
+                }
+            }
             if (roadType === '魔界') {
                 // 【魔界】100层后出现：首领60%(火元素)、英雄10%(元素生命·五行)、魔法传承5%、高级商店10%、危险5%、奇遇5%、魔力剥夺5%
                 const rM = Math.random() * 100;
@@ -1479,10 +1532,26 @@
             return [createMonsterInstance('plate_tectonics_disaster', pLv, 1.0, true)];
         }
 
+        function buildInfoCocoonEncounter(floor) {
+            const cLv = (floor || 1) + 10;
+            return [createMonsterInstance('info_cocoon_calamity', cLv, 1.0, true)];
+        }
+
+        function buildGravityChaosEncounter(floor) {
+            const gLv = (floor || 1) + 15;
+            return [createMonsterInstance('gravity_chaos_disaster', gLv, 1.0, true)];
+        }
+
         function buildStageBossMonsters(bossId, bossLv, eliteLv) {
             const run = state.run;
             const floor = run ? run.floor : 10;
             const effDiff = getEffectiveDifficultyId(run);
+            // 史诗～4 第 110 关专属终极 Boss
+            if (run && run.mode === 'epic_4' && floor >= 110) {
+                if (effDiff === 'transcend') return buildGravityChaosEncounter(floor);
+                if (effDiff === 'inhuman') return buildInfoCocoonEncounter(floor);
+                return [createMonsterInstance('mist_beast', floor + 10, 1.0, true)];
+            }
             // 史诗～3 第 110 关专属终极 Boss
             if (run && run.mode === 'epic_3' && floor >= 110) {
                 if (effDiff === 'transcend') return buildPlateTectonicsEncounter(floor);
@@ -1491,11 +1560,11 @@
             }
             if ((effDiff === 'inhuman' || (run && run.mode === 'endless')) && Math.random() < 0.001) {
                 const rC = Math.random();
-                return rC < 0.34 ? buildPlagueEncounter(floor) : (rC < 0.67 ? buildBlindFollowEncounter(floor) : buildWarEncounter(floor));
+                return rC < 0.25 ? buildPlagueEncounter(floor) : (rC < 0.50 ? buildBlindFollowEncounter(floor) : (rC < 0.75 ? buildWarEncounter(floor) : buildInfoCocoonEncounter(floor)));
             }
             if (effDiff === 'transcend' && Math.random() < 0.0002) {
                 const rD = Math.random();
-                return rD < 0.34 ? buildFamineEncounter(floor) : (rD < 0.67 ? buildTempImbalanceEncounter(floor) : buildPlateTectonicsEncounter(floor));
+                return rD < 0.25 ? buildFamineEncounter(floor) : (rD < 0.50 ? buildTempImbalanceEncounter(floor) : (rD < 0.75 ? buildPlateTectonicsEncounter(floor) : buildGravityChaosEncounter(floor)));
             }
             const boss = createMonsterInstance(bossId, bossLv);
             let list = [];
@@ -1565,7 +1634,8 @@
             const isEpic1 = effMode === 'epic_1';
             const isEpic2 = effMode === 'epic_2';
             const isEpic3 = effMode === 'epic_3';
-            const isEpic = isEpic1 || isEpic2 || isEpic3;
+            const isEpic4 = effMode === 'epic_4';
+            const isEpic = isEpic1 || isEpic2 || isEpic3 || isEpic4;
             const isS5 = effMode === 'story_5' || effMode === 'daily' || effMode === 'endless' || isEpic;
             
             if (isTutorial && (floor === 1 || floor === 2 || floor === 3) && !road.guide) {
@@ -1578,6 +1648,9 @@
             }
             if (run.forcedOtherworldChoicesLeft && run.forcedOtherworldChoicesLeft > 0) {
                 run.forcedOtherworldChoicesLeft -= 1;
+            }
+            if (run.mistLostChoicesLeft && run.mistLostChoicesLeft > 0) {
+                run.mistLostChoicesLeft -= 1;
             }
 
             run.previousStageSnapshot = { floor: run.floor };
@@ -1806,7 +1879,15 @@
                 const bossLv = range.max + 2;
                 const epDiff = getEffectiveDifficultyId(run);
                 let monsters;
-                if (isEpic3) {
+                if (isEpic4) {
+                    if (epDiff === 'transcend') {
+                        monsters = buildGravityChaosEncounter(110);
+                    } else if (epDiff === 'inhuman') {
+                        monsters = buildInfoCocoonEncounter(110);
+                    } else {
+                        monsters = [createMonsterInstance('mist_beast', 120, 1.0, true)];
+                    }
+                } else if (isEpic3) {
                     if (epDiff === 'transcend') {
                         monsters = buildPlateTectonicsEncounter(110);
                     } else if (epDiff === 'inhuman') {
@@ -2086,6 +2167,8 @@
                 return ev._magicInheritText || '🔮 获得魔界专属奇遇【魔法传承】：解锁法师系技能权限，可通过自选技能书学习法师系魔法技能！';
             } else if (ev.type === 'mana_deprivation') {
                 return ev._manaDepriveText || '🌑 遭遇魔界专属危险【魔力剥夺】！';
+            } else if (ev.type === 'mist_lost') {
+                return '🌫️ 遭遇迷雾森林专属危险【迷路】：接下来 3 次道路选择无法查看道路种类！';
             } else if (ev.type === 'ruins_sword_immortal') {
                 return `获得通用奇遇【剑仙遗留】：领悟风之意境，速度 +${50 * mult}%！`;
             } else if (ev.type === 'ruins_danger') {
@@ -2265,6 +2348,9 @@
                     ev._manaDepriveText = '✨ 你并非法师体系，安然免疫了魔界专属危险【魔力剥夺】！';
                 }
                 unit = {};
+            } else if (ev.type === 'mist_lost') {
+                run.mistLostChoicesLeft = (run.mistLostChoicesLeft || 0) + 3;
+                unit = {};
             } else if (ev.type === 'ruins_sword_immortal') {
                 unit = { spdPctBonus: 50 };
             } else if (ev.type === 'ruins_danger') {
@@ -2352,7 +2438,7 @@
             const newly = [];
 
             // 先检查【超越极限】：在没通关后续关卡（story_2 ~ story_5）的情况下使用初阶职业通关剧情～1地狱模式
-            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5', 'epic_1', 'epic_2', 'epic_3'].some(sid => {
+            const clearedLaterStory = ['story_2', 'story_3', 'story_4', 'story_5', 'epic_1', 'epic_2', 'epic_3', 'epic_4'].some(sid => {
                 const rec = state.stageClearRecords[sid];
                 return rec && Object.keys(rec).some(k => rec[k]);
             });
@@ -2408,6 +2494,13 @@
                     if (diffId === 'hell') unlockAchievement('ach_epic3_hell', newly);
                     if (diffId === 'inhuman') unlockAchievement('ach_epic3_inhuman', newly);
                     if (diffId === 'transcend') unlockAchievement('ach_epic3_transcend', newly);
+                }
+                if (stageId === 'epic_4') {
+                    if (diffId === 'hard') unlockAchievement('ach_epic4_hard', newly);
+                    if (diffId === 'challenge') unlockAchievement('ach_epic4_challenge', newly);
+                    if (diffId === 'hell') unlockAchievement('ach_epic4_hell', newly);
+                    if (diffId === 'inhuman') unlockAchievement('ach_epic4_inhuman', newly);
+                    if (diffId === 'transcend') unlockAchievement('ach_epic4_transcend', newly);
                 }
             const allEpicIds = ['epic_1', 'epic_2', 'epic_3', 'epic_4', 'epic_5'];
             if (allEpicIds.every(sid => state.stageClearRecords[sid]?.inhuman)) {
@@ -3186,20 +3279,21 @@
                         selectRoad(idx);
                     };
 
-                    const showPreview = hasPlayerTalent(p, 'prophet') || r.guide;
+                    const isBlindRoad = !r.guide && (run.mistLostChoicesLeft || 0) > 0;
+                    const showPreview = !isBlindRoad && (hasPlayerTalent(p, 'prophet') || r.guide);
                     const badgeLabel = isTut ? '新手引导必选' : '固定首领/精英关';
                     card.innerHTML = `
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-xl">
-                                ${r.icon}
+                                ${isBlindRoad ? '🌫️' : r.icon}
                             </div>
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <span class="text-sm font-black text-slate-100">【${r.type}】</span>
+                                    <span class="text-sm font-black text-slate-100">【${isBlindRoad ? '迷雾遮蔽·???' : r.type}】</span>
                                     ${r.guide ? `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black">${badgeLabel}</span>` : ''}
                                 </div>
                                 <p class="text-xs ${showPreview ? 'text-amber-400' : 'text-slate-500'} mt-0.5">
-                                    ${showPreview ? `👁️ 预知事件：${r.preview}` : '门外仅可见道路大类（携带【先知】可提前透视事件）'}
+                                    ${isBlindRoad ? `🌫️ 【迷路】状态生效中（剩余 ${run.mistLostChoicesLeft} 次）：无法查看道路种类与事件` : (showPreview ? `👁️ 预知事件：${r.preview}` : '门外仅可见道路大类（携带【先知】可提前透视事件）')}
                                 </p>
                             </div>
                         </div>
@@ -3208,6 +3302,43 @@
                     roadGrid.appendChild(card);
                 });
                 upper.appendChild(roadGrid);
+            } else if (run.phase === 'info_cocoon_prep' && run.currentEvent) {
+                const ev = run.currentEvent;
+                upper.innerHTML = `
+                    <div class="p-5 rounded-2xl bg-slate-900 border border-purple-500/60 space-y-4 text-center shadow-lg">
+                        <div class="text-4xl">🌫️</div>
+                        <h3 class="text-base font-black text-purple-300">${ev.title}</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">${ev.desc}</p>
+                        <div class="p-3 rounded-xl bg-slate-950/90 border border-amber-500/40 text-[11px] text-amber-200 leading-relaxed">
+                            已临时提升至 <b>Lv.100</b> 并发放 <b>30 本【三级自选技能书】</b>与全额自由属性点。<br/>
+                            可先点击下方按钮打开角色属性与背包完成加点、学技能，准备就绪后再踏入浓雾开战！
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-first-meet-prep-char" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-black text-xs active:scale-95 transition">
+                                🎒 加点 / 用技能书
+                            </button>
+                            <button id="btn-first-meet-start" class="py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black text-xs active:scale-95 transition">
+                                ⚔️ 踏入浓雾开战
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('btn-first-meet-prep-char').onclick = () => {
+                    playClickSfx();
+                    state.bagActiveTab = 'books';
+                    renderCharModal();
+                    document.getElementById('char-modal').classList.remove('hidden');
+                };
+                document.getElementById('btn-first-meet-start').onclick = () => {
+                    playClickSfx();
+                    const dReady = computePlayerDerived(p);
+                    p.hp = dReady.maxHp;
+                    p.mp = dReady.maxMp;
+                    run.phase = 'battle';
+                    initCombatState(ev.monsters, false);
+                    if (run.battle) run.battle.isInfoCocoonFirstMeet = true;
+                    renderRunView();
+                };
             } else if (run.phase === 'battle' && run.battle) {
                 renderBattleStage(upper, run, p, derived);
             } else if (run.phase === 'event_view' || run.phase === 'stage_settled') {
@@ -3308,11 +3439,13 @@
                         `;
                         document.getElementById('btn-dock-open-stats').onclick = () => {
                             playClickSfx();
+                            if (typeof notifyInfoCocoonCharModalOpened === 'function') notifyInfoCocoonCharModalOpened();
                             renderCharModal();
                             document.getElementById('char-modal').classList.remove('hidden');
                         };
                         document.getElementById('btn-dock-open-bag').onclick = () => {
                             playClickSfx();
+                            if (typeof notifyInfoCocoonCharModalOpened === 'function') notifyInfoCocoonCharModalOpened();
                             renderCharModal();
                             document.getElementById('char-modal').classList.remove('hidden');
                         };
@@ -3323,7 +3456,9 @@
             const buffContainer = document.getElementById('hud-buff-badges');
             buffContainer.innerHTML = '';
             const b = run.battle;
-            if (b) {
+            if (b && b.infoCocoonActive) {
+                buffContainer.innerHTML = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold">🌫️ 状态栏已被【信息茧房】遮蔽</span>`;
+            } else if (b) {
                 // 护盾与防御类
                 if (curShield > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-400/60 font-black">🛡️护盾:${curShield}</span>`;
                 if ((b.bloodShield || 0) > 0 && (b.bloodShieldTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-400/60 font-bold">🩸血盾:${b.bloodShield}(${b.bloodShieldTurns}回)</span>`;
@@ -3413,6 +3548,12 @@
                 if (b.playerHypoStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-cyan-300 border border-cyan-500/60">❄️失温×${b.playerHypoStacks}</span>`;
                 if (b.playerImbalanceStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-rose-300 border border-rose-500/60">⚖️失衡×${b.playerImbalanceStacks}</span>`;
                 if (b.playerBurnDebuffTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-orange-200 border border-orange-500">🔥烧伤(${b.playerBurnDebuffTurns}回)</span>`;
+                if ((b.playerMetalStacks || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-yellow-300 border border-yellow-500/60">⚔️金×${b.playerMetalStacks}/5</span>`;
+                if ((b.playerMetalVulnTurns || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-yellow-200 border border-yellow-400">💥金易伤+30%(${b.playerMetalVulnTurns}回)</span>`;
+                if ((b.playerWoodStacks || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">🌿木×${b.playerWoodStacks}/5</span>`;
+                if ((b.playerWaterStacks || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/60">💧水×${b.playerWaterStacks}/5</span>`;
+                if ((b.playerEnemyFireStacks || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/60">🔥火×${b.playerEnemyFireStacks}/5</span>`;
+                if ((b.playerEarthStacks || 0) > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/60">🪨土×${b.playerEarthStacks}/5</span>`;
                 if (b.playerUndercurrentTurns > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-cyan-200 border border-cyan-500">🌊暗流(${b.playerUndercurrentTurns}回)</span>`;
                 if (b.enemyManaMarkStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/60">💥印记×${b.enemyManaMarkStacks}/4</span>`;
                 if (b.enemyManaFlushStacks > 0) buffContainer.innerHTML += `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-sky-300 border border-sky-500/60">🌊冲刷×${b.enemyManaFlushStacks}</span>`;
@@ -4501,10 +4642,10 @@
                     </div>
                     <div class="flex items-center justify-between text-[11px] gap-1">
                         <span class="text-slate-300">
-                            HP: <b>${m.hp}/${m.maxHp}</b>${mShield > 0 ? ` <b class="text-sky-300">(🛡️+${mShield})</b>` : ''} · 攻:${m.atk} · 防:${m.def} · 速:${m.spd}<span class="text-sky-400">(${m.speedAcc || 0}/${refSpd})</span>
+                            ${(battle.infoCocoonActive && m.id === 'info_cocoon_calamity' && !isInfoCocoonFullyUnlocked()) ? `HP: <b>???/???</b> · 攻:??? · 防:??? · 速:???` : `HP: <b>${m.hp}/${m.maxHp}</b>${mShield > 0 ? ` <b class="text-sky-300">(🛡️+${mShield})</b>` : ''} · 攻:${m.atk} · 防:${m.def} · 速:${m.spd}<span class="text-sky-400">(${m.speedAcc || 0}/${refSpd})</span>`}
                         </span>
-                        <span class="text-right ${showIntent ? 'text-amber-300 font-bold' : 'text-slate-500'} flex-shrink-0 max-w-[42%] truncate">
-                            ${showIntent ? `${intentObj.icon} ${m.intent}` : '❓ 未知意图'}
+                        <span class="text-right ${(battle.infoCocoonActive && m.id === 'info_cocoon_calamity' && !isInfoCocoonFullyUnlocked()) ? 'text-slate-500' : (showIntent ? 'text-amber-300 font-bold' : 'text-slate-500')} flex-shrink-0 max-w-[42%] truncate">
+                            ${(battle.infoCocoonActive && m.id === 'info_cocoon_calamity' && !isInfoCocoonFullyUnlocked()) ? '❓ ???' : (showIntent ? `${intentObj.icon} ${m.intent}` : '❓ 未知意图')}
                         </span>
                     </div>
                 `;
@@ -4528,6 +4669,16 @@
                     e.stopPropagation();
                     playClickSfx();
                     const idx = parseInt(btn.getAttribute('data-inspect'), 10);
+                    if (battle.infoCocoonActive) {
+                        const icM = getAliveMonsters(battle).find(x => x.id === 'info_cocoon_calamity');
+                        if (icM && typeof isInfoCocoonFullyUnlocked === 'function' && isInfoCocoonFullyUnlocked()) {
+                            icM.nextRoundBonusActs = (icM.nextRoundBonusActs || 0) + 1;
+                            showToast('👁️ 【已知信息】触发：查看面板使【信息茧房】下回合行动次数 +1！');
+                        } else if (icM) {
+                            showToast('❓ 【未知信息】：尚未击败解锁，无法查看详细属性与技能！');
+                            return;
+                        }
+                    }
                     openMonsterInspectModal(battle.monsters[idx]);
                 };
             });
@@ -4554,7 +4705,10 @@
                 }
             });
 
-            const pinnedObjs = p.pinnedSkills.slice(0, 4).map(id => activeLearnedSkills.find(s => s.id === id)).filter(Boolean);
+            let pinnedObjs = p.pinnedSkills.slice(0, 4).map(id => activeLearnedSkills.find(s => s.id === id)).filter(Boolean);
+            if (battle.infoCocoonActive && Array.isArray(battle.infoCocoonShuffledOrder) && battle.infoCocoonShuffledOrder.length > 0) {
+                pinnedObjs = battle.infoCocoonShuffledOrder.map(id => activeLearnedSkills.find(s => s.id === id)).filter(Boolean).slice(0, 4);
+            }
 
             const getSkillCastStatus = (sk) => {
                 const cost = getSkillMpCost(p, sk);
@@ -4593,10 +4747,10 @@
                                         : 'bg-slate-900/80 border-slate-700/80 opacity-55'
                                 }">
                                     <div class="flex items-center justify-between gap-1">
-                                        <span class="text-[11px] font-black ${st.ok ? 'text-indigo-200' : 'text-slate-400'} truncate">✨ ${dispName} Lv.${sk.level}</span>
-                                        <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${st.ok ? `-${st.cost}` : st.reason}</span>
+                                        <span class="text-[11px] font-black ${st.ok ? 'text-indigo-200' : 'text-slate-400'} truncate">✨ ${battle.infoCocoonActive ? '???' : `${dispName} Lv.${sk.level}`}</span>
+                                        <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? `-${st.cost}` : st.reason)}</span>
                                     </div>
-                                    <div class="text-[9px] text-slate-400 truncate">快捷${sIdx + 1} · ${sk.desc}</div>
+                                    <div class="text-[9px] text-slate-400 truncate">${battle.infoCocoonActive ? '???' : `快捷${sIdx + 1} · ${sk.desc}`}</div>
                                 </button>
                             `;
                         }).join('')}
@@ -4692,10 +4846,10 @@
                                         <div class="p-2 rounded-xl border flex flex-col justify-between space-y-1 ${st.ok ? 'bg-slate-900 border-indigo-500/45' : 'bg-slate-900/70 border-slate-800 opacity-60'}">
                                             <button data-sk="${sk.id}" class="btn-cast-skill text-left w-full active:scale-95 transition">
                                                 <div class="flex items-center justify-between gap-1">
-                                                    <span class="text-xs font-black ${st.ok ? 'text-indigo-300' : 'text-slate-400'} truncate">✨ ${dispName} Lv.${sk.level}</span>
-                                                    <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${st.ok ? `-${cost}` : st.reason}</span>
+                                                    <span class="text-xs font-black ${st.ok ? 'text-indigo-300' : 'text-slate-400'} truncate">✨ ${battle.infoCocoonActive ? '???' : `${dispName} Lv.${sk.level}`}</span>
+                                                    <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? `-${cost}` : st.reason)}</span>
                                                 </div>
-                                                <div class="text-[10px] text-slate-400 line-clamp-2 mt-0.5">${sk.desc}</div>
+                                                <div class="text-[10px] text-slate-400 line-clamp-2 mt-0.5">${battle.infoCocoonActive ? '技能信息已被【信息茧房】遮蔽' : sk.desc}</div>
                                             </button>
                                             <div class="grid grid-cols-4 gap-0.5 pt-1 border-t border-slate-800">
                                                 <button data-pin-slot="0" data-pin-sk="${sk.id}" class="btn-pin-skill py-0.5 rounded text-[9px] font-bold ${isPin1 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${isPin1 ? '★1' : '快1'}</button>
@@ -6223,7 +6377,9 @@
                     const cfg = ALL_SKILLS[s.id];
                     if (UNUPGRADABLE_SKILL_IDS.has(s.id) || (cfg && cfg.maxLevelBase === 1) || (s.id === 'pure_dao' && !p.isAwakened)) return false;
                     if ((s.id === 'chain_link' || s.id === 'mind_sync') && !isSkillExclusiveActive(p, s.id, 'mage')) return false;
-                    const effectiveCap = Math.max(getSkillMaxLevelCap(p, s), tierCap);
+                    const maxCap = getSkillMaxLevelCap(p, s);
+                    if (maxCap <= 1) return false;
+                    const effectiveCap = Math.max(maxCap, tierCap);
                     return s.level < effectiveCap;
                 });
             };
@@ -6302,7 +6458,8 @@
                 const capNum = tier * 3;
                 const canClassLearn = canLearnPublicSkill(sk, tier);
                 const existing = p.learnedSkills.find(s => s.id === skId);
-                const effCap = existing ? Math.max(getSkillMaxLevelCap(p, existing), capNum) : capNum;
+                const baseCap = existing ? getSkillMaxLevelCap(p, existing) : capNum;
+                const effCap = (existing && baseCap <= 1) ? 1 : Math.max(baseCap, capNum);
                 const canDirectUse = canClassLearn && (!existing || (existing.level < effCap && !(sk.id === 'guardian_passive' || sk.id === 'ten_thousand_poisons') && !((sk.id === 'chain_link' || sk.id === 'mind_sync') && !isSkillExclusiveActive(p, sk.id, 'mage'))));
                 const isPickingUpg = state.bagSelectBookMode === `elite_upg_${bKey}`;
                 const isExpanded = state.expandedEliteBookId === bKey || isPickingUpg;
@@ -6915,6 +7072,19 @@
                 ]
             },
                     {
+                        id: '迷雾森林', name: '🌫️ 迷雾森林', unlockHint: '第 90 关起开放',
+                        subAdventures: ['senior_blessing', 'blessing', 'ruins_ascendant', 'ruins_sword_immortal', 'strange_esper_blessing'],
+                        subDangers: ['ruins_danger', 'swamp_danger', 'robbery_danger'],
+                        events: [
+                            { key: 'mist_man', pct: 60, label: '首领战【迷雾人】' },
+                            { key: 'mist_beast', pct: 10, label: '英雄战【雾兽】' },
+                            { key: 'danger', pct: 10, label: '通用【危险事件】' },
+                            { key: 'mist_lost', pct: 5, label: '专属危险【迷路】（接下来3次无法看道路种类）' },
+                            { key: 'shop', pct: 10, label: '迷雾森林高级商店' },
+                            { key: 'adventure', pct: 5, label: '通用【奇遇事件】' }
+                        ]
+                    },
+                    {
                         id: '魔界', name: '😈 魔界', unlockHint: '第 100 关起开放（法师被动叠加×2）',
                         events: [
                             { key: 'boss', pct: 60, label: '首领战【火元素】' },
@@ -7003,6 +7173,23 @@
                 if (mIds.includes('blood_clan_hero')) return 'blood_clan_hero';
                 return 'vampire_boss';
             }
+            if (roadType === '迷雾森林') {
+                if (t === 'mist_lost') return 'mist_lost';
+                if (t === 'otherworld_shop' || t === 'shop') return 'shop';
+                if (isAdv) return 'adventure';
+                if (isDanger) return 'danger';
+                if (mIds.includes('mist_beast')) return 'mist_beast';
+                return 'mist_man';
+            }
+            if (roadType === '魔界') {
+                if (t === 'mage_inheritance') return 'mage_inheritance';
+                if (t === 'mana_deprivation') return 'mana_deprivation';
+                if (t === 'otherworld_shop' || t === 'shop') return 'shop';
+                if (isAdv) return 'adventure';
+                if (isDanger) return 'danger';
+                if (mIds.includes('five_elements_hero')) return 'hero';
+                return 'boss';
+            }
             if (roadType === '末地') {
                 if (isDanger) return 'danger';
                 if (t === 'end_portal') return 'portal';
@@ -7081,9 +7268,9 @@
                     ghost_miasma: { cost: '标准公共蓝耗', cap: '可升级', detail: '对敌方全体施加蔓延Debuff，每回合造成 蓝上限×(2%+(Lv-1)×1%) 无视防御伤害。' },
                     guardian_passive: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '坦克唯一专属被动：本体阵亡前保护己方所有召唤物不受攻击，且受击额外反震 防御×1 伤害。' },
                     great_sword_passive: { cost: '被动 0 耗(可开关)', cap: '可升级', detail: '普通攻击变为全体顺劈（算1次攻击、对全体造成伤害），每级额外 +0.3 倍伤害。' },
-                    ten_thousand_poisons: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）全部解除叠层上限。' },
+                    ten_thousand_poisons: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）全部解除叠层上限；熟练度达【大成】或【出神入化】时可反制压制【智子】（同等【熟练】）的 5 层锁死。' },
                     strength_boost: { cost: '标准公共蓝耗', cap: '可升级', detail: '本场战斗永久叠加 技能等级×4 点【力量】主属性，每满3级每次施放叠加层数+1。' },
-                    absolute_first: { cost: '被动 0 耗', cap: '可升级', detail: '第1回合必定优先于敌方行动。' },
+                    absolute_first: { cost: '被动 0 耗', cap: '可升级（出神入化后锁定1级）', detail: '第1回合按全局先手阶位（出神入化>天灾/大成>人祸/熟练>生疏>未入门>普通）判定优先行动；达到【出神入化】后将自动锁定为 1 级且不可再升级。' },
                     law_passive: { cost: '被动 0 耗', cap: '不可升级(1级)', detail: '敌方每次行动后，对其造成 (我方精神-敌方精神) 无视防御伤害。' },
                     purify_soundwave: { cost: '标准公共蓝耗', cap: '可升级', detail: '随机净化自身2个Debuff（含血毒/瘟疫/饥荒/高低温等；若层数>10则减少10层），并随机驱散敌方1个Buff（每级驱散+1）。' },
                     mind_sync: { cost: '被动 0 耗', cap: '基础1级（出神入化后解锁对应进阶）', detail: '为场上所有友方（不含自己）提升 精神×1 全属性（血/蓝×10）。' },
@@ -7560,7 +7747,7 @@
             MONSTER_BESTIARY.forEach(m => {
                 const st = state.bestiaryStatus[m.id];
                 if (st === 'killed') { killedCount++; seenCount++; }
-                else if (st === 'defeated_by') { seenCount++; }
+                else if (st === 'defeated_by' || st === 'met_name_only') { seenCount++; }
             });
 
             progressEl.textContent = `已击败解锁 ${killedCount} / ${MONSTER_BESTIARY.length} · 已遭遇 ${seenCount} / ${MONSTER_BESTIARY.length}`;
@@ -7582,6 +7769,18 @@
                             </div>
                         </div>
                         <span class="text-xs text-slate-600 font-bold">🔒 未遭遇</span>
+                    `;
+                } else if (st === 'met_name_only') {
+                    item.className = 'p-3.5 rounded-xl border border-slate-800 bg-slate-900/80 flex items-center justify-between';
+                    item.innerHTML = `
+                        <div class="space-y-1 pr-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-bold text-slate-200">${monster.name}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">仅知名称</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">???（击败该目标后解锁完整属性与技能）</p>
+                        </div>
+                        <span class="text-xs text-slate-500 font-bold flex-shrink-0">🔒 未知</span>
                     `;
                 } else if (st === 'defeated_by') {
                     item.className = `p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -7627,7 +7826,7 @@
                 listEl.appendChild(item);
             });
 
-            if (!state.selectedMonsterId || !state.bestiaryStatus[state.selectedMonsterId] || state.bestiaryStatus[state.selectedMonsterId] === 'unmet') {
+            if (!state.selectedMonsterId || !state.bestiaryStatus[state.selectedMonsterId] || state.bestiaryStatus[state.selectedMonsterId] === 'unmet' || state.bestiaryStatus[state.selectedMonsterId] === 'met_name_only') {
                 detailEl.classList.add('hidden');
                 detailEl.innerHTML = '';
                 return;
@@ -7768,9 +7967,19 @@
                 renderStageList();
             };
 
+            window.notifyInfoCocoonCharModalOpened = function () {
+                if (state.run && state.run.phase === 'battle' && state.run.battle && state.run.battle.infoCocoonActive && isInfoCocoonFullyUnlocked()) {
+                    const icBoss = getAliveMonsters(state.run.battle).find(x => x.id === 'info_cocoon_calamity');
+                    if (icBoss) {
+                        icBoss.nextRoundBonusActs = (icBoss.nextRoundBonusActs || 0) + 1;
+                        addBattleLog(state.run.battle, `👁️ 【已知信息】你查看了角色属性面板，【信息茧房】下回合行动次数 +1！`);
+                    }
+                }
+            };
             const charModal = document.getElementById('char-modal');
             document.getElementById('btn-open-char-modal').onclick = () => {
                 playClickSfx();
+                window.notifyInfoCocoonCharModalOpened();
                 renderCharModal();
                 charModal.classList.remove('hidden');
             };

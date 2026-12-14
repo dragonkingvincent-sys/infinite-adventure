@@ -100,6 +100,7 @@
             { id: 'epic_1', name: '史诗～1（1-110关·可联机）', open: true, isEpic: true, reqStage: 'story_5', reqMinDiff: 'hard', tag: '需剧情5困难以上', subText: '共 110 关 · 最低困难难度（非人/超越专属终极首领）· 50关后解锁【时空乱流】· 支持 2-4 人联机！' },
             { id: 'epic_2', name: '史诗～2（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_1', reqMinDiff: 'hard', tag: '需史诗1困难以上', subText: '共 110 关 · 80关后解锁【废弃教堂】· 110关终极【血族】/ 非人【盲从】/ 超越【温度失衡】！' },
             { id: 'epic_3', name: '史诗～3（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_2', reqMinDiff: 'hard', tag: '需史诗2困难以上', subText: '共 110 关 · 100关后解锁【魔界】· 110关终极【元素生命（五行）】/ 非人【战争】/ 超越【板块运动】！' },
+            { id: 'epic_4', name: '史诗～4（1-110关·可联机）', open: true, isEpic: true, reqStage: 'epic_3', reqMinDiff: 'hard', tag: '需史诗3困难以上', subText: '共 110 关 · 90关后解锁【迷雾森林】· 110关终极【雾兽】/ 非人【信息茧房】/ 超越【引力缭乱】！' },
             { id: 'custom', name: '训练营（自由调试）', open: true, isCustom: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '类似训练营模式：自由选已解锁职业与对手，局内实时升级、无敌、无限蓝、换怪与配招（不计入排行榜与成就）' },
             { id: 'daily', name: '每日挑战（含自定义）', open: true, reqStage: 'story_5', tag: '需通关剧情5', subText: '默认挑战剧情～5（1-60关），也可自选任意已解锁关卡与每日词条（自定义不计入每日榜）' },
             { id: 'damage', name: '伤害挑战（1-4关·无难度）', open: true, reqStage: 'story_5', noDiffSelect: true, tag: '需通关剧情5', subText: '共 4 关（已有第4关记录可直接跳至第4关）· 战斗上限10^20，结算累计上限10^30 · 按职业排行' },

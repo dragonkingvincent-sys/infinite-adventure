@@ -461,11 +461,76 @@
                 baseDims = { vit: 200, int: 100, str: 0, agi: 100, wis: 100 };
                 intentType = 'atk_skill'; intentText = '天灾【多灾多难】【地壳重塑】（地震/火山/海啸三形态）';
             } else if (monsterId === 'star_hero') {
-                name = '恒星（英雄）'; tier = '英雄';
+                name = '太阳（英雄）'; tier = '英雄';
                 hp = 2000 * lvScale; spi = 100 * lvScale; spd = 100 * lvScale; def = 100 * lvScale; mp = 1000 * lvScale;
                 hit = 30 * lvScale; eva = 20 * lvScale;
                 baseDims = { vit: 15, int: 10, str: 0, agi: 10, wis: 15 };
-                intentType = 'atk_skill'; intentText = '被动【火热】【打破平衡】/【恒星耀斑】';
+                intentType = 'atk_skill'; intentText = '被动【火热】【打破平衡】/【太阳耀斑】';
+            } else if (monsterId === 'mist_man') {
+                name = '迷雾人（首领）'; tier = '首领';
+                hp = 300 * lvScale; mp = 100 * lvScale; spd = 20 * lvScale; hit = 90 * lvScale; eva = 0; atk = 0; def = 0; spi = 0;
+                baseDims = { vit: 10, int: 5, str: 0, agi: 10, wis: 10 };
+                intentType = 'atk_skill'; intentText = '被动【本地人】【雾击】/ 技能【雾化】【基本操作】【迷雾印记】';
+            } else if (monsterId === 'mist_beast') {
+                name = '雾兽（英雄）'; tier = '英雄';
+                hp = 2000 * lvScale; mp = 1000 * lvScale; spd = 100 * lvScale; hit = 250 * lvScale; eva = 0; atk = 0; def = 0; spi = 0;
+                baseDims = { vit: 20, int: 10, str: 0, agi: 20, wis: 20 };
+                intentType = 'atk_skill'; intentText = '被动【本地人】【雾击】/ 技能【雾噬】【雾身】【野兽本能】';
+            } else if (monsterId === 'info_cocoon_calamity') {
+                name = '信息茧房（人祸）'; tier = '人祸';
+                hp = 40000 * lvScale; mp = 6000 * lvScale; atk = 200 * lvScale; spd = 200 * lvScale; hit = 0; eva = 200 * lvScale; def = 0; spi = 0;
+                baseDims = { vit: 150, int: 100, str: 80, agi: 100, wis: 100 };
+                intentType = 'attack'; intentText = '???';
+            } else if (monsterId === 'virtual_person') {
+                name = '虚拟人（精英）'; tier = '精英';
+                hp = 200 * lvScale; mp = 100 * lvScale; spd = 10 * lvScale; hit = 3 * lvScale; eva = 4 * lvScale; atk = 10 * lvScale; def = 0; spi = 0;
+                baseDims = { vit: 4, int: 4, str: 2, agi: 4, wis: 2 };
+                intentType = 'attack'; intentText = '被动【虚拟】【无限信息】';
+            } else if (monsterId === 'gravity_chaos_disaster') {
+                name = '引力缭乱（天灾）'; tier = '天灾';
+                hp = 83000 * lvScale; mp = 5000 * lvScale; atk = 300 * lvScale; def = 300 * lvScale; spd = 300 * lvScale; spi = 300 * lvScale; hit = 200 * lvScale; eva = 200 * lvScale;
+                baseDims = { vit: 200, int: 100, str: 100, agi: 100, wis: 100 };
+                intentType = 'summon'; intentText = '天灾【质量悖论】【引力捕捉】【引力潮汐】【同态坍缩】';
+            } else if (monsterId === 'meteorite_elite') {
+                name = '陨石（精英）'; tier = '精英';
+                hp = 100 * lvScale; atk = 30 * lvScale; spd = 10 * lvScale; hit = 5 * lvScale; eva = 2 * lvScale; def = 0; mp = 0; spi = 0;
+                baseDims = { vit: 4, int: 0, str: 5, agi: 2, wis: 0 };
+                intentType = 'attack'; intentText = '被动【被牵引】【陨石质量】';
+            } else if (monsterId === 'satellite_boss') {
+                name = '卫星（首领）'; tier = '首领';
+                hp = 300 * lvScale; atk = 50 * lvScale; spd = 20 * lvScale; hit = 6 * lvScale; eva = 4 * lvScale; def = 0; mp = 0; spi = 0;
+                baseDims = { vit: 8, int: 0, str: 8, agi: 5, wis: 0 };
+                intentType = 'atk_skill'; intentText = '被动【卫星】【行星守护者】/ 技能【自曝】';
+            } else if (monsterId === 'planet_boss') {
+                name = '行星（首领）'; tier = '首领';
+                hp = 500 * lvScale; atk = 20 * lvScale; spd = 30 * lvScale; hit = 7 * lvScale; eva = 3 * lvScale; def = 0; mp = 0; spi = 0;
+                baseDims = { vit: 15, int: 5, str: 5, agi: 6, wis: 5 };
+                intentType = 'atk_skill'; intentText = '被动【行星】【适宜生存】【科技爆发】【文明呼唤】';
+            } else if (monsterId === 'civilization_boss') {
+                name = '文明（首领）'; tier = '首领';
+                hp = 50 * lvScale; atk = 60 * lvScale; spd = 30 * lvScale; mp = 50 * lvScale; hit = 8 * lvScale; eva = 2 * lvScale; def = 0; spi = 0;
+                baseDims = { vit: 3, int: 10, str: 8, agi: 6, wis: 10 };
+                intentType = 'atk_skill'; intentText = '被动【脆弱】【母星】【科技文明】/ 技能【科技的力量】';
+            } else if (monsterId === 'gravity_star_hero') {
+                name = '恒星（英雄）'; tier = '英雄';
+                hp = 1000 * lvScale; mp = 1000 * lvScale; spd = 100 * lvScale; atk = 100 * lvScale; def = 100 * lvScale; hit = 35 * lvScale; eva = 15 * lvScale; spi = 0;
+                baseDims = { vit: 20, int: 15, str: 20, agi: 15, wis: 15 };
+                intentType = 'atk_skill'; intentText = '被动【恒星】【太阳耀斑】【核聚变】【阳光】【三体系统】';
+            } else if (monsterId === 'trisolaris_hero') {
+                name = '三体文明（英雄）'; tier = '英雄';
+                hp = 10000 * lvScale; atk = 200 * lvScale; spd = 100 * lvScale; mp = 10000 * lvScale; hit = 30 * lvScale; eva = 20 * lvScale; def = 0; spi = 0;
+                baseDims = { vit: 40, int: 30, str: 30, agi: 20, wis: 30 };
+                intentType = 'atk_skill'; intentText = '被动【高级文明】【恒纪元/乱纪元】【智子】/ 技能【水滴】';
+            } else if (monsterId === 'neutron_star_hero') {
+                name = '中子星（超越英雄）'; tier = '英雄';
+                hp = 12000 * lvScale; spd = 150 * lvScale; atk = 150 * lvScale; def = 150 * lvScale; spi = 150 * lvScale; mp = 2000 * lvScale; hit = 70 * lvScale; eva = 30 * lvScale;
+                baseDims = { vit: 50, int: 30, str: 40, agi: 30, wis: 30 };
+                intentType = 'atk_skill'; intentText = '被动【中子星】【扭曲空间】【中子星质量】';
+            } else if (monsterId === 'black_hole_disaster') {
+                name = '黑洞（天灾）'; tier = '天灾';
+                hp = 83000 * lvScale; mp = 5000 * lvScale; atk = 300 * lvScale; def = 300 * lvScale; spd = 300 * lvScale; spi = 300 * lvScale; hit = 200 * lvScale; eva = 200 * lvScale;
+                baseDims = { vit: 200, int: 100, str: 100, agi: 100, wis: 100 };
+                intentType = 'atk_skill'; intentText = '天灾【黑洞】【超大质量】';
             } else if (monsterId === 'damage_dummy') {
                 const stageIdx = Math.min(4, Math.max(1, level));
                 name = stageIdx === 4 ? '测试傀儡（第4关·无限血）' : `测试傀儡（第${stageIdx}关）`;
@@ -503,9 +568,13 @@
                 spd = Math.max(1, Math.round(spd * spdDiffMult * dailySpdMult));
             }
 
-            // 地狱难度专属：所有【英雄】级怪物变回原本属性（当前折半属性的 2 倍，全属性×2）
-            if (effDiffId === 'hell' && tier === '英雄') {
+            // 地狱及以上难度（地狱/非人/超越）：所有【英雄】级怪物基础六维属性×2（命中/闪避不翻倍）
+            if (['hell', 'inhuman', 'transcend'].includes(effDiffId) && tier === '英雄') {
                 hp *= 2; mp *= 2; atk *= 2; def *= 2; spd *= 2; spi *= 2;
+            }
+            // 【黑洞】被动【超大质量】：所有属性×100
+            if (monsterId === 'black_hole_disaster') {
+                hp *= 100; mp *= 100; atk *= 100; def *= 100; spd *= 100; spi *= 100; hit *= 100; eva *= 100;
             }
 
             hp = clampSafeCombatVal(hp);
@@ -544,6 +613,18 @@
                 mainDims, dimWeight,
                 hasGhostBody, moneyStacks,
                 shield: 0,
+                massStacks: monsterId === 'meteorite_elite' ? 1 : (monsterId === 'satellite_boss' ? 5 : (monsterId === 'planet_boss' ? 15 : (monsterId === 'gravity_star_hero' ? 50 : ((monsterId === 'neutron_star_hero' || monsterId === 'black_hole_disaster') ? 1000 : 0)))),
+                techStacks: monsterId === 'trisolaris_hero' ? 50 : 0,
+                trisolarisEra: monsterId === 'trisolaris_hero' ? 'stable' : null,
+                trisolarisEraTurns: monsterId === 'trisolaris_hero' ? 5 : 0,
+                gravityForm: null,
+                mistFormTurns: 0,
+                mistBodyTurns: 0,
+                beastInstinctTurns: 0,
+                virtualReviveTimer: 0,
+                civReviveTimer: 0,
+                parentPlanetUid: null,
+                nextRoundBonusActs: 0,
                 werewolfTransformed: false,
                 demonBearIntroDone: false,
                 critRateBonus: 0, critDmgBonus: 0, strBuffStacks: 0,
@@ -1601,6 +1682,9 @@
         function getSkillMaxLevelCap(p, skill) {
             if (state.run && state.run.isCustomSandbox && state.run.customUncapSkill) return 999;
             const cfg = ALL_SKILLS[skill.id];
+            if (skill.id === 'absolute_first' && typeof getPublicSkillProfInfo === 'function' && getPublicSkillProfInfo('absolute_first').level >= 4) {
+                return 1;
+            }
             const isAwakenedPureDao = (skill.id === 'pure_dao' && p && p.classId === 'pure_sword_dao' && p.isAwakened);
             if (!isAwakenedPureDao && (GLOBAL_UNUPGRADABLE_SKILLS.includes(skill.id) || (cfg && cfg.maxLevelBase === 1))) return 1;
             if ((skill.id === 'chain_link' || skill.id === 'mind_sync') && !isSkillExclusiveActive(p, skill.id, 'mage')) {
@@ -1938,11 +2022,227 @@
             }
         }
         
+        function isSophonActive(battle) {
+            if (!battle) return false;
+            const hasTri = getAliveMonsters(battle).some(m => m.id === 'trisolaris_hero');
+            if (!hasTri) return false;
+            const p = state.run && state.run.player;
+            // 【智子】优先级等同【熟练】(level 2)；【万毒】达到【大成】(level 3)或【出神入化】(level 4)可反制【智子】
+            if (p && p.learnedSkills && p.learnedSkills.some(s => s.id === 'ten_thousand_poisons')) {
+                const profLv = typeof getPublicSkillProfInfo === 'function' ? getPublicSkillProfInfo('ten_thousand_poisons').level : 0;
+                if (profLv >= 3) return false;
+            }
+            return true;
+        }
+
+        function applySophonStackClamp(battle) {
+            if (battle && Array.isArray(battle.monsters)) {
+                getAliveMonsters(battle).forEach(m => {
+                    if (m.id === 'trisolaris_hero' && m.trisolarisEra === 'chaotic') {
+                        m.bleedStacks = 0; m.poisonStacks = 0; m.miasmaStacks = 0;
+                        m.erosionStacks = 0; m.plagueStacks = 0; m.famineStacks = 0;
+                        m.heavyWoundTurns = 0; m.silencedActions = 0;
+                        if (m.wx) {
+                            ['metal', 'wood', 'water', 'fire', 'earth'].forEach(k => {
+                                if (m.wx[k]) { m.wx[k].stacks = 0; m.wx[k].breakTurns = 0; m.wx[k].vulnTurns = 0; }
+                            });
+                        }
+                    }
+                });
+            }
+            if (!isSophonActive(battle)) return;
+            getAliveMonsters(battle).forEach(m => {
+                if ((m.bleedStacks || 0) > 5) m.bleedStacks = 5;
+                if ((m.poisonStacks || 0) > 5) m.poisonStacks = 5;
+                if ((m.miasmaStacks || 0) > 5) m.miasmaStacks = 5;
+                if ((m.erosionStacks || 0) > 5) m.erosionStacks = 5;
+                if ((m.plagueStacks || 0) > 5) m.plagueStacks = 5;
+                if ((m.famineStacks || 0) > 5) m.famineStacks = 5;
+                if (m.wx) {
+                    ['metal', 'wood', 'water', 'fire', 'earth'].forEach(k => {
+                        if (m.wx[k] && (m.wx[k].stacks || 0) > 5) m.wx[k].stacks = 5;
+                    });
+                }
+            });
+            if ((battle.shadowStealthStacks || 0) > 5) battle.shadowStealthStacks = 5;
+            if ((battle.holyBlessingStacks || 0) > 5) battle.holyBlessingStacks = 5;
+            if ((battle.warIntentStacks || 0) > 5) battle.warIntentStacks = 5;
+            if ((battle.swordIntentStacks || 0) > 5) battle.swordIntentStacks = 5;
+            if ((battle.demonRealmPeakStacks || 0) > 5) battle.demonRealmPeakStacks = 5;
+        }
+
         function isDebuffCapRemoved(battle) {
+            if (isSophonActive(battle)) return false;
             const p = state.run && state.run.player;
             if (p && p.learnedSkills.some(s => s.id === 'ten_thousand_poisons')) return true;
             if (battle && getAliveMonsters(battle).some(m => m.id === 'ten_thousand_poison_toad' || m.id === 'ten_thousand_curses')) return true;
             return false;
+        }
+
+        function isInfoCocoonFullyUnlocked() {
+            return !!(state.bestiaryStatus && state.bestiaryStatus['info_cocoon_calamity'] === 'killed');
+        }
+
+        function getGravityFormFromMass(mass) {
+            if (mass >= 50) return 'star';
+            if (mass >= 15) return 'planet';
+            if (mass >= 5) return 'satellite';
+            return 'meteorite';
+        }
+
+        function getGravityFormLabel(form) {
+            return form === 'star' ? '恒星' : (form === 'planet' ? '行星' : (form === 'satellite' ? '卫星' : '陨石'));
+        }
+
+        function syncGravityChaosForm(battle, m, silent = false) {
+            if (!m || m.id !== 'gravity_chaos_disaster') return;
+            const prev = m.gravityForm;
+            const next = getGravityFormFromMass(m.massStacks || 0);
+            m.gravityForm = next;
+            m.name = `引力缭乱·${getGravityFormLabel(next)}（天灾）`;
+            if (!silent && prev && prev !== next) {
+                addBattleLog(battle, `🌌 天灾【引力缭乱】质量变化（当前 ${m.massStacks} 层），形态切换为【${getGravityFormLabel(next)}】！`);
+            }
+        }
+
+        function summonMeteorites(battle, level, count, summoner = null) {
+            if (!battle || count <= 0) return 0;
+            const maxCap = 60;
+            let spawned = 0;
+            for (let i = 0; i < count; i++) {
+                if (getAliveMonsters(battle).length >= maxCap) break;
+                const met = createMonsterInstance('meteorite_elite', Math.max(1, level || 1), 1.0, true);
+                battle.monsters.push(met);
+                spawned++;
+            }
+            if (spawned > 0) {
+                const aliveNow = getAliveMonsters(battle);
+                aliveNow.forEach(gc => {
+                    if (gc.id === 'gravity_chaos_disaster' && gc.hp > 0) {
+                        if (gc.gravityForm === 'satellite') {
+                            addCelestialMass(battle, gc, spawned, 'meteorite_gain');
+                        } else {
+                            aliveNow.forEach(ally => {
+                                if (ally.hp > 0 && ally.id !== 'meteorite_elite') {
+                                    addCelestialMass(battle, ally, spawned, 'gravity_stack');
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+            return spawned;
+        }
+
+        function addPlanetTech(battle, planet, amount) {
+            if (!battle || !planet || planet.hp <= 0 || amount <= 0) return;
+            if (planet.id === 'gravity_chaos_disaster' && planet.gravityForm === 'planet') {
+                addCelestialMass(battle, planet, amount, 'tech_convert');
+                return;
+            }
+            if ((planet.techStacks || 0) === 0 && planet.techBurstTurnsLeft === undefined) {
+                planet.techBurstTurnsLeft = 10;
+            }
+            planet.techStacks = (planet.techStacks || 0) + amount;
+            const hasBoundCiv = getAliveMonsters(battle).some(c => c.id === 'civilization_boss' && c.parentPlanetUid === planet.uid);
+            if (hasBoundCiv) {
+                getAliveMonsters(battle).forEach(tri => {
+                    if (tri.id === 'trisolaris_hero' && tri.hp > 0) {
+                        tri.techStacks = (tri.techStacks || 0) + amount;
+                    }
+                });
+            }
+            if (planet.id === 'planet_boss' && planet.techStacks > 50 && !hasBoundCiv && getAliveMonsters(battle).length < 60) {
+                const civ = createMonsterInstance('civilization_boss', planet.level, 1.0, true);
+                civ.parentPlanetUid = planet.uid;
+                battle.monsters.push(civ);
+                const sh = clampSafeCombatVal((planet.techStacks || 1) * (civ.atk || 60) * Math.max(1, planet.massStacks || 1));
+                planet.shield = clampSafeCombatVal((planet.shield || 0) + sh);
+                addBattleLog(battle, `🏛️ 【行星】科技突破 50 层，触发【文明呼唤】召唤【文明 Lv.${civ.level}】，【母星】为其生成 ${sh} 点护盾！`);
+            }
+        }
+
+        function addCelestialMass(battle, target, amount, reason = '') {
+            if (!battle || !target || target.hp <= 0 || amount === 0) return;
+            if (amount > 0 && target.id === 'meteorite_elite') {
+                const satAbsorber = getAliveMonsters(battle).find(x => x.id === 'satellite_boss' || (x.id === 'gravity_chaos_disaster' && x.gravityForm === 'satellite'));
+                if (satAbsorber && satAbsorber.uid !== target.uid) {
+                    const gain = (satAbsorber.id === 'gravity_chaos_disaster' && satAbsorber.gravityForm === 'satellite') ? amount * 2 : amount;
+                    addCelestialMass(battle, satAbsorber, gain, 'satellite_absorb');
+                    return;
+                }
+            }
+            let delta = amount;
+            if (delta > 0 && target.id === 'gravity_chaos_disaster' && target.gravityForm === 'satellite' && reason === 'meteorite_gain') {
+                delta *= 2;
+            }
+            if (delta > 0 && (target.id === 'gravity_star_hero' || (target.id === 'gravity_chaos_disaster' && target.gravityForm === 'star')) && reason !== 'fusion_bonus') {
+                delta += 4;
+            }
+            target.massStacks = Math.max(0, (target.massStacks || 0) + delta);
+            if (target.id === 'gravity_chaos_disaster') {
+                syncGravityChaosForm(battle, target);
+                return;
+            }
+            if (target.id === 'meteorite_elite' && target.massStacks >= 5) {
+                target._evolvedAway = true; target.hp = 0;
+                const sat = createMonsterInstance('satellite_boss', target.level, 1.0, true);
+                sat.massStacks = target.massStacks;
+                battle.monsters.push(sat);
+                addBattleLog(battle, `🛰️ 【陨石】质量达到 ${target.massStacks} 层，凝聚演化为【卫星 Lv.${sat.level}】！`);
+            } else if (target.id === 'satellite_boss' && target.massStacks >= 15) {
+                target._evolvedAway = true; target.hp = 0;
+                const pl = createMonsterInstance('planet_boss', target.level, 1.0, true);
+                pl.massStacks = target.massStacks;
+                battle.monsters.push(pl);
+                addBattleLog(battle, `🪐 【卫星】质量达到 ${target.massStacks} 层，凝聚演化为【行星 Lv.${pl.level}】！`);
+            } else if (target.id === 'planet_boss' && target.massStacks > 50 && (target.techStacks || 0) <= 20) {
+                target._evolvedAway = true; target.hp = 0;
+                const st = createMonsterInstance('gravity_star_hero', target.level, 1.0, true);
+                st.massStacks = target.massStacks;
+                battle.monsters.push(st);
+                addBattleLog(battle, `⭐ 【行星】质量超过 50 层，坍缩点燃成为【恒星 Lv.${st.level}】！`);
+            } else if (target.id === 'gravity_star_hero' && target.massStacks > 1000) {
+                target._evolvedAway = true; target.hp = 0;
+                const isBh = Math.random() < 0.10;
+                const nextId = isBh ? 'black_hole_disaster' : 'neutron_star_hero';
+                const evo = createMonsterInstance(nextId, target.level, 1.0, true);
+                battle.monsters.push(evo);
+                addBattleLog(battle, `🌌 【恒星】质量超过 1000 层，发生超新星坍缩演化为【${evo.name} Lv.${evo.level}】！`);
+            }
+            if (target.hp > 0 && target.id === 'meteorite_elite' && target.massStacks < 1) {
+                target.hp = 0;
+                checkMonsterDeathOrPhase(battle, target);
+            } else if (target.hp > 0 && target.id === 'satellite_boss' && target.massStacks < 5) {
+                target._evolvedAway = true; target.hp = 0;
+                summonMeteorites(battle, target.level, 2, target);
+                addBattleLog(battle, `☄️ 【卫星】质量低于 5 层，瓦解分裂为 2 颗【陨石】！`);
+            } else if (target.hp > 0 && target.id === 'planet_boss' && target.massStacks < 15) {
+                target._evolvedAway = true; target.hp = 0;
+                for (let k = 0; k < 2 && getAliveMonsters(battle).length < 60; k++) {
+                    battle.monsters.push(createMonsterInstance('satellite_boss', target.level, 1.0, true));
+                }
+                addBattleLog(battle, `🛰️ 【行星】质量低于 15 层，瓦解分裂为 2 颗【卫星】！`);
+            } else if (target.hp > 0 && target.id === 'gravity_star_hero' && target.massStacks < 50) {
+                target._evolvedAway = true; target.hp = 0;
+                for (let k = 0; k < 2 && getAliveMonsters(battle).length < 60; k++) {
+                    battle.monsters.push(createMonsterInstance('planet_boss', target.level, 1.0, true));
+                }
+                addBattleLog(battle, `🪐 【恒星】质量低于 50 层，分裂退化为 2 颗【行星】！`);
+            } else if (target.hp > 0 && target.id === 'neutron_star_hero' && target.massStacks < 1000) {
+                target._evolvedAway = true; target.hp = 0;
+                if (Math.random() < 0.10) {
+                    const bh = createMonsterInstance('black_hole_disaster', target.level, 1.0, true);
+                    battle.monsters.push(bh);
+                    addBattleLog(battle, `🕳️ 【中子星】质量失稳（<1000），坍缩为天灾【黑洞】！`);
+                } else {
+                    const pNow = state.run && state.run.player;
+                    const boomDmg = clampSafeCombatVal(Math.max(1, target.massStacks) * target.atk);
+                    if (pNow && pNow.hp > 0) applyIncomingDamageToPlayer(battle, boomDmg, target, true);
+                    getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - boomDmg); });
+                    addBattleLog(battle, `💥 【中子星】质量低于 1000 层发生自爆，对敌方全体造成 ${boomDmg} 点毁灭伤害！`);
+                }
+            }
         }
 
         function triggerDemonBearEntrance(battle, bearMonster) {
@@ -2206,8 +2506,39 @@
                 }
                 run.battle.playerHighTempStacks = (run.battle.playerHighTempStacks || 0) + 10;
                 run.battle.playerHighTempSpi = Math.max(run.battle.playerHighTempSpi || 0, tempBoss.spi || 300);
-                addBattleLog(run.battle, `☀️ 天灾【温度失衡】触发【十日凌天】：召唤 10 颗【恒星】并对你施加 10 层【高温】！`);
+                addBattleLog(run.battle, `☀️ 天灾【温度失衡】触发【十日凌天】：召唤 10 颗【太阳】并对你施加 10 层【高温】！`);
             }
+            const infoBoss = run.battle.monsters.find(m => m.id === 'info_cocoon_calamity' && m.hp > 0);
+            if (infoBoss) {
+                run.battle.infoCocoonActive = true;
+                run.battle.infoCocoonDebuff = true;
+                run.battle.infoCocoonHiddenDmg = 0;
+                run.battle.infoCocoonCorpseCount = 0;
+                const skIds = (p.learnedSkills || []).map(s => s.id);
+                for (let si = skIds.length - 1; si > 0; si--) {
+                    const sj = Math.floor(Math.random() * (si + 1));
+                    [skIds[si], skIds[sj]] = [skIds[sj], skIds[si]];
+                }
+                run.battle.infoCocoonShuffledOrder = skIds;
+                for (let vk = 0; vk < 10; vk++) {
+                    run.battle.monsters.push(createMonsterInstance('virtual_person', infoBoss.level, 1.0, true));
+                }
+            }
+            const gravBoss = run.battle.monsters.find(m => m.id === 'gravity_chaos_disaster' && m.hp > 0);
+            if (gravBoss) {
+                gravBoss.massStacks = 1 + Math.floor(Math.random() * 50);
+                syncGravityChaosForm(run.battle, gravBoss, true);
+                addBattleLog(run.battle, `🌌 天灾【引力缭乱】触发【质量悖论】：开局获得 ${gravBoss.massStacks} 层【质量】，化为【${getGravityFormLabel(gravBoss.gravityForm)}】形态！`);
+            }
+            run.battle.monsters.forEach(tm => {
+                if (tm.id === 'trisolaris_hero' && tm.hp > 0) {
+                    tm.techStacks = 50;
+                    tm.trisolarisEra = 'stable';
+                    tm.trisolarisEraTurns = 5;
+                    tm.shield = clampSafeCombatVal(50 * tm.atk);
+                    addBattleLog(run.battle, `🛸 【三体文明】触发【高级文明】【恒纪元】：开局获得 50 层【科技】与 ${tm.shield} 点护盾！`);
+                }
+            });
             const hasPlagueBoss = run.battle.monsters.some(m => m.id === 'plague_calamity' && m.hp > 0);
             if (hasPlagueBoss) {
                 run.battle.playerPlagueStacks = (run.battle.playerPlagueStacks || 0) + 3;
@@ -2364,6 +2695,7 @@
         }
 
         function addBattleLog(battle, text) {
+            if (battle && battle.infoCocoonActive) return;
             battle.logs.push(text);
             if (battle.logs.length > 150) battle.logs.shift();
         }
@@ -2600,7 +2932,31 @@
                     m.hit = m._origBaseHit;
                     m.eva = m._origBaseEva;
                 }
+                if (m.id === 'mist_beast' && (m.beastInstinctTurns || 0) > 0) {
+                    const bSkLv = getMonsterSkillLevel(m);
+                    const hitMult = 1.5 + Math.floor(bSkLv / 5) * 0.5;
+                    m.hit = clampSafeCombatVal(Math.round(m.hit * hitMult));
+                }
+                const massN = m.massStacks || 0;
+                if (massN > 0 && ['meteorite_elite', 'satellite_boss', 'planet_boss', 'gravity_star_hero', 'neutron_star_hero'].includes(m.id)) {
+                    if (m._origBaseMaxHp === undefined) m._origBaseMaxHp = m.maxHp;
+                    let hpM = 1, atkM = 1, defM = 1;
+                    if (m.id === 'meteorite_elite') { atkM += massN * 0.10; }
+                    else if (m.id === 'satellite_boss') { hpM += massN * 0.10; atkM += massN * 0.10; }
+                    else if (m.id === 'planet_boss') { hpM += massN * 0.30; }
+                    else if (m.id === 'gravity_star_hero') { hpM += massN * 0.50; defM += massN * 0.10; }
+                    else if (m.id === 'neutron_star_hero') { hpM += massN * 0.80; defM += massN * 0.20; }
+                    const targetMaxHp = clampSafeCombatVal(Math.round(m._origBaseMaxHp * hpM));
+                    if (targetMaxHp > m.maxHp) {
+                        const hpGain = targetMaxHp - m.maxHp;
+                        m.maxHp = targetMaxHp;
+                        m.hp = Math.min(m.maxHp, m.hp + hpGain);
+                    }
+                    m.atk = clampSafeCombatVal(Math.round(m.atk * atkM));
+                    m.def = clampSafeCombatVal(Math.round(m.def * defM));
+                }
             });
+            applySophonStackClamp(battle);
         }
 
         function getMonsterSkillLevel(m) {
@@ -2801,10 +3157,64 @@
                     }
                 } else if (m.id === 'star_hero') {
                     if (hasMp && (battle.playerHighTempStacks || 0) > 0 && Math.random() < 0.50) {
-                        m.intentType = 'atk_skill'; m.intent = '技能【恒星耀斑】（高温层数×精神伤害）';
+                        m.intentType = 'atk_skill'; m.intent = '技能【太阳耀斑】（高温层数×精神伤害）';
                     } else {
                         m.intentType = 'attack'; m.intent = '普通攻击（被动【火热】【打破平衡】）';
                     }
+                } else if (m.id === 'mist_man') {
+                    if (hasMp && (m.mistFormTurns || 0) <= 0 && Math.random() < 0.35) {
+                        m.intentType = 'buff'; m.intent = '技能【雾化】（3回合+30%闪避·攻击变全体无视防御）';
+                    } else if (hasMp && Math.random() < 0.35) {
+                        m.intentType = 'debuff'; m.intent = '技能【迷雾印记】（3回合每回合行动-1）';
+                    } else if (hasMp && Math.random() < 0.50) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【基本操作】（命中×倍率·无视闪避隐身）';
+                    } else {
+                        m.intentType = 'attack'; m.intent = '普通攻击（【雾击】命中×1）';
+                    }
+                } else if (m.id === 'mist_beast') {
+                    if (hasMp && (m.beastInstinctTurns || 0) <= 0 && Math.random() < 0.30) {
+                        m.intentType = 'buff'; m.intent = '技能【野兽本能】（大幅提升闪避与命中）';
+                    } else if (hasMp && (m.mistBodyTurns || 0) <= 0 && Math.random() < 0.35) {
+                        m.intentType = 'buff'; m.intent = '技能【雾身】（2回合免疫/减免低额伤害）';
+                    } else if (hasMp) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【雾噬】（多段命中伤害·无视防御减伤）';
+                    } else {
+                        m.intentType = 'attack'; m.intent = '普通攻击（【雾击】命中×1）';
+                    }
+                } else if (m.id === 'info_cocoon_calamity') {
+                    m.intentType = 'attack'; m.intent = '???';
+                } else if (m.id === 'virtual_person') {
+                    m.intentType = 'attack'; m.intent = '普通攻击（被动【虚拟】【无限信息】）';
+                } else if (m.id === 'gravity_chaos_disaster') {
+                    if (alive.length < 10 && m.mp >= Math.round(m.maxMp * 0.10)) {
+                        m.intentType = 'summon'; m.intent = '技能【引力潮汐】（耗10%蓝·触发5次引力捕捉）';
+                    } else {
+                        m.intentType = 'atk_skill'; m.intent = `【${getGravityFormLabel(m.gravityForm || 'meteorite')}形态】引力压制`;
+                    }
+                } else if (m.id === 'meteorite_elite') {
+                    m.intentType = 'attack'; m.intent = `撞击（质量 ${m.massStacks || 1} 层·叠加土/金）`;
+                } else if (m.id === 'satellite_boss') {
+                    if ((m.massStacks || 0) >= 10 && alive.some(x => x.id === 'meteorite_elite') && Math.random() < 0.35) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【自曝】（耗5质量引爆所有陨石并召唤2陨石）';
+                    } else {
+                        m.intentType = 'atk_skill'; m.intent = `轨道轰击（质量 ${m.massStacks || 5} 层·行星守护者）`;
+                    }
+                } else if (m.id === 'planet_boss') {
+                    m.intentType = 'atk_skill'; m.intent = `行星运转（质量 ${m.massStacks || 15} / 科技 ${m.techStacks || 0}）`;
+                } else if (m.id === 'civilization_boss') {
+                    if (m.mp >= Math.max(1, Math.round(m.maxMp * 0.50))) {
+                        m.intentType = 'atk_skill'; m.intent = '技能【科技的力量】（耗50%蓝·全体科技×攻击无视闪避）';
+                    } else {
+                        m.intentType = 'attack'; m.intent = '普通攻击（被动【母星】【科技文明】）';
+                    }
+                } else if (m.id === 'gravity_star_hero') {
+                    m.intentType = 'atk_skill'; m.intent = `恒星耀斑（质量 ${m.massStacks || 50} 层·同步行星攻击）`;
+                } else if (m.id === 'trisolaris_hero') {
+                    m.intentType = 'atk_skill'; m.intent = `技能【水滴】（科技 ${m.techStacks || 50} 层·${m.trisolarisEra === 'chaotic' ? '乱纪元' : '恒纪元'}）`;
+                } else if (m.id === 'neutron_star_hero') {
+                    m.intentType = 'atk_skill'; m.intent = `扭曲空间（全体攻击×2·质量 ${m.massStacks || 1000}）`;
+                } else if (m.id === 'black_hole_disaster') {
+                    m.intentType = 'atk_skill'; m.intent = `天灾【黑洞】（全体即死·剩余质量 ${m.massStacks || 1000}）`;
                 } else if (m.id === 'bone_emperor') {
                     if (!m.boneDomainStacks && m.mp >= Math.round(m.maxMp * 0.5) && Math.random() < 0.30) {
                         m.intentType = 'buff'; m.intent = '技能【皇之领域】（耗50%蓝，全属性+20%）';
@@ -3165,7 +3575,7 @@
             battle.angelNextBonusActs = (battle.angelNextBonusActs || 0) + count;
         }
         function hasDisasterSpeedDampen(battle) {
-            return getAliveMonsters(battle).some(m => m.tier === '天灾' || m.id === 'famine_disaster' || m.id === 'temp_imbalance_disaster' || m.id === 'plate_tectonics_disaster');
+            return getAliveMonsters(battle).some(m => m.tier === '天灾' || m.id === 'famine_disaster' || m.id === 'temp_imbalance_disaster' || m.id === 'plate_tectonics_disaster' || m.id === 'gravity_chaos_disaster' || m.id === 'black_hole_disaster');
         }
         function getEffectiveActionSpeed(battle, rawSpd, refSpd) {
             if (!hasDisasterSpeedDampen(battle)) return rawSpd;
@@ -3199,6 +3609,13 @@
                     m.speedAcc = m.speedAcc % refSpd;
                 } else {
                     m.actionsLeft = 0;
+                }
+                if (m.id === 'trisolaris_hero' && (m.techStacks || 0) >= 10) {
+                    m.actionsLeft += Math.floor(m.techStacks / 10);
+                }
+                if ((m.nextRoundBonusActs || 0) > 0) {
+                    m.actionsLeft += m.nextRoundBonusActs;
+                    m.nextRoundBonusActs = 0;
                 }
                 if ((m.actionDebt || 0) > 0 && m.actionsLeft > 0) {
                     const deducted = Math.min(m.actionsLeft, m.actionDebt);
@@ -3325,11 +3742,13 @@
                     const penSlip = battle.slipperyPenaltyNextActs || 0;
                     const penHypo = battle.playerHypoPenActs || 0;
                     const penSelf = battle.selfActionPenaltyNextRound || 0;
-                    let penTotal = penSlip + penHypo + penSelf;
+                    const penMist = battle.playerActionDebt || 0;
+                    let penTotal = penSlip + penHypo + penSelf + penMist;
                     battle.battleSenseNextBonusActs = 0;
                     battle.slipperyPenaltyNextActs = 0;
                     battle.playerHypoPenActs = 0;
                     battle.selfActionPenaltyNextRound = 0;
+                    battle.playerActionDebt = 0;
                     if (hasPlayerClassPassive(p, 'pure_sword_dao') && penTotal > 0) {
                         addBattleLog(battle, `⚔️ 被动【纯粹】触发！免疫本次 ${penTotal} 次行动次数削减！`);
                         penTotal = 0;
@@ -3342,6 +3761,7 @@
                         if (penSlip > 0) penParts.push(`脚滑 -${penSlip}`);
                         if (penHypo > 0) penParts.push(`失温 -${penHypo}`);
                         if (penSelf > 0) penParts.push(`技能代偿 -${penSelf}`);
+                        if (penMist > 0) penParts.push(`迷雾印记 -${penMist}`);
                         addBattleLog(battle, `⚠️ 行动削减（${penParts.join('、')}）：本回合行动次数 -${penTotal}！`);
                     }
                     battle.playerActionsLeft = acts;
@@ -3842,28 +4262,183 @@
                 }
             });
 
+            // 【信息差】延迟 1 回合的友方行动结算
+            if (Array.isArray(battle.infoCocoonDelayedQueue) && battle.infoCocoonDelayedQueue.length > 0 && !isPlayerTrulyDefeated(battle) && getAliveMonsters(battle).length > 0) {
+                const delayedActs = battle.infoCocoonDelayedQueue.splice(0);
+                battle._flushingInfoDelay = true;
+                addBattleLog(battle, `🌫️ 【信息差】上回合延迟的 ${delayedActs.length} 次指令开始结算！`);
+                for (const da of delayedActs) {
+                    if (isPlayerTrulyDefeated(battle) || getAliveMonsters(battle).length === 0) break;
+                    battle.activeActorUid = 'player';
+                    battle.playerActionsLeft = Math.max(1, battle.playerActionsLeft || 0);
+                    if (da.type === 'basic') playerDoBasicAttack(true);
+                    else if (da.type === 'skill') playerDoSkill(da.skillId, da.forcedSide, true);
+                }
+                battle._flushingInfoDelay = false;
+                battle.playerActionsLeft = 0;
+                if (checkAllMonstersCleared(battle)) return;
+                if (isPlayerTrulyDefeated(battle)) { handlePlayerDefeated(); return; }
+            }
+
+            // Epic 4 回合开始机制结算
+            if ((battle.playerMetalVulnTurns || 0) > 0) battle.playerMetalVulnTurns -= 1;
+            if ((battle.playerMistMarkTurns || 0) > 0) {
+                battle.playerMistMarkTurns -= 1;
+                battle.playerActionDebt = (battle.playerActionDebt || 0) + 1;
+            }
+            battle.monsters.forEach(m => {
+                if (m.hp <= 0 && !m.escaped && m.id === 'virtual_person' && (m.virtualReviveTimer || 0) > 0) {
+                    m.virtualReviveTimer -= 1;
+                    if (m.virtualReviveTimer <= 0 && getAliveMonsters(battle).some(x => x.id === 'info_cocoon_calamity')) {
+                        m.hp = m.maxHp; m.mp = m.maxMp; m._deathEffectsDone = false;
+                    }
+                }
+                if (m.hp <= 0 && !m.escaped && m.id === 'civilization_boss' && (m.civReviveTimer || 0) > 0) {
+                    m.civReviveTimer -= 1;
+                    const parentAlive = getAliveMonsters(battle).some(x => x.uid === m.parentPlanetUid);
+                    if (m.civReviveTimer <= 0 && parentAlive) {
+                        m.hp = m.maxHp; m.mp = m.maxMp; m._deathEffectsDone = false;
+                        addBattleLog(battle, `🏛️ 【文明】触发【生命自有出路】：依托母星满状态复活！`);
+                    }
+                }
+            });
+            const roundAliveSnap = [...getAliveMonsters(battle)];
+            const hasAnyStarAlive = roundAliveSnap.some(x => x.id === 'gravity_star_hero' || (x.id === 'gravity_chaos_disaster' && x.gravityForm === 'star'));
+            roundAliveSnap.forEach(m => {
+                if (m.hp <= 0) return;
+                if ((m.mistFormTurns || 0) > 0) m.mistFormTurns -= 1;
+                if ((m.mistBodyTurns || 0) > 0) m.mistBodyTurns -= 1;
+                if ((m.beastInstinctTurns || 0) > 0) m.beastInstinctTurns -= 1;
+                if (m.id === 'gravity_chaos_disaster') {
+                    const multS = (m.gravityForm === 'meteorite' || m.gravityForm === 'star') ? 2 : 1;
+                    const extraM = m.gravityExtraMeteoriteNext ? 1 : 0;
+                    m.gravityExtraMeteoriteNext = (m.gravityForm === 'meteorite');
+                    summonMeteorites(battle, m.level, (1 + extraM) * multS, m);
+                    if (Math.random() < 0.20 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('satellite_boss', m.level, 1.0, true));
+                    if (Math.random() < 0.10 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('planet_boss', m.level, 1.0, true));
+                    if (Math.random() < 0.05 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('gravity_star_hero', m.level, 1.0, true));
+                } else if (m.id === 'planet_boss') {
+                    if (hasAnyStarAlive) addPlanetTech(battle, m, 1);
+                    if ((m.techBurstTurnsLeft || 0) > 0) {
+                        m.techBurstTurnsLeft -= 1;
+                        addPlanetTech(battle, m, 4);
+                    }
+                    const satBlock = getAliveMonsters(battle).some(x => x.id === 'satellite_boss');
+                    if (!satBlock) {
+                        const mets = getAliveMonsters(battle).filter(x => x.id === 'meteorite_elite');
+                        if (mets.length > 0 && p.hp > 0) {
+                            const pm = mets[Math.floor(Math.random() * mets.length)];
+                            const pEffDef = getEffectivePlayerDef(battle, d.def);
+                            const pullD = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.max(1, (pm.massStacks || 1) * pm.atk), pEffDef, false, 1.0), pm);
+                            addCelestialMass(battle, pm, -1, 'pulled');
+                            addBattleLog(battle, `☄️ 【行星】牵引【陨石】撞击，对你造成 ${pullD} 点伤害！`);
+                        }
+                    }
+                } else if (m.id === 'civilization_boss') {
+                    const par = getAliveMonsters(battle).find(x => x.uid === m.parentPlanetUid);
+                    if (par) addPlanetTech(battle, par, 1);
+                } else if (m.id === 'gravity_star_hero') {
+                    summonMeteorites(battle, m.level, 2, m);
+                    getAliveMonsters(battle).forEach(pl => {
+                        if (pl.id === 'planet_boss') addCelestialMass(battle, pl, 1, 'sunlight');
+                    });
+                    if ((m.massStacks || 0) > 100) addCelestialMass(battle, m, 1, 'star_grow');
+                } else if (m.id === 'trisolaris_hero') {
+                    m.shield = clampSafeCombatVal((m.techStacks || 0) * m.atk);
+                    if (m.trisolarisEra === 'stable') {
+                        m.techStacks = (m.techStacks || 0) + 10;
+                        m.trisolarisEraTurns = (m.trisolarisEraTurns || 1) - 1;
+                        if (m.trisolarisEraTurns <= 0) {
+                            m.trisolarisEra = 'chaotic';
+                            m.trisolarisEraTurns = 5;
+                            addBattleLog(battle, `🌪️ 【三体文明】进入【乱纪元】（5回合：减伤50%且免疫Debuff）！`);
+                        }
+                    } else {
+                        m.trisolarisEraTurns = (m.trisolarisEraTurns || 1) - 1;
+                        if (m.trisolarisEraTurns <= 0) {
+                            m.trisolarisEra = 'stable';
+                            m.trisolarisEraTurns = 5;
+                            m.hp = m.maxHp; m.mp = m.maxMp;
+                            addBattleLog(battle, `☀️ 【三体文明】重回【恒纪元】：生命与蓝量全满！`);
+                        }
+                    }
+                } else if (m.id === 'neutron_star_hero') {
+                    const mets = getAliveMonsters(battle).filter(x => x.id === 'meteorite_elite');
+                    if (mets.length >= 5) {
+                        mets.slice(0, 5).forEach(mt => { mt._evolvedAway = true; mt.hp = 0; });
+                        addBattleLog(battle, `💫 【中子星】吞噬了 5 颗【陨石】以维持稳定！`);
+                    } else {
+                        addCelestialMass(battle, m, -50, 'neutron_decay');
+                    }
+                } else if (m.id === 'black_hole_disaster') {
+                    m.massStacks = Math.max(0, (m.massStacks || 0) - 100);
+                    if (m.massStacks <= 0) {
+                        m.hp = 0;
+                        addBattleLog(battle, `🕳️ 天灾【黑洞】质量归零，霍金蒸发消散！`);
+                        checkMonsterDeathOrPhase(battle, m);
+                    }
+                }
+            });
+            const aliveStarsNow = getAliveMonsters(battle).filter(x => x.id === 'gravity_star_hero');
+            if (aliveStarsNow.length > 3 && !getAliveMonsters(battle).some(x => x.id === 'trisolaris_hero')) {
+                const tri = createMonsterInstance('trisolaris_hero', aliveStarsNow[0].level, 1.0, true);
+                tri.shield = clampSafeCombatVal(50 * tri.atk);
+                battle.monsters.push(tri);
+                addBattleLog(battle, `🛸 场上【恒星】超过 3 颗，触发【三体系统】召唤英雄【三体文明 Lv.${tri.level}】！`);
+            }
+            const aliveNeutrons = getAliveMonsters(battle).filter(x => x.id === 'neutron_star_hero');
+            if (aliveNeutrons.length >= 2) {
+                const nLv = aliveNeutrons[0].level;
+                aliveNeutrons.slice(0, 2).forEach(ns => { ns._evolvedAway = true; ns.hp = 0; });
+                battle.monsters.push(createMonsterInstance('black_hole_disaster', nLv, 1.0, true));
+                addBattleLog(battle, `🕳️ 两颗【中子星】发生引力碰撞合并，坍缩为天灾【黑洞 Lv.${nLv}】！`);
+            }
+            recalcMonstersDynamicStats(battle);
+
             if (checkAllMonstersCleared(battle)) return;
 
             const alive = getAliveMonsters(battle);
             const enemyMaxSpd = Math.max(...alive.map(m => m.spd));
 
             const pAbsSk = p.learnedSkills.find(s => s.id === 'absolute_first');
-            const pAbsLv = pAbsSk ? pAbsSk.level : (battle.round === 1 && battle.forcePlayerFirst ? 1 : 0);
-            const eAbsLvs = alive.filter(m => m.id === 'esper_elite' || m.id === 'law_manipulator').map(m => getMonsterSkillLevel(m));
-            const eAbsLv = eAbsLvs.length > 0 ? Math.max(...eAbsLvs) : 0;
+            let pFirstPrio = 0;
+            let pAbsLv = 0;
+            if (pAbsSk) {
+                const profLv = typeof getPublicSkillProfInfo === 'function' ? getPublicSkillProfInfo('absolute_first').level : 0;
+                pFirstPrio = Math.min(5, Math.max(1, profLv + 1));
+                pAbsLv = pAbsSk.level;
+            } else if (battle.round === 1 && battle.forcePlayerFirst) {
+                pFirstPrio = 1; pAbsLv = 1;
+            }
+            let eFirstPrio = 0;
+            let eAbsLv = 0;
+            alive.forEach(em => {
+                let pr = 0;
+                if (em.id === 'gravity_chaos_disaster' || em.id === 'black_hole_disaster' || (em.tier === '天灾' && em.hasFirstStrike)) pr = 4;
+                else if (em.id === 'info_cocoon_calamity' || (em.tier === '人祸' && em.hasFirstStrike)) pr = 3;
+                else if (em.id === 'esper_elite' || em.id === 'law_manipulator') pr = 1;
+                if (pr > 0) {
+                    const lv = getMonsterSkillLevel(em);
+                    if (pr > eFirstPrio || (pr === eFirstPrio && lv > eAbsLv)) {
+                        eFirstPrio = pr;
+                        eAbsLv = lv;
+                    }
+                }
+            });
 
             let playerGoesFirst = d.spd >= enemyMaxSpd;
-            if (battle.round === 1 && (pAbsLv > 0 || eAbsLv > 0)) {
-                if (pAbsLv > eAbsLv) {
+            if (battle.round === 1 && (pFirstPrio > 0 || eFirstPrio > 0)) {
+                if (pFirstPrio > eFirstPrio || (pFirstPrio === eFirstPrio && pAbsLv > eAbsLv)) {
                     playerGoesFirst = true;
                     if (pAbsSk) addPublicSkillProficiency('absolute_first', 1);
-                    addBattleLog(battle, `⚡ 被动【绝对先手】判定胜出（我方 Lv.${pAbsLv} > 敌方 Lv.${eAbsLv}）：我方获得第 1 回合绝对先手！`);
-                } else if (eAbsLv > pAbsLv) {
+                    addBattleLog(battle, `⚡ 先手优先级判定胜出（我方 阶位${pFirstPrio}·Lv.${pAbsLv} > 敌方 阶位${eFirstPrio}·Lv.${eAbsLv}）：我方获得第 1 回合绝对先手！`);
+                } else if (eFirstPrio > pFirstPrio || (eFirstPrio === pFirstPrio && eAbsLv > pAbsLv)) {
                     playerGoesFirst = false;
-                    addBattleLog(battle, `⚡ 敌方【绝对先手】等级压制（敌方 Lv.${eAbsLv} > 我方 Lv.${pAbsLv}）：第 1 回合由敌方优先行动！`);
+                    if (pAbsSk) addPublicSkillProficiency('absolute_first', 1);
+                    addBattleLog(battle, `⚡ 敌方先手优先级压制（敌方 阶位${eFirstPrio}·Lv.${eAbsLv} > 我方 阶位${pFirstPrio}·Lv.${pAbsLv}）：第 1 回合由敌方优先行动！`);
                 } else {
                     if (pAbsSk) addPublicSkillProficiency('absolute_first', 1);
-                    addBattleLog(battle, `⚡ 双方均拥有【绝对先手 Lv.${pAbsLv}】，等级相同改为对比速度（我方 ${d.spd} vs 敌方 ${enemyMaxSpd}）！`);
+                    addBattleLog(battle, `⚡ 双方先手优先级与技能等级完全相同（阶位${pFirstPrio}·Lv.${pAbsLv}），改为对比速度（我方 ${d.spd} vs 敌方 ${enemyMaxSpd}）！`);
                 }
             }
 
@@ -3935,6 +4510,13 @@
                     return false;
                 }
             }
+            if (targetMonster.id === 'planet_boss' || (targetMonster.id === 'gravity_chaos_disaster' && targetMonster.gravityForm === 'planet')) {
+                const satGuard = alive.find(m => m.uid !== targetMonster.uid && (m.id === 'satellite_boss' || (m.id === 'gravity_chaos_disaster' && m.gravityForm === 'satellite')));
+                if (satGuard) {
+                    showToast('被动【行星】：场上有【卫星】存在时，【行星】不会被当做攻击目标！');
+                    return false;
+                }
+            }
             return true;
         }
 
@@ -3978,11 +4560,22 @@
             if (target.id === 'wolf_god') {
                 rem = Math.max(1, clampSafeCombatVal(rem * 0.70));
             }
-            if (target.tier === '天灾' || target.tier === '人祸' || ['plague_calamity', 'famine_disaster', 'blind_follow_calamity', 'temp_imbalance_disaster', 'war_calamity', 'plate_tectonics_disaster'].includes(target.id)) {
+            if (target.tier === '天灾' || target.tier === '人祸' || ['plague_calamity', 'famine_disaster', 'blind_follow_calamity', 'temp_imbalance_disaster', 'war_calamity', 'plate_tectonics_disaster', 'info_cocoon_calamity', 'gravity_chaos_disaster', 'black_hole_disaster'].includes(target.id)) {
                 rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
             }
             // 【天灾】专属被动：额外再减伤 50%（100->50->25，共 75% 减伤）
-            if (target.tier === '天灾' || ['famine_disaster', 'temp_imbalance_disaster', 'plate_tectonics_disaster'].includes(target.id)) {
+            if (target.tier === '天灾' || ['famine_disaster', 'temp_imbalance_disaster', 'plate_tectonics_disaster', 'gravity_chaos_disaster', 'black_hole_disaster'].includes(target.id)) {
+                rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
+            }
+            if (target.id === 'mist_beast' && (target.mistBodyTurns || 0) > 0) {
+                const mbThresh = Math.max(1, Math.round((target.hit || 250) * 0.5 * getMonsterSkillLevel(target)));
+                if (rem <= mbThresh) {
+                    addBattleLog(battle, `🌫️ 【雾兽】触发【雾身】，完全免疫了 ${rem} 点伤害（阈值 ${mbThresh}）！`);
+                    return 0;
+                }
+                rem = Math.max(1, rem - mbThresh);
+            }
+            if (target.id === 'trisolaris_hero' && target.trisolarisEra === 'chaotic') {
                 rem = Math.max(1, clampSafeCombatVal(rem * 0.50));
             }
             // 【战神】军团减伤(最高50%) / 【战将】军队减伤(最高30%)
@@ -4018,8 +4611,23 @@
 
             const isInfDamageDummy = target.id === 'damage_dummy' && state.run && state.run.floor === 4;
             const isSandboxMonLock = !!(state.run && state.run.isCustomSandbox && state.run.customMonsterGodMode);
+            const isFirstMeetCocoon = !!(target.id === 'info_cocoon_calamity' && battle.isInfoCocoonFirstMeet);
             const actualHpLost = (target.id === 'damage_dummy' || isSandboxMonLock) ? rem : Math.min(target.hp, rem);
-            target.hp = isInfDamageDummy ? 999999999999 : (isSandboxMonLock ? Math.max(1, target.maxHp) : Math.max(0, target.hp - rem));
+            target.hp = isInfDamageDummy ? 999999999999 : (isSandboxMonLock ? Math.max(1, target.maxHp) : Math.max(isFirstMeetCocoon ? 1 : 0, target.hp - rem));
+            if (rem > 0 && !battle._inVirtualSplash) {
+                const vps = getAliveMonsters(battle).filter(v => v.id === 'virtual_person' && v.uid !== target.uid);
+                if (vps.length > 0) {
+                    battle._inVirtualSplash = true;
+                    try {
+                        vps.forEach(vp => {
+                            vp.hp = Math.max(0, vp.hp - rem);
+                            if (vp.hp <= 0) checkMonsterDeathOrPhase(battle, vp);
+                        });
+                    } finally {
+                        battle._inVirtualSplash = false;
+                    }
+                }
+            }
             // 【战争】技能【战争罪】：首次受到致命攻击回复 30% 最大生命并获得 1 回合 50% 减伤
             if (target.id === 'war_calamity' && target.hp <= 0 && !target.warCrimeUsed) {
                 target.warCrimeUsed = true;
@@ -4339,6 +4947,14 @@
                 const pDestiny = p.classId === 'destiny_master' ? 1 : 0;
                 const skillDodgeArr = [];
                 if (target.id === 'time_abandoned' || target.id === 'time_walker') skillDodgeArr.push(100);
+                if (target.id === 'mist_man' || target.id === 'mist_beast') skillDodgeArr.push(30);
+                if ((target.mistFormTurns || 0) > 0) skillDodgeArr.push(30);
+                if (target.id === 'mist_beast' && (target.beastInstinctTurns || 0) > 0) {
+                    skillDodgeArr.push(30 + Math.floor(getMonsterSkillLevel(target) / 10) * 10);
+                }
+                if (target.id === 'info_cocoon_calamity' && !isInfoCocoonFullyUnlocked()) {
+                    skillDodgeArr.push(100);
+                }
                 // 世界意识：被动无视命中闪避，若技能按闪避判断则按 50% 闪避
                 let hitRes;
                 if (target.id === 'world_consciousness') {
@@ -4358,6 +4974,9 @@
                         const wdDmg = inflictDirectDamageToMonster(battle, target, Math.max(1, Math.round(d.hit * 10)));
                         addBattleLog(battle, `⚡ 被动【我定】触发！【${target.name}】闪避反受 命中×10 = ${wdDmg} 点伤害！`);
                         checkMonsterDeathOrPhase(battle, target);
+                    }
+                    if (target.id === 'info_cocoon_calamity' && target.hp > 0 && !isInfoCocoonFullyUnlocked()) {
+                        target.nextRoundBonusActs = (target.nextRoundBonusActs || 0) + 1;
                     }
                     if (target.id === 'time_abandoned' && target.hp > 0) {
                         target.timeAttackPct = (target.timeAttackPct || 0) + 10;
@@ -4867,13 +5486,13 @@
         }
 
 
-        function playerDoBasicAttack() {
+        function playerDoBasicAttack(bypassInfoDelay = false) {
 
             const run = state.run;
 
             const battle = run.battle;
 
-            if (!battle || battle.isEnemyTurnAnimating || getTotalFriendlyActionsLeft(battle) <= 0) return;
+            if (!battle || (!bypassInfoDelay && (battle.isEnemyTurnAnimating || getTotalFriendlyActionsLeft(battle) <= 0))) return;
 
 
             autoSelectNextAvailableActor(battle);
@@ -4881,6 +5500,15 @@
             let target = getValidTargetMonster(battle);
 
             if (!target || !canTargetMonster(battle, target)) return;
+
+            if (!bypassInfoDelay && battle.infoCocoonActive && battle.activeActorUid === 'player' && battle.playerActionsLeft > 0) {
+                if (!Array.isArray(battle.infoCocoonDelayedQueue)) battle.infoCocoonDelayedQueue = [];
+                battle.infoCocoonDelayedQueue.push({ type: 'basic' });
+                battle.playerActionsLeft = Math.max(0, battle.playerActionsLeft - 1);
+                addBattleLog(battle, `🌫️ 【信息差】你的普攻指令落入迷雾，将在下回合生效！`);
+                consumeFriendlyAction();
+                return;
+            }
 
 
             if (battle.activeActorUid !== 'player') {
@@ -5070,7 +5698,7 @@
             const baseGap = state.battleSpeed === 99 ? 14 : (state.battleSpeed === 4 ? 38 : (state.battleSpeed === 2 ? 75 : 140));
             const gap = willKillAllBasic ? Math.max(55, Math.round(baseGap * 2.1)) : baseGap;
 
-            if (willKillAllBasic && typeof applyKillSlowMoCamera === 'function') {
+            if (willKillAllBasic && !battle._flushingInfoDelay && typeof applyKillSlowMoCamera === 'function') {
                 battle.isEnemyTurnAnimating = true;
                 battle._slowMoAlreadyPlayed = true;
                 applyKillSlowMoCamera(true);
@@ -5098,7 +5726,7 @@
                 );
             }, 30);
 
-            if (willKillAllBasic) {
+            if (willKillAllBasic && !battle._flushingInfoDelay) {
                 const settleDelay = state.battleSpeed === 99
                     ? Math.max(120, hitDmgs.length * gap + 80)
                     : Math.max(520, hitDmgs.length * gap + 320);
@@ -5112,10 +5740,10 @@
                 consumeFriendlyAction();
             }
         }
-        function playerDoSkill(skillId, forcedSide = null) {
+        function playerDoSkill(skillId, forcedSide = null, bypassInfoDelay = false) {
             const run = state.run;
             const battle = run.battle;
-            if (!battle || battle.isEnemyTurnAnimating || battle.playerActionsLeft <= 0) {
+            if (!battle || (!bypassInfoDelay && (battle.isEnemyTurnAnimating || battle.playerActionsLeft <= 0))) {
                 if (battle && !battle.isEnemyTurnAnimating) showToast('角色本体当前没有剩余行动次数，无法释放角色技能！');
                 return;
             }
@@ -5130,6 +5758,14 @@
             const d = getCombatPlayerStats(battle);
             const sk = p.learnedSkills.find(s => s.id === skillId);
             if (!sk) return;
+            if (!bypassInfoDelay && battle.infoCocoonActive && battle.playerActionsLeft > 0) {
+                if (!Array.isArray(battle.infoCocoonDelayedQueue)) battle.infoCocoonDelayedQueue = [];
+                battle.infoCocoonDelayedQueue.push({ type: 'skill', skillId, forcedSide });
+                battle.playerActionsLeft = Math.max(0, battle.playerActionsLeft - 1);
+                addBattleLog(battle, `🌫️ 【信息差】你的技能指令落入迷雾，将在下回合生效！`);
+                consumeFriendlyAction();
+                return;
+            }
             if (cfg) {
                 const isPrecP = isPrecisionPlayer(p);
                 if (!isPrecP && isPrecisionExclusiveSkill(skillId)) {
@@ -7209,8 +7845,58 @@
             }
         }
 
+        function resolvePlayerEnemyFiveElements(battle, sourceMonster) {
+            if (!battle || !state.run || !state.run.player) return;
+            const p = state.run.player;
+            if ((battle.playerMetalStacks || 0) >= 5) {
+                const cnt = Math.floor(battle.playerMetalStacks / 5);
+                battle.playerMetalStacks -= cnt * 5;
+                battle.playerMetalVulnTurns = Math.max(battle.playerMetalVulnTurns || 0, 2);
+                addBattleLog(battle, `⚔️ 天体【金】满 5 层引爆（×${cnt}）：你陷入 2 回合【金易伤】（受到伤害 +30%）！`);
+            }
+            if ((battle.playerWoodStacks || 0) >= 5) {
+                const cnt = Math.floor(battle.playerWoodStacks / 5);
+                battle.playerWoodStacks -= cnt * 5;
+                const healTarget = (sourceMonster && sourceMonster.hp > 0) ? sourceMonster : getAliveMonsters(battle)[0];
+                if (healTarget) {
+                    const healAmt = Math.max(1, Math.round(healTarget.maxHp * 0.10 * cnt));
+                    const missing = Math.max(0, healTarget.maxHp - healTarget.hp);
+                    const actualHeal = Math.min(missing, healAmt);
+                    const overflowShield = Math.max(0, healAmt - actualHeal);
+                    healTarget.hp += actualHeal;
+                    if (overflowShield > 0) healTarget.shield = (healTarget.shield || 0) + overflowShield;
+                    addBattleLog(battle, `🌿 天体【木】满 5 层引爆（×${cnt}）：【${healTarget.name}】回复 ${actualHeal} 生命${overflowShield > 0 ? `并转化 ${overflowShield} 护盾` : ''}！`);
+                }
+            }
+            if ((battle.playerWaterStacks || 0) >= 5) {
+                const cnt = Math.floor(battle.playerWaterStacks / 5);
+                battle.playerWaterStacks -= cnt * 5;
+                battle.playerActionDebt = (battle.playerActionDebt || 0) + 3 * cnt;
+                addBattleLog(battle, `💧 天体【水】满 5 层引爆（×${cnt}）：你下回合行动次数 -${3 * cnt}！`);
+            }
+            if ((battle.playerEnemyFireStacks || 0) >= 5) {
+                const cnt = Math.floor(battle.playerEnemyFireStacks / 5);
+                battle.playerEnemyFireStacks -= cnt * 5;
+                const baseAtk = (sourceMonster && sourceMonster.atk) ? sourceMonster.atk : 500;
+                const fireTrueDmg = Math.max(1, Math.round(baseAtk * 0.5 * cnt));
+                const actFire = applyIncomingDamageToPlayer(battle, fireTrueDmg, null, false);
+                addBattleLog(battle, `🔥 天体【火】满 5 层引爆（×${cnt}）：对你造成 ${actFire} 点真伤！`);
+            }
+            if ((battle.playerEarthStacks || 0) >= 5) {
+                const cnt = Math.floor(battle.playerEarthStacks / 5);
+                battle.playerEarthStacks -= cnt * 5;
+                const dNow = getCombatPlayerStats(battle);
+                const defPen = Math.max(1, Math.round(dNow.def * 0.20 * cnt));
+                battle.playerDefPenalty = (battle.playerDefPenalty || 0) + defPen;
+                addBattleLog(battle, `🪨 天体【土】满 5 层引爆（×${cnt}）：震碎你的防御 -${defPen}！`);
+            }
+        }
+
         function applyIncomingDamageToPlayer(battle, dmg, attackerMonster, isAoeHit = false) {
             const p = state.run.player;
+            if (dmg > 0 && (battle.playerMetalVulnTurns || 0) > 0) {
+                dmg = Math.max(1, Math.round(dmg * 1.30));
+            }
             const guardianSk = p.learnedSkills.find(s => s.id === 'guardian_passive');
             // 堡垒【绝望之盾】：受击（含0伤/护盾吸收）回复最大生命百分比
             if (attackerMonster && battle.despairShieldTurns > 0 && (battle.despairShieldHealPct || 0) > 0) {
@@ -8141,6 +8827,7 @@
             }
 
             if (checkAllMonstersCleared(battle)) return;
+            if (battle._flushingInfoDelay) return;
 
             autoSelectNextAvailableActor(battle);
 
@@ -8166,6 +8853,17 @@
         function checkMonsterDeathOrPhase(battle, m, killedByPlagueDot = false) {
             if (!state.run || !state.run.player) return;
             const p = state.run.player;
+
+            if (battle && battle.isInfoCocoonFirstMeet && m.id === 'info_cocoon_calamity' && m.hp <= 0) {
+                m.hp = 1;
+                return;
+            }
+            if (m.hp <= 0 && !m.escaped && m.id === 'info_cocoon_calamity' && battle && battle.infoCocoonActive) {
+                if (!getAliveMonsters(battle).some(x => x.id === 'info_cocoon_calamity')) {
+                    battle.infoCocoonActive = false;
+                    addBattleLog(battle, `🌫️ 【信息茧房】已崩解，视野遮蔽与【信息差】延迟解除！`);
+                }
+            }
 
             if (m.hasGhostBody && m.hp <= 0 && m.mp > 0) {
                 m.hp = 1;
@@ -8228,7 +8926,53 @@
                     applyIncomingDamageToPlayer(battle, boomD, m, false);
                     addBattleLog(battle, `💥 【战奴】触发【同归于尽】，对你造成 ${boomD} 点伤害！`);
                 }
-                // 【恒星】被动【凋零】与【十日凌天】全灭触发
+                if (m.id === 'gravity_chaos_disaster') {
+                    const formIdMap = { meteorite: 'meteorite_elite', satellite: 'satellite_boss', planet: 'planet_boss', star: 'gravity_star_hero' };
+                    const sameId = formIdMap[m.gravityForm || 'meteorite'];
+                    const sameUnit = getAliveMonsters(battle).find(x => x.id === sameId && x.uid !== m.uid);
+                    if (sameUnit) {
+                        sameUnit._evolvedAway = true;
+                        sameUnit.hp = 0;
+                        m.hp = m.maxHp;
+                        addBattleLog(battle, `🌌 【引力缭乱】触发【同态坍缩】：献祭场上【${sameUnit.name}】满血复活！`);
+                        return;
+                    }
+                    if (m.gravityForm === 'meteorite' && !getAliveMonsters(battle).some(x => x.id === 'meteorite_elite') && (m.massStacks || 0) > 0) {
+                        const spent = m.massStacks;
+                        m.massStacks = 0;
+                        m.hp = m.maxHp;
+                        addBattleLog(battle, `☄️ 【引力缭乱·陨石】消耗全部 ${spent} 层质量复活！`);
+                        return;
+                    }
+                    if ((m.massStacks || 0) > 0) {
+                        const loss = Math.min(m.massStacks, Math.max(1, Math.ceil(m.massStacks * 0.25)));
+                        m.massStacks -= loss;
+                        syncGravityChaosForm(battle, m, true);
+                        m.hp = Math.max(1, Math.round(m.maxHp * 0.30));
+                        addBattleLog(battle, `🌌 【引力缭乱】触发【质量永恒】：质量未归零（剩余 ${m.massStacks} 层），强行维持存在！`);
+                        return;
+                    }
+                }
+                if (!m._evolvedAway && m.id === 'planet_boss' && (m.massStacks || 0) >= 15) {
+                    m.massStacks -= 15;
+                    m.hp = m.maxHp;
+                    addBattleLog(battle, `🪐 【行星】消耗 15 层质量满血复活（剩余质量 ${m.massStacks} 层）！`);
+                    return;
+                }
+                if (!m._evolvedAway && m.id === 'gravity_star_hero' && (m.massStacks || 0) >= 50) {
+                    m.massStacks -= 50;
+                    m.hp = m.maxHp;
+                    addBattleLog(battle, `⭐ 【恒星】消耗 50 层质量满血复活（剩余质量 ${m.massStacks} 层）！`);
+                    return;
+                }
+                if (m.id === 'info_cocoon_calamity') {
+                    battle.monsters.forEach(sub => {
+                        if (sub.uid !== m.uid && sub.id === 'virtual_person' && sub.hp > 0) {
+                            sub.hp = 0;
+                            sub.virtualReviveTimer = 0;
+                        }
+                    });
+                }
                 if (m.id === 'star_hero') {
                     if ((battle.playerHighTempStacks || 0) > 0 && p.hp > 0) {
                         const _dStar = getCombatPlayerStats(battle);
@@ -8236,7 +8980,7 @@
                         const rawHt = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi || 100) * 0.10 * battle.playerHighTempStacks));
                         const htDmg = calcDamageWithDefense(rawHt, _effDefStar, false, 1.0);
                         if (htDmg > 0) applyIncomingDamageToPlayer(battle, htDmg, null);
-                        addBattleLog(battle, `☀️ 【恒星】触发【凋零】：引动你身上的 ${battle.playerHighTempStacks} 层【高温】，造成 ${htDmg} 点伤害！`);
+                        addBattleLog(battle, `☀️ 【太阳】触发【凋零】：引动你身上的 ${battle.playerHighTempStacks} 层【高温】，造成 ${htDmg} 点伤害！`);
                     }
                     const remStars = getAliveMonsters(battle).filter(x => x.id === 'star_hero' && x.uid !== m.uid);
                     if (remStars.length === 0 && !battle.starAllDeadTriggered) {
@@ -8247,7 +8991,7 @@
                         } else {
                             battle.playerHypoStacks = (battle.playerHypoStacks || 0) + 10 + (battle.playerHighTempStacks || 0);
                             battle.playerHighTempStacks = 0;
-                            addBattleLog(battle, `❄️ 【十日凌天】10 颗恒星全部陨落！施加 10 层【失温】并将所有【高温】转为【失温】（当前 ${battle.playerHypoStacks} 层）！`);
+                            addBattleLog(battle, `❄️ 【十日凌天】10 颗太阳全部陨落！施加 10 层【失温】并将所有【高温】转为【失温】（当前 ${battle.playerHypoStacks} 层）！`);
                         }
                     }
                 }
@@ -8483,6 +9227,45 @@
             }
             if (m.hp <= 0 && !m.escaped && !m._deathEffectsDone) {
                 m._deathEffectsDone = true;
+                getAliveMonsters(battle).forEach(st => {
+                    if (st.id === 'gravity_star_hero' && st.uid !== m.uid) addCelestialMass(battle, st, 1, 'death_absorb');
+                });
+                if (m.id === 'virtual_person') {
+                    m.virtualReviveTimer = 2;
+                    battle.infoCocoonCorpseCount = (battle.infoCocoonCorpseCount || 0) + 1;
+                    if (battle.infoCocoonCorpseCount > 100 && getAliveMonsters(battle).some(x => x.id === 'info_cocoon_calamity')) {
+                        handlePlayerDefeated('info_cocoon_calamity');
+                        return;
+                    }
+                }
+                if (m.id === 'civilization_boss') {
+                    if (getAliveMonsters(battle).some(x => x.uid === m.parentPlanetUid)) {
+                        m.civReviveTimer = 2;
+                    }
+                }
+                if (!m._evolvedAway && m.id === 'meteorite_elite') {
+                    const gcSat = getAliveMonsters(battle).find(x => x.id === 'gravity_chaos_disaster' && x.gravityForm === 'satellite');
+                    if (gcSat) {
+                        addCelestialMass(battle, gcSat, 1, 'meteorite_gain');
+                    } else {
+                        const allies = getAliveMonsters(battle).filter(x => x.uid !== m.uid);
+                        if (allies.length > 0) addCelestialMass(battle, allies[Math.floor(Math.random() * allies.length)], 1, 'meteorite_death');
+                    }
+                }
+                if (!m._evolvedAway && m.id === 'satellite_boss') {
+                    summonMeteorites(battle, m.level, 2, m);
+                }
+                if (!m._evolvedAway && m.id === 'planet_boss') {
+                    summonMeteorites(battle, m.level, 5, m);
+                    battle.monsters.forEach(cv => {
+                        if (cv.id === 'civilization_boss' && cv.parentPlanetUid === m.uid && cv.hp > 0) {
+                            cv.hp = 0; cv.civReviveTimer = 0;
+                        }
+                    });
+                }
+                if (!m._evolvedAway && m.id === 'gravity_star_hero') {
+                    summonMeteorites(battle, m.level, 10, m);
+                }
                 const plagueAlive = getAliveMonsters(battle).some(x => x.id === 'plague_calamity');
                 const blindAlive = getAliveMonsters(battle).some(x => x.id === 'blind_follow_calamity');
                 if (plagueAlive || blindAlive) {
@@ -9683,7 +10466,8 @@
                     await combatSleep(240); continue;
                 }
 
-           const hitRes = checkPlayerDodgeAndReact(battle, m);
+           const isSureHitEnemy = (m.id === 'mist_man' || m.id === 'mist_beast' || m.id === 'info_cocoon_calamity' || getAliveMonsters(battle).some(x => x.id === 'trisolaris_hero'));
+           const hitRes = isSureHitEnemy ? { isDodged: false, dmgMult: 1.0, tag: '' } : checkPlayerDodgeAndReact(battle, m);
 
                 let critMult = 1.0;
                 let critTag = '';
@@ -10218,6 +11002,233 @@
                             const actGe = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.def, effDef, false, finalHitMult), m);
                             addBattleLog(battle, `⚔️ 【战将】冲锋对你造成 ${actGe} 点伤害！`);
                         }
+                    } else if (m.id === 'mist_man') {
+                        const mHit = Math.max(1, m.hit || 90);
+                        const mpCost = getMonsterSkillMpCost(m);
+                        const isAoeM = (m.mistFormTurns || 0) > 0;
+                        const effDefUse = isAoeM ? 0 : effDef;
+                        if (m.intentType === 'buff' && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            m.mistFormTurns = 3;
+                            addBattleLog(battle, `🌫️ 【迷雾人】释放【雾化】：3回合闪避+30%，攻击变为全体且无视防御！`);
+                        } else if (m.intentType === 'debuff' && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            battle.playerMistMarkTurns = 3;
+                            addBattleLog(battle, `🌫️ 【迷雾人】释放【迷雾印记】：3回合内你每回合行动次数 -1！`);
+                        } else if (m.intentType === 'atk_skill' && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            const rawOp = Math.round(mHit * (1 + Math.max(0, skillLv - 1)));
+                            const actOp = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawOp, effDefUse, false, 1.0), m, isAoeM);
+                            if (isAoeM) getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - rawOp); });
+                            addBattleLog(battle, `🌫️ 【迷雾人】释放【基本操作 Lv.${skillLv}】（无视闪避隐身）：对你造成 ${actOp} 点伤害！`);
+                        } else {
+                            const actWk = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(mHit, effDefUse, false, 1.0), m, isAoeM);
+                            if (isAoeM) getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - mHit); });
+                            addBattleLog(battle, `🌫️ 【迷雾人】发动【雾击】，对你造成 ${actWk} 点伤害！`);
+                        }
+                    } else if (m.id === 'mist_beast') {
+                        const bHit = Math.max(1, m.hit || 250);
+                        const mpCost = getMonsterSkillMpCost(m);
+                        if (m.intentType === 'buff' && m.intent.includes('野兽本能') && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            m.beastInstinctTurns = 3 + Math.max(0, skillLv - 1);
+                            recalcMonstersDynamicStats(battle);
+                            addBattleLog(battle, `🐺 【雾兽】释放【野兽本能 Lv.${skillLv}】（${m.beastInstinctTurns}回合）：闪避与命中大幅飙升！`);
+                        } else if (m.intentType === 'buff' && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            m.mistBodyTurns = 2;
+                            addBattleLog(battle, `🌫️ 【雾兽】释放【雾身 Lv.${skillLv}】（2回合）：免疫/减免低额伤害！`);
+                        } else if (m.intentType === 'atk_skill' && m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            const hits = 1 + Math.floor(skillLv / 5);
+                            const perHit = Math.round(bHit * (2 + Math.max(0, skillLv - 1)));
+                            let sumMb = 0;
+                            for (let hi = 0; hi < hits; hi++) {
+                                sumMb += applyIncomingDamageToPlayer(battle, perHit, m, false);
+                            }
+                            addBattleLog(battle, `🐺 【雾兽】释放【雾噬 Lv.${skillLv}】(${hits}段·无视防御减伤)：共造成 ${sumMb} 点伤害！`);
+                        } else {
+                            const actBw = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(bHit, effDef, false, 1.0), m, false);
+                            addBattleLog(battle, `🐺 【雾兽】发动【雾击】，对你造成 ${actBw} 点伤害！`);
+                        }
+                    } else if (m.id === 'info_cocoon_calamity') {
+                        const perHit = Math.max(1, calcDamageWithDefense(m.atk || 200, effDef, false, 1.0));
+                        const totalDeal = perHit * 2;
+                        battle.infoCocoonHiddenDmg = (battle.infoCocoonHiddenDmg || 0) + totalDeal;
+                        const totalPlayerPool = (p.hp || 0) + (battle.playerShield || 0) + (battle.manaShieldVal || 0) + (battle.bloodShield || 0);
+                        if (battle.infoCocoonHiddenDmg >= totalPlayerPool) {
+                            const burst = battle.infoCocoonHiddenDmg;
+                            battle.infoCocoonHiddenDmg = 0;
+                            applyIncomingDamageToPlayer(battle, burst, m, false);
+                        }
+                    } else if (m.id === 'virtual_person') {
+                        const vpDmg = calcDamageWithDefense(Math.max(1, m.atk || 10), effDef, false, finalHitMult);
+                        applyIncomingDamageToPlayer(battle, vpDmg, m, false);
+                    } else if (m.id === 'gravity_chaos_disaster') {
+                        const tideCost = Math.max(1, Math.round(m.maxMp * 0.10));
+                        if (getAliveMonsters(battle).length < 10 && m.mp >= tideCost) {
+                            m.mp -= tideCost;
+                            const multS = (m.gravityForm === 'meteorite' || m.gravityForm === 'star') ? 2 : 1;
+                            for (let ti = 0; ti < 5; ti++) {
+                                summonMeteorites(battle, m.level, 1 * multS, m);
+                                if (Math.random() < 0.20 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('satellite_boss', m.level, 1.0, true));
+                                if (Math.random() < 0.10 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('planet_boss', m.level, 1.0, true));
+                                if (Math.random() < 0.05 && getAliveMonsters(battle).length < 60) battle.monsters.push(createMonsterInstance('gravity_star_hero', m.level, 1.0, true));
+                            }
+                            addBattleLog(battle, `🌊 天灾【引力缭乱】释放【引力潮汐】：连续触发 5 次【引力捕捉】！`);
+                        } else if (m.gravityForm === 'meteorite') {
+                            const gcDmg = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                            battle.playerEarthStacks = (battle.playerEarthStacks || 0) + 1;
+                            const gotMetal = Math.random() < 0.10;
+                            if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                            addBattleLog(battle, `☄️ 【引力缭乱·陨石态】撞击造成 ${gcDmg} 点伤害并叠加 1 层【土】${gotMetal ? '+1 层【金】' : ''}！`);
+                        } else if (m.gravityForm === 'satellite') {
+                            const mets = getAliveMonsters(battle).filter(x => x.id === 'meteorite_elite');
+                            battle.playerWoodStacks = (battle.playerWoodStacks || 0) + 1;
+                            const gotMetal = Math.random() < 0.10;
+                            if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                            if (mets.length > 0) {
+                                const rawPg = Math.max(1, Math.round(mets.length * ((m.massStacks || 5) / 5) * m.atk));
+                                mets.forEach(mt => { mt.hp = 0; checkMonsterDeathOrPhase(battle, mt); });
+                                const actPg = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawPg, effDef, false, finalHitMult), m);
+                                addBattleLog(battle, `🛰️ 【引力缭乱·卫星态】粉碎 ${mets.length} 颗陨石造成 ${actPg} 点伤害并叠 1 层【木】${gotMetal ? '+1 层【金】' : ''}！`);
+                            } else {
+                                const actSat = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                                addBattleLog(battle, `🛰️ 【引力缭乱·卫星态】轨道撞击造成 ${actSat} 点伤害并叠 1 层【木】${gotMetal ? '+1 层【金】' : ''}！`);
+                            }
+                        } else if (m.gravityForm === 'planet') {
+                            const actPl = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                            battle.playerWaterStacks = (battle.playerWaterStacks || 0) + 1;
+                            const gotMetal = Math.random() < 0.10;
+                            if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                            const sats = getAliveMonsters(battle).filter(x => x.id === 'satellite_boss');
+                            let satFollow = 0;
+                            if (sats.length > 0) {
+                                const pickSat = sats[Math.floor(Math.random() * sats.length)];
+                                satFollow = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(pickSat.atk, effDef, false, 1.0), pickSat);
+                                battle.playerWoodStacks = (battle.playerWoodStacks || 0) + 1;
+                            }
+                            addBattleLog(battle, `🪐 【引力缭乱·行星态】引力冲击造成 ${actPl} 点伤害（叠【水】${gotMetal ? '+【金】' : ''}）${satFollow > 0 ? `，联动【卫星】追击 ${satFollow} 点` : ''}！`);
+                        } else if (m.gravityForm === 'star') {
+                            addCelestialMass(battle, m, -5, 'star_action');
+                            const actSt = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                            battle.playerEnemyFireStacks = (battle.playerEnemyFireStacks || 0) + 1;
+                            let plFollow = 0;
+                            getAliveMonsters(battle).filter(x => x.id === 'planet_boss').slice(0, 3).forEach(pl => {
+                                plFollow += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(pl.atk, effDef, false, 1.0), pl);
+                                battle.playerWaterStacks = (battle.playerWaterStacks || 0) + 1;
+                            });
+                            addBattleLog(battle, `⭐ 【引力缭乱·恒星态】释放耀斑（质量-5，叠【火】）造成 ${actSt} 点伤害${plFollow > 0 ? `，牵引行星联动追击 ${plFollow} 点` : ''}！`);
+                        } else {
+                            const gcDmg = calcDamageWithDefense(Math.max(1, m.atk * (1 + Math.min(5, (m.massStacks || 1) * 0.05))), effDef, false, finalHitMult);
+                            const actGc = applyIncomingDamageToPlayer(battle, gcDmg, m, false);
+                            addBattleLog(battle, `🌌 【${m.name}】发动引力坍缩打击，对你造成 ${actGc} 点伤害！`);
+                        }
+                        resolvePlayerEnemyFiveElements(battle, m);
+                    } else if (m.id === 'meteorite_elite') {
+                        const metDmg = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                        battle.playerEarthStacks = (battle.playerEarthStacks || 0) + 1;
+                        const gotMetal = Math.random() < 0.10;
+                        if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                        addBattleLog(battle, `☄️ 【陨石】撞击造成 ${metDmg} 点伤害并叠加 1 层【土】${gotMetal ? '+1 层【金】' : ''}！`);
+                        resolvePlayerEnemyFiveElements(battle, m);
+                    } else if (m.id === 'satellite_boss') {
+                        const mets = getAliveMonsters(battle).filter(x => x.id === 'meteorite_elite');
+                        battle.playerWoodStacks = (battle.playerWoodStacks || 0) + 1;
+                        const gotMetal = Math.random() < 0.10;
+                        if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                        if (m.intentType === 'atk_skill' && m.intent.includes('自曝') && (m.massStacks || 0) >= 5) {
+                            addCelestialMass(battle, m, -5, 'self_expose');
+                            getAliveMonsters(battle).forEach(pl => { if (pl.id === 'planet_boss') addCelestialMass(battle, pl, 5, 'absorb_expose'); });
+                            let sumEx = 0;
+                            mets.forEach(mt => {
+                                sumEx += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.max(1, (mt.massStacks || 1) * mt.atk), effDef, false, 1.0), mt);
+                                addCelestialMass(battle, mt, -1, 'pulled');
+                            });
+                            summonMeteorites(battle, m.level, 2, m);
+                            addBattleLog(battle, `💥 【卫星】释放【自曝】：消耗 5 质量强行引爆 ${mets.length} 颗陨石造成 ${sumEx} 点伤害（叠【木】${gotMetal ? '+【金】' : ''}），并召唤 2 颗新陨石！`);
+                        } else if (mets.length > 0) {
+                            const rawPg = Math.max(1, Math.round(mets.length * ((m.massStacks || 5) / 5) * m.atk));
+                            mets.forEach(mt => { mt.hp = 0; checkMonsterDeathOrPhase(battle, mt); });
+                            const actPg = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawPg, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `🛰️ 【卫星】触发【行星守护者】：粉碎 ${mets.length} 颗陨石对你造成 ${actPg} 点伤害（叠【木】${gotMetal ? '+【金】' : ''}）！`);
+                        } else {
+                            const actSat = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `🛰️ 【卫星】轨道撞击对你造成 ${actSat} 点伤害（叠【木】${gotMetal ? '+【金】' : ''}）！`);
+                        }
+                        resolvePlayerEnemyFiveElements(battle, m);
+                    } else if (m.id === 'planet_boss') {
+                        const actPl = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                        battle.playerWaterStacks = (battle.playerWaterStacks || 0) + 1;
+                        const civ = getAliveMonsters(battle).find(c => c.id === 'civilization_boss' && c.parentPlanetUid === m.uid);
+                        const gotMetal = civ ? true : (Math.random() < 0.10);
+                        if (gotMetal) battle.playerMetalStacks = (battle.playerMetalStacks || 0) + 1;
+                        let civFollow = 0;
+                        if (civ && (m.techStacks || 0) > 0) {
+                            civFollow = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.techStacks * civ.atk, effDef, false, 1.0), civ);
+                        }
+                        const sats = getAliveMonsters(battle).filter(x => x.id === 'satellite_boss');
+                        let satFollow = 0;
+                        if (sats.length > 0) {
+                            const pickSat = sats[Math.floor(Math.random() * sats.length)];
+                            satFollow = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(pickSat.atk, effDef, false, 1.0), pickSat);
+                            battle.playerWoodStacks = (battle.playerWoodStacks || 0) + 1;
+                        }
+                        addBattleLog(battle, `🪐 【行星】引力冲击造成 ${actPl} 点伤害（叠【水】${gotMetal ? '+【金】' : ''}）${civFollow > 0 ? `，【文明·母星】追击 ${civFollow} 点` : ''}${satFollow > 0 ? `，联动【卫星】追击 ${satFollow} 点` : ''}！`);
+                        resolvePlayerEnemyFiveElements(battle, m);
+                    } else if (m.id === 'civilization_boss') {
+                        const par = getAliveMonsters(battle).find(x => x.uid === m.parentPlanetUid);
+                        const tStacks = par ? (par.techStacks || 1) : 1;
+                        const cCost = Math.max(1, Math.round(m.maxMp * 0.50));
+                        if (m.mp >= cCost) {
+                            m.mp -= cCost;
+                            const rawTech = Math.max(1, tStacks * m.atk);
+                            const actTech = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawTech, effDef, false, 1.0), m, true);
+                            getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - rawTech); });
+                            addBattleLog(battle, `🏛️ 【文明】释放【科技的力量】（无视闪避·全体）：造成 ${actTech} 点伤害！`);
+                        } else {
+                            const actCv = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                            addBattleLog(battle, `🏛️ 【文明】发动打击，对你造成 ${actCv} 点伤害！`);
+                        }
+                    } else if (m.id === 'gravity_star_hero') {
+                        addCelestialMass(battle, m, -5, 'star_action');
+                        const actSt = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, finalHitMult), m);
+                        battle.playerEnemyFireStacks = (battle.playerEnemyFireStacks || 0) + 1;
+                        let plFollow = 0;
+                        getAliveMonsters(battle).filter(x => x.id === 'planet_boss').slice(0, 3).forEach(pl => {
+                            plFollow += applyIncomingDamageToPlayer(battle, calcDamageWithDefense(pl.atk, effDef, false, 1.0), pl);
+                            battle.playerWaterStacks = (battle.playerWaterStacks || 0) + 1;
+                        });
+                        if (!getAliveMonsters(battle).some(x => x.id === 'satellite_boss')) {
+                            getAliveMonsters(battle).filter(x => x.id === 'meteorite_elite').slice(0, 3).forEach(mt => {
+                                applyIncomingDamageToPlayer(battle, calcDamageWithDefense(Math.max(1, (mt.massStacks || 1) * mt.atk), effDef, false, 1.0), mt);
+                                addCelestialMass(battle, mt, -1, 'pulled');
+                            });
+                        }
+                        addBattleLog(battle, `⭐ 【恒星】释放【太阳耀斑】（质量-5，剩余 ${m.massStacks} 层，叠【火】），对你造成 ${actSt} 点伤害${plFollow > 0 ? `，牵引行星联动追击 ${plFollow} 点` : ''}！`);
+                        resolvePlayerEnemyFiveElements(battle, m);
+                    } else if (m.id === 'trisolaris_hero') {
+                        const mpCost = getMonsterSkillMpCost(m);
+                        if (m.mp >= mpCost) {
+                            m.mp -= mpCost;
+                            const rawDrop = clampSafeCombatVal(Math.max(1, (m.techStacks || 1) * m.atk));
+                            const actDrop = applyIncomingDamageToPlayer(battle, rawDrop, m, false);
+                            addBattleLog(battle, `💧 【三体文明】发射【水滴】（科技 ${m.techStacks} 层·无视防御/闪避）：对你造成 ${actDrop} 点穿透伤害！`);
+                        } else {
+                            const actTri = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk, effDef, false, 1.0), m);
+                            addBattleLog(battle, `🛸 【三体文明】发动打击，对你造成 ${actTri} 点伤害！`);
+                        }
+                    } else if (m.id === 'neutron_star_hero') {
+                        const rawNs = clampSafeCombatVal(m.atk * 2);
+                        const actNs = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(rawNs, effDef, false, finalHitMult), m, true);
+                        getAliveSummons(battle).forEach(s => { s.hp = Math.max(0, s.hp - rawNs); });
+                        addBattleLog(battle, `💫 【中子星】触发【扭曲空间】：对敌方全体造成 ${actNs} 点伤害！`);
+                    } else if (m.id === 'black_hole_disaster') {
+                        addBattleLog(battle, `🕳️ 天灾【黑洞】视界吞噬！敌方全体瞬间归零！`);
+                        getAliveSummons(battle).forEach(s => { s.hp = 0; });
+                        p.hp = 0;
+                        handlePlayerDefeated('black_hole_disaster');
+                        return;
                     } else if (m.id === 'war_slave_elite') {
                         // 战奴速度 0 无主动行动
                     } else if (m.id === 'plate_tectonics_disaster') {
@@ -10352,21 +11363,21 @@
                         if (m.intentType === 'atk_skill' && (battle.playerHighTempStacks || 0) > 0) {
                             const fDmg = Math.max(1, Math.round(battle.playerHighTempStacks * m.spi));
                             const actual = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(fDmg, effDef, false, finalHitMult), m);
-                            addBattleLog(battle, `☀️ 【恒星】释放【恒星耀斑】（${battle.playerHighTempStacks}层高温×精神），造成 ${actual} 点伤害！`);
+                            addBattleLog(battle, `☀️ 【太阳】释放【太阳耀斑】（${battle.playerHighTempStacks}层高温×精神），造成 ${actual} 点伤害！`);
                         } else {
                             const actual = applyIncomingDamageToPlayer(battle, calcDamageWithDefense(m.atk || m.spi, effDef, false, finalHitMult), m);
-                            addBattleLog(battle, `☀️ 【恒星】攻击造成 ${actual} 点伤害！`);
+                            addBattleLog(battle, `☀️ 【太阳】攻击造成 ${actual} 点伤害！`);
                         }
                         if ((battle.playerHighTempStacks || 0) > 0) {
                             const rawHtTick = Math.max(1, Math.round((battle.playerHighTempSpi || m.spi) * 0.10 * battle.playerHighTempStacks));
                             const htTick = calcDamageWithDefense(rawHtTick, effDef, false, 1.0);
                             if (htTick > 0) applyIncomingDamageToPlayer(battle, htTick, null);
-                            addBattleLog(battle, `🔥 【恒星】被动【火热】引爆高温造成 ${htTick} 点伤害！`);
+                            addBattleLog(battle, `🔥 【太阳】被动【火热】引爆高温造成 ${htTick} 点伤害！`);
                         }
                         if ((battle.playerImbalanceStacks || 0) > 0 && (battle.playerHypoStacks || 0) > 0) {
                             battle.playerHighTempStacks = (battle.playerHighTempStacks || 0) + battle.playerHypoStacks;
                             battle.playerHypoStacks = 0;
-                            addBattleLog(battle, `⚖️ 【恒星】被动【打破平衡】将所有【失温】转换为【高温】（当前 ${battle.playerHighTempStacks} 层）！`);
+                            addBattleLog(battle, `⚖️ 【太阳】被动【打破平衡】将所有【失温】转换为【高温】（当前 ${battle.playerHighTempStacks} 层）！`);
                         }
                     } else if (m.id === 'starving_civilian') {
                         const richList = getAliveMonsters(battle).filter(x => x.id === 'rich_man');
@@ -11039,6 +12050,19 @@
             }
             const run = state.run;
             if (!run) return;
+            if (run.battle && run.battle.isInfoCocoonFirstMeet) {
+                state.infoCocoonFirstMeetDone = true;
+                if (!state.bestiaryStatus) state.bestiaryStatus = {};
+                if (!state.bestiaryStatus['info_cocoon_calamity'] || state.bestiaryStatus['info_cocoon_calamity'] === 'unmet') {
+                    state.bestiaryStatus['info_cocoon_calamity'] = 'met_name_only';
+                }
+                state.run = null;
+                savePersistedGameData(true);
+                showToast('🌫️ 【初见杀】你倒在了未知的【信息茧房】面前，已返回关卡选择！');
+                if (typeof switchView === 'function') switchView('view-home');
+                if (typeof renderStageList === 'function') renderStageList();
+                return;
+            }
 
             // 圣骑士【同生共死】终极保底：只要圣骑士还活着，绝不结束战斗！
             if (run.battle) {
@@ -11069,12 +12093,12 @@
             
             let killerName = '未知伤害 / 状态持续伤害';
             if (killerId && (!state.bestiaryStatus[killerId] || state.bestiaryStatus[killerId] === 'unmet')) {
-                state.bestiaryStatus[killerId] = 'defeated_by';
+                state.bestiaryStatus[killerId] = (killerId === 'info_cocoon_calamity') ? 'met_name_only' : 'defeated_by';
             }
             if (run.battle) {
                 run.battle.monsters.forEach(m => {
                     if (!state.bestiaryStatus[m.id] || state.bestiaryStatus[m.id] === 'unmet') {
-                        state.bestiaryStatus[m.id] = 'defeated_by';
+                        state.bestiaryStatus[m.id] = (m.id === 'info_cocoon_calamity') ? 'met_name_only' : 'defeated_by';
                     }
                     if (m.id === killerId) {
                         killerName = `${m.name} Lv.${m.level}（${m.tier}）`;

@@ -102,7 +102,7 @@
                 maxLevelBase: 1,
                 allowedClasses: null,
                 dropSource: '万毒金蟾（首领 20%）/ 万咒概念（英雄 50%）',
-                desc: '（全职业通用被动·不可升级）我方施加的所有 Debuff（剧毒、流血、侵蚀、蔓延、五行等）解除叠层上限。'
+                desc: '（全职业通用被动·不可升级）解除我方施加的 Debuff 叠层上限；面对【智子】锁上限时按熟练度优先级判定（【智子】等同熟练，大成/出神入化可压过）。'
             },
             strength_boost: {
                 id: 'strength_boost',

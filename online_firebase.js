@@ -56,7 +56,8 @@
                 { id: 'story_5', name: '剧情～5', weight: 15000 },
                 { id: 'epic_1', name: '史诗～1', weight: 30000 },
                 { id: 'epic_2', name: '史诗～2', weight: 60000 },
-                { id: 'epic_3', name: '史诗～3', weight: 100000 }
+                { id: 'epic_3', name: '史诗～3', weight: 100000 },
+                { id: 'epic_4', name: '史诗～4', weight: 150000 }
             ];
             const diffOrder = [
                 { id: 'easy', name: '简单', weight: 10 },
@@ -163,7 +164,12 @@
                         if (snap.exists()) {
                             const data = snap.data();
                             if (data.unlockedClasses) Object.assign(state.unlockedClasses, data.unlockedClasses);
-                            if (data.bestiaryStatus) Object.assign(state.bestiaryStatus, data.bestiaryStatus);
+                            if (data.bestiaryStatus) {
+                const _bRank = { unmet: 0, met_name_only: 1, defeated_by: 2, killed: 3 };
+                Object.entries(data.bestiaryStatus).forEach(([k, v]) => {
+                    if ((_bRank[v] || 0) > (_bRank[state.bestiaryStatus[k]] || 0)) state.bestiaryStatus[k] = v;
+                });
+            }
                             if (data.unlockedAchievements) Object.assign(state.unlockedAchievements, data.unlockedAchievements);
                             if (data.stageClearRecords) { Object.entries(data.stageClearRecords).forEach(([sk, sv]) => { if (!state.stageClearRecords[sk]) state.stageClearRecords[sk] = {}; Object.assign(state.stageClearRecords[sk], sv || {}); }); }
                             state.challengeRecords = mergeBestChallengeRecords(state.challengeRecords, data.challengeRecords || {
@@ -178,6 +184,7 @@
                             }
                             if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
                             if (typeof data.medals === 'number') state.medals = data.medals;
+                            if (data.infoCocoonFirstMeetDone) state.infoCocoonFirstMeetDone = true;
                             if (data.roadBestiaryStatus) {
                                 Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
                                     if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
@@ -240,7 +247,12 @@
                     if (snap.exists()) {
                         const data = snap.data();
                         if (data.unlockedClasses) Object.assign(state.unlockedClasses, data.unlockedClasses);
-                        if (data.bestiaryStatus) Object.assign(state.bestiaryStatus, data.bestiaryStatus);
+                        if (data.bestiaryStatus) {
+                const _bRank = { unmet: 0, met_name_only: 1, defeated_by: 2, killed: 3 };
+                Object.entries(data.bestiaryStatus).forEach(([k, v]) => {
+                    if ((_bRank[v] || 0) > (_bRank[state.bestiaryStatus[k]] || 0)) state.bestiaryStatus[k] = v;
+                });
+            }
                         if (data.unlockedAchievements) Object.assign(state.unlockedAchievements, data.unlockedAchievements);
                         if (data.stageClearRecords) { Object.entries(data.stageClearRecords).forEach(([sk, sv]) => { if (!state.stageClearRecords[sk]) state.stageClearRecords[sk] = {}; Object.assign(state.stageClearRecords[sk], sv || {}); }); }
                         state.challengeRecords = mergeBestChallengeRecords(state.challengeRecords, data.challengeRecords || {
@@ -251,6 +263,7 @@
                         if (data.highTierClassUnlocked !== undefined) state.highTierClassUnlocked = !!data.highTierClassUnlocked;
                             if (data.medalClaimed) Object.assign(state.medalClaimed, data.medalClaimed);
                             if (typeof data.medals === 'number') state.medals = data.medals;
+                            if (data.infoCocoonFirstMeetDone) state.infoCocoonFirstMeetDone = true;
                             if (data.roadBestiaryStatus) {
                                 Object.entries(data.roadBestiaryStatus).forEach(([rk, rv]) => {
                                     if (!state.roadBestiaryStatus[rk]) state.roadBestiaryStatus[rk] = {};
@@ -382,6 +395,7 @@
                         medalClaimed: payload.medalClaimed || state.medalClaimed || {},
                         customTitles: Array.isArray(payload.customTitles) ? payload.customTitles : (state.customTitles || []),
                         roadBestiaryStatus: payload.roadBestiaryStatus || state.roadBestiaryStatus || {},
+                        infoCocoonFirstMeetDone: !!(payload.infoCocoonFirstMeetDone || state.infoCocoonFirstMeetDone),
                         skillBestiaryStatus: payload.skillBestiaryStatus || state.skillBestiaryStatus || {},
                         skillProficiency: payload.skillProficiency || state.skillProficiency || {},
                         classProficiency: payload.classProficiency || state.classProficiency || {},
@@ -3207,7 +3221,8 @@
             const EPIC_COOP_CHAPTERS = [
                 { id: 'epic_1', name: '史诗～1' },
                 { id: 'epic_2', name: '史诗～2' },
-                { id: 'epic_3', name: '史诗～3' }
+                { id: 'epic_3', name: '史诗～3' },
+                { id: 'epic_4', name: '史诗～4' }
             ];
             function isEpicCoopChapterUnlocked(stageId) {
                 const stObj = STAGES.find(s => s.id === stageId);
