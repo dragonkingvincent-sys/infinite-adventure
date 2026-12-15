@@ -5744,7 +5744,7 @@
             const _afterBasicMs = Math.max(1, hitDmgs.length) * gap + 40;
             const _rectSnapBasic = battle._capturedMonsterRectMap ? Object.assign({}, battle._capturedMonsterRectMap) : {};
             const _spdBasic = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
-            const _gsExtraMs = _gsQueue.length > 0 ? (_gsQueue.length * Math.max(55, Math.round(115 / _spdBasic)) + 160) : 0;
+            const _gsExtraMs = _gsQueue.length > 0 ? Math.max(Math.round(760 / Math.max(1, _spdBasic * 0.75)), _gsQueue.length * Math.max(95, Math.round(240 / _spdBasic)) + 240) : 0;
             const _fuExtraMs = (_fuQueue.length > 0 && typeof calcFollowUpQueueDurationMs === 'function') ? calcFollowUpQueueDurationMs(_fuQueue) : 0;
             if (_gsQueue.length > 0 && typeof playGreatSwordSweepVfx === 'function') {
                 setTimeout(() => playGreatSwordSweepVfx(_gsQueue, _rectSnapBasic), _afterBasicMs);

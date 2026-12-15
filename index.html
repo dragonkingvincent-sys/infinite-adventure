@@ -552,22 +552,24 @@
             box-shadow: inset 0 0 44px rgba(220, 38, 38, 0.72), inset 0 0 16px rgba(248, 113, 113, 0.82) !important;
         }
         @keyframes vfx-crescent-sweep-anim {
-            0% { opacity: 0; transform: translate(-50%, 60px) scaleX(0.65) scaleY(0.7); }
-            20% { opacity: 1; transform: translate(-50%, 0px) scaleX(1.05) scaleY(1); }
-            100% { opacity: 0; transform: translate(-50%, var(--sweep-dist, -160px)) scaleX(1.22) scaleY(1.1); }
+            0% { opacity: 0; transform: translate(-50%, 30px) scaleX(0.78) scaleY(0.8); }
+            12% { opacity: 1; transform: translate(-50%, 0px) scaleX(1.02) scaleY(1); }
+            82% { opacity: 1; transform: translate(-50%, calc(var(--sweep-dist, -220px) * 0.88)) scaleX(1.14) scaleY(1.06); }
+            100% { opacity: 0; transform: translate(-50%, var(--sweep-dist, -220px)) scaleX(1.2) scaleY(1.1); }
         }
         .vfx-crescent-sweep {
             position: fixed;
             left: 50%;
-            width: 86vw;
-            max-width: 390px;
-            height: 76px;
+            width: 90vw;
+            max-width: 410px;
+            height: 88px;
             border-radius: 50%;
-            border-top: 8px solid #fef08a;
-            box-shadow: 0 -10px 26px rgba(248, 113, 113, 0.85), 0 -4px 12px rgba(254, 240, 138, 0.9);
+            border-top: 12px solid #fef08a;
+            background: radial-gradient(ellipse at 50% 0%, rgba(251, 146, 60, 0.35), rgba(239, 68, 68, 0.14) 45%, transparent 72%);
+            box-shadow: 0 -14px 32px rgba(239, 68, 68, 0.92), 0 -5px 16px rgba(254, 240, 138, 0.98);
             pointer-events: none;
             z-index: 95;
-            animation: vfx-crescent-sweep-anim var(--dur, 0.52s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: vfx-crescent-sweep-anim var(--dur, 0.85s) linear forwards;
         }
         @keyframes vfx-fist-strike-anim {
             0% { opacity: 0.95; transform: translate(-50%, 26px) scale(0.55); }

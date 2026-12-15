@@ -1214,17 +1214,33 @@
             }
         }
 
-        function playCrescentSweepArc() {
+        function playCrescentSweepArc(durMs = 820, ordered = null, rectMap = null) {
             const container = document.getElementById('monster-list') || document.getElementById('view-run');
-            if (!container) return;
-            const r = container.getBoundingClientRect();
+            const cRect = container ? container.getBoundingClientRect() : null;
+            let cx = cRect ? (cRect.left + cRect.width / 2) : (window.innerWidth / 2);
+            let startY = cRect ? (cRect.bottom - 10) : (window.innerHeight * 0.62);
+            let endY = cRect ? (cRect.top - 30) : (window.innerHeight * 0.22);
+            if (Array.isArray(ordered) && ordered.length > 0) {
+                const firstR = resolveMonsterVfxRect(ordered[0].uid, rectMap);
+                const lastR = resolveMonsterVfxRect(ordered[ordered.length - 1].uid, rectMap);
+                if (firstR) {
+                    cx = firstR.cx;
+                    startY = firstR.cy + 45;
+                }
+                if (lastR) {
+                    endY = lastR.cy - 65;
+                }
+            }
+            const dist = Math.min(-190, endY - startY);
+            const finalDur = Math.max(580, Math.round(durMs));
             const el = document.createElement('div');
             el.className = 'vfx-crescent-sweep';
-            el.style.left = `${r.left + r.width / 2}px`;
-            el.style.top = `${r.bottom - 20}px`;
-            el.style.setProperty('--sweep-dist', `${-Math.max(140, r.height)}px`);
+            el.style.left = `${cx}px`;
+            el.style.top = `${startY}px`;
+            el.style.setProperty('--sweep-dist', `${Math.round(dist)}px`);
+            el.style.setProperty('--dur', `${(finalDur / 1000).toFixed(2)}s`);
             document.body.appendChild(el);
-            setTimeout(() => el.remove(), 460);
+            setTimeout(() => el.remove(), finalDur + 120);
         }
 
         function resolveMonsterVfxRect(uid, rectMap) {
@@ -1256,10 +1272,11 @@
         function playGreatSwordSweepVfx(cleaveQueue, rectMap = null) {
             if (!Array.isArray(cleaveQueue) || cleaveQueue.length === 0) return 0;
             const spdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
-            const gap = Math.max(55, Math.round(115 / spdMult));
-            // 从最底部怪物开始往上扫
+            const gap = Math.max(95, Math.round(240 / spdMult));
+            // 从最底部怪物开始往上扫，刀光时长与逐怪受击完全同步
             const ordered = cleaveQueue.slice().reverse();
-            playCrescentSweepArc();
+            const sweepDurMs = Math.max(Math.round(760 / Math.max(1, spdMult * 0.75)), ordered.length * gap + 240);
+            playCrescentSweepArc(sweepDurMs, ordered, rectMap);
             ordered.forEach((item, idx) => {
                 setTimeout(() => {
                     const card = document.getElementById(`monster-card-${item.uid}`);
@@ -1270,9 +1287,9 @@
                     playSignatureSfx('slash_single');
                     if (rect) playSingleImpactVfx(rect, 'slash', item.dmg > 0 ? `-${item.dmg}` : '🛡️0');
                     if (typeof triggerMonsterCardVisual === 'function') triggerMonsterCardVisual(item.uid, 'monster-hit-anim', '');
-                }, idx * gap);
+                }, idx * gap + 80);
             });
-            return ordered.length * gap + 120;
+            return sweepDurMs;
         }
 
         function playFollowUpQueueVfx(queue, rectMap = null) {
@@ -1501,9 +1518,7 @@
                     ? _curB._lastCleaveSweepQueue.slice()
                     : [];
                 if (_csQueue.length > 0 && typeof playGreatSwordSweepVfx === 'function') {
-                    playGreatSwordSweepVfx(_csQueue, _rectSnap);
-                    const gap = Math.max(55, Math.round(115 / spdMult));
-                    return _csQueue.length * gap;
+                    return playGreatSwordSweepVfx(_csQueue, _rectSnap);
                 }
                 playSignatureSfx('slash_single');
                 playSingleImpactVfx(rects[0], 'slash', '🌪️ 横扫!');
