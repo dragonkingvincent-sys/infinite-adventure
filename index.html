@@ -814,8 +814,8 @@
                     </div>
                 </div>
 
-                <!-- 实时 Buff / Debuff 与友方召唤物精简条（无内容时自动折叠不占高度） -->
-                <div id="hud-buff-badges" class="flex flex-wrap gap-1 empty:hidden"></div>
+                <!-- 实时 Buff / Debuff 与友方召唤物精简条（支持左右滑动，点击查看效果，无内容时自动折叠） -->
+                <div id="hud-buff-badges" class="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 scroll-container empty:hidden"></div>
                 <div id="hud-summons-box" class="grid grid-cols-2 gap-1.5 empty:hidden"></div>
 
                 <!-- 底部固定战斗指令面板（战斗时常驻显示4按钮+2快捷技能+战报条；非战斗时显示快捷属性/背包栏） -->
@@ -851,6 +851,22 @@
         <!-- ========================================================= -->
         <!-- 弹窗 C：点击怪物查看【怪物属性面板】弹窗                     -->
         <!-- ========================================================= -->
+        <!-- 弹窗：【Buff / Debuff 详情查看】弹窗 -->
+        <div id="buff-detail-modal" class="fixed inset-0 bg-black/65 z-[62] hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+            <div class="w-full max-w-xs bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-slate-950">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="buff-detail-kind" class="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0">状态</span>
+                        <h4 id="buff-detail-title" class="text-xs font-black text-amber-300 truncate">状态详情</h4>
+                    </div>
+                    <button type="button" onclick="document.getElementById('buff-detail-modal').classList.add('hidden')" class="w-6 h-6 flex-shrink-0 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+                </div>
+                <div class="p-3.5 space-y-2 text-xs">
+                    <p id="buff-detail-desc" class="text-slate-200 leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+
         <div id="monster-inspect-modal" class="fixed inset-0 bg-black/80 z-[56] hidden flex items-center justify-center p-4">
             <div class="w-full max-w-sm max-h-[84vh] flex flex-col bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
                 <div class="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950">
