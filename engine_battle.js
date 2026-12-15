@@ -7757,7 +7757,11 @@
                 'shadow_blessing', 'man_sword_unity', 'burn_origin', 'enhance_summons', 'contemplate_all',
                 'hit_intercept', 'precision_hit', 'stress_response', 'synergy_strike', 'rapid_burst',
                 'phantom_mirage', 'despair_shield', 'courting_death', 'enlightened', 'quick_reload',
-                'wolf_king_call_mutant', 'summon_stone_spirit', 'block_shield', 'mass_purify', 'summon_mass_sword', 'summon_detonate_puppet', 'holy_blessing'
+                'wolf_king_call_mutant', 'summon_stone_spirit', 'summon_fire_spirit', 'summon_pursuer',
+                'block_shield', 'mass_purify', 'summon_mass_sword', 'summon_detonate_puppet', 'holy_blessing',
+                'war_god', 'battle_fervor', 'immortal_cultivation', 'palm_qi', 'dharma_body', 'demon_realm_domain',
+                'bright_future', 'pure_sword', 'pure_dao', 'clear_conscience', 'shadow_devour_buff',
+                'finishing_blow', 'arrow_swift_motion', 'hold_shield', 'pursuit_link', 'occasional_miss'
             ].includes(sk.id) || (['slow_heal', 'holy_rain'].includes(sk.id) && forcedSide !== 'enemy');
             if (!isSelfBuffForFallenResonance) {
                 getAliveMonsters(battle).forEach(fm => {
@@ -7782,8 +7786,14 @@
                             } else {
                                 const resRaw = Math.max(1, (battle._lastPlayerSkillDmg || Math.max(fm.spi, fm.atk) * 2)) * (resHit.dmgMult || 1.0);
                                 const resDmg = calcDamageWithDefense(resRaw, effDef, false, 1.0);
+                                const resLogPrefix = `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】${resHit.tag || ''}`;
+                                const resPlaceholder = `${resLogPrefix}…`;
+                                addBattleLog(battle, resPlaceholder);
                                 const actual = applyIncomingDamageToPlayer(battle, resDmg, fm);
-                                addBattleLog(battle, `👻 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】${resHit.tag || ''}，对你造成 ${actual} 点伤害！`);
+                                const phIdx = battle.logs.lastIndexOf(resPlaceholder);
+                                if (phIdx !== -1) {
+                                    battle.logs[phIdx] = `${resLogPrefix}，对你造成 ${actual} 点伤害！`;
+                                }
                             }
                         }
                     }
