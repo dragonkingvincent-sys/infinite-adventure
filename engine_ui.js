@@ -750,7 +750,13 @@
             if (tipBox) {
                 tipBox.onclick = () => {
                     playClickSfx();
-                    tipIdx = (tipIdx + 1) % TOWER_PRELOAD_TIPS.length;
+                    if (TOWER_PRELOAD_TIPS.length > 1) {
+                        let nextIdx = tipIdx;
+                        while (nextIdx === tipIdx) {
+                            nextIdx = Math.floor(Math.random() * TOWER_PRELOAD_TIPS.length);
+                        }
+                        tipIdx = nextIdx;
+                    }
                     if (tipText) tipText.textContent = TOWER_PRELOAD_TIPS[tipIdx];
                 };
             }
@@ -3382,10 +3388,11 @@
 
             const curShield = (run.battle && run.battle.playerShield > 0) ? clampSafeCombatVal(run.battle.playerShield) : 0;
             const curShieldDef = (run.battle && run.battle.playerShieldDef > 0) ? run.battle.playerShieldDef : 0;
-            document.getElementById('hud-hp-text').textContent = `${p.hp} / ${derived.maxHp}`;
-            document.getElementById('hud-mp-text').textContent = `${p.mp} / ${derived.maxMp}`;
-            document.getElementById('hud-hp-bar').style.width = `${Math.min(100, Math.round((p.hp / derived.maxHp) * 100))}%`;
-            document.getElementById('hud-mp-bar').style.width = `${Math.min(100, Math.round((p.mp / derived.maxMp) * 100))}%`;
+            const hudStats = (run.phase === 'battle' && run.battle) ? getCombatPlayerStats(run.battle) : derived;
+            document.getElementById('hud-hp-text').textContent = `${p.hp} / ${hudStats.maxHp}`;
+            document.getElementById('hud-mp-text').textContent = `${p.mp} / ${hudStats.maxMp}`;
+            document.getElementById('hud-hp-bar').style.width = `${hudStats.maxHp > 0 ? Math.min(100, Math.round((p.hp / hudStats.maxHp) * 100)) : 0}%`;
+            document.getElementById('hud-mp-bar').style.width = `${hudStats.maxMp > 0 ? Math.min(100, Math.round((p.mp / hudStats.maxMp) * 100)) : 0}%`;
 
             const hudShieldText = document.getElementById('hud-shield-text');
             const hudShieldBar = document.getElementById('hud-shield-bar');
@@ -3609,6 +3616,9 @@
                 if (b.forcedTurnBasedTurns > 0) addBuffBadge('bg-amber-950 text-amber-300 border-amber-500/60', `⚖️强制回合(${b.forcedTurnBasedTurns}回)`, `【强制回合制】（剩余 ${b.forcedTurnBasedTurns} 回合）：双方行动次数被强行拉平为回合制。`, 'debuff');
                 if (b.playerDimPenalty && Object.keys(b.playerDimPenalty).length > 0) {
                     addBuffBadge('bg-purple-950 text-purple-300 border-purple-500/60', '🌑终末削弱', '【终末削弱】：受到维度/终末法则压制，部分属性降低。', 'debuff');
+                }
+                if (b.precMaxPenalty > 0 && isPrecisionPlayer(p)) {
+                    addBuffBadge('bg-rose-950 text-amber-300 border-amber-500/60', `🎯精准上限-${b.precMaxPenalty}`, `【巧劲透支】：本场战斗精准上限降低 ${b.precMaxPenalty} 点（当前上限 ${hudStats.maxMp}，最低保底 5 点，脱战后自动恢复）。`, 'debuff');
                 }
             }
             if (run.forcedMonsterChoicesLeft > 0) {
@@ -4796,7 +4806,12 @@
                 } else if (sk.id === 'arrow_god' && battle.playerActionsLeft < 5) {
                     return { ok: false, reason: '需5行', cost };
                 }
-                if (cost > 0 && p.mp < cost) return { ok: false, reason: '蓝不足', cost };
+                if (cost > 0 && p.mp < cost) {
+                    if (sk.id === 'skillful_force' && isPrecisionPlayer(p) && combatD.maxMp >= 10) {
+                        return { ok: true, reason: '可减5上限', cost };
+                    }
+                    return { ok: false, reason: isPrecisionPlayer(p) ? '精准不足' : '蓝不足', cost };
+                }
                 return { ok: true, reason: '', cost };
             };
             const isSkillPageOpen = !!state.battleSkillPageOpen;
@@ -4821,7 +4836,7 @@
                                 }">
                                     <div class="flex items-center justify-between gap-1">
                                         <span class="text-[11px] font-black ${st.ok ? 'text-indigo-200' : 'text-slate-400'} truncate">✨ ${battle.infoCocoonActive ? '???' : `${dispName} Lv.${sk.level}`}</span>
-                                        <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? `-${st.cost}` : st.reason)}</span>
+                                        <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? (st.reason ? 'text-amber-300' : 'text-sky-400') : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? (st.reason || `-${st.cost}`) : st.reason)}</span>
                                     </div>
                                     <div class="text-[9px] text-slate-400 truncate">${battle.infoCocoonActive ? '???' : `快捷${sIdx + 1} · ${sk.desc}`}</div>
                                 </button>
@@ -4920,7 +4935,7 @@
                                             <button data-sk="${sk.id}" class="btn-cast-skill text-left w-full active:scale-95 transition">
                                                 <div class="flex items-center justify-between gap-1">
                                                     <span class="text-xs font-black ${st.ok ? 'text-indigo-300' : 'text-slate-400'} truncate">✨ ${battle.infoCocoonActive ? '???' : `${dispName} Lv.${sk.level}`}</span>
-                                                    <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? 'text-sky-400' : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? `-${cost}` : st.reason)}</span>
+                                                    <span class="text-[10px] font-bold flex-shrink-0 ${st.ok ? (st.reason ? 'text-amber-300' : 'text-sky-400') : 'text-rose-400'}">${battle.infoCocoonActive ? '???' : (st.ok ? (st.reason || `-${cost}`) : st.reason)}</span>
                                                 </div>
                                                 <div class="text-[10px] text-slate-400 line-clamp-2 mt-0.5">${battle.infoCocoonActive ? '技能信息已被【信息茧房】遮蔽' : sk.desc}</div>
                                             </button>

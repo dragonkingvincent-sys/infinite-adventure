@@ -1732,6 +1732,41 @@
             const cfg = ALL_SKILLS[skill.id];
             if (cfg && cfg.isPassive) return 0;
 
+            if (isPrecisionPlayer(p)) {
+                const PRECISION_PUBLIC_COSTS = {
+                    super_armor: 3,
+                    skillful_force: 10,
+                    block_shield: 1,
+                    purify_soundwave: 1,
+                    thorns: 1,
+                    battle_sense: 1,
+                    heavy_strike: 1,
+                    swift_motion: 1,
+                    assassinate: 1,
+                    poison_arrow: 1,
+                    mana_erosion: 1,
+                    ghost_miasma: 1,
+                    five_elements: 1,
+                    ignite_fire: 1,
+                    spark_fire: 1,
+                    borrow_fire: 1,
+                    wildfire_spread: 1,
+                    summon_pursuer: 1,
+                    holy_heal: 2,
+                    strength_boost: 2,
+                    condense: 2,
+                    mass_purify: 2,
+                    interrupt_skill: 2,
+                    predict_dodge: 2,
+                    chain_link: 2,
+                    wolf_king_call_mutant: 2,
+                    summon_mass_sword: 2,
+                    summon_detonate_puppet: 2
+                };
+                if (Object.prototype.hasOwnProperty.call(PRECISION_PUBLIC_COSTS, skill.id)) {
+                    return PRECISION_PUBLIC_COSTS[skill.id];
+                }
+            }
             if (['contemplate_all', 'hit_intercept', 'enlightened', 'quick_reload', 'war_god'].includes(skill.id)) return 0;
             if (skill.id === 'rapid_snipe' || skill.id === 'machine_gun' || skill.id === 'occasional_miss') return 1;
             if (skill.id === 'one_shot_snipe' || skill.id === 'destined_hit') return Math.max(1, p.mp || 0);
@@ -3468,7 +3503,9 @@
 
             const finalMaxHp = Math.max(1, Math.round(d.maxHp * maxHpMult));
 
-            const finalMaxMp = Math.max(1, Math.round(d.maxMp * maxMpMult));
+            const finalMaxMp = isPrecisionPlayer(p)
+                ? Math.max(Math.min(5, d.maxMp), d.maxMp - (battle.precMaxPenalty || 0))
+                : Math.max(1, Math.round(d.maxMp * maxMpMult));
             const weakenMult = Math.max(0.2, 1 - (battle.kingWeakenPct || 0) / 100);
 
             const spdDebuffMult = Math.max(0.2, 1 - (battle.playerSpdDebuffPct || 0) / 100);
@@ -5904,11 +5941,28 @@
                     return;
                 }
             }
-            const cost = getSkillMpCost(p, sk);
+            let cost = getSkillMpCost(p, sk);
+            let _sfPaidByCapPenalty = false;
             if (p.mp < cost) {
-                const dispName = getFormattedSkillName(p, sk.id, sk.name);
-                showToast(`${p.energyName || '精力'}不足！释放【${dispName} Lv.${sk.level}】需要 ${cost} 点`);
-                return;
+                if (sk.id === 'skillful_force' && isPrecisionPlayer(p)) {
+                    if (d.maxMp - 5 < 5) {
+                        showToast('精准不足 10 点，且本战精准上限已达最低下限（5 点），无法再透支释放【巧劲】！');
+                        return;
+                    }
+                    const okPayCap = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                        ? window.confirm(`当前精准不足 10 点（当前 ${p.mp}/${d.maxMp}）。\n是否选择【本战精准上限 -5】（下限 5 点）来强行释放【巧劲】？`)
+                        : false;
+                    if (!okPayCap) return;
+                    battle.precMaxPenalty = (battle.precMaxPenalty || 0) + 5;
+                    const nextCap = Math.max(5, d.maxMp - 5);
+                    if (p.mp > nextCap) p.mp = nextCap;
+                    cost = 0;
+                    _sfPaidByCapPenalty = true;
+                } else {
+                    const dispName = getFormattedSkillName(p, sk.id, sk.name);
+                    showToast(`${p.energyName || '精力'}不足！释放【${dispName} Lv.${sk.level}】需要 ${cost} 点`);
+                    return;
+                }
             }
 
             const singleTargetSkills = ['ignite_fire', 'spark_fire', 'borrow_fire', 'wildfire_spread', 'interrupt_skill', 'predict_dodge', 'rapid_snipe', 'one_shot_snipe', 'destined_hit', 'roll_dice', 'mana_erosion', 'heavy_strike', 'assassinate', 'five_elements', 'mana_bomb', 'raging_strike', 'assault', 'qigong_wave', 'ten_thousand_swords', 'poison_arrow', 'wolf_bite', 'ghost_spike', 'despair_devour', 'purify_soundwave', 'charged_shot', 'mana_impact', 'mind_trauma', 'shadow_flurry', 'shadow_erase', 'boundless_sword_qi', 'phantom_threat', 'myriad_swords_one', 'shield_bash', 'shadow_reap', 'qi_magnanimity'];
@@ -6284,16 +6338,21 @@
             } else if (sk.id === 'skillful_force') {
                 const sfPct = Math.max(0.10, 0.50 - (sk.level - 1) * 0.05);
                 const hpPay = Math.max(1, Math.round(d.maxHp * sfPct));
-                const mpPay = Math.max(1, Math.round(d.maxMp * sfPct));
                 p.hp = Math.max(1, p.hp - hpPay);
                 onPlayerSpendHp(battle, p, d, hpPay);
-                p.mp = Math.max(0, p.mp - mpPay);
-                onPlayerSpendMp(battle, p, d, mpPay);
+                if (!isPrecisionPlayer(p)) {
+                    const mpPay = Math.max(1, Math.round(d.maxMp * sfPct));
+                    p.mp = Math.max(0, p.mp - mpPay);
+                    onPlayerSpendMp(battle, p, d, mpPay);
+                }
                 battle.skillfulForceCharges = 10;
                 const maxAttr = Math.max(p.str || 0, p.vit || 0, p.agi || 0, p.int || 0, p.wis || 0);
                 const sfShield = Math.round(maxAttr * (1 + Math.floor((sk.level - 1) / 3)));
                 battle.playerShield = (battle.playerShield || 0) + sfShield;
-                addBattleLog(battle, `🌀 【巧劲 Lv.${sk.level}】消耗 ${Math.round(sfPct * 100)}% 血蓝，免疫接下来 10 次所有类型伤害，并获得 ${sfShield} 点护盾！`);
+                const costTxt = isPrecisionPlayer(p)
+                    ? (_sfPaidByCapPenalty ? `消耗 ${Math.round(sfPct * 100)}% 生命并降低 5 点本战精准上限` : `消耗 ${Math.round(sfPct * 100)}% 生命与 10 点精准`)
+                    : `消耗 ${Math.round(sfPct * 100)}% 血蓝`;
+                addBattleLog(battle, `🌀 【巧劲 Lv.${sk.level}】${costTxt}，免疫接下来 10 次所有类型伤害，并获得 ${sfShield} 点护盾！`);
             } else if (sk.id === 'ten_thousand_swords') {
                 const hits = 3 + (sk.level - 1);
                 const pct = 0.05 + Math.floor(sk.level / 3) * 0.05;
