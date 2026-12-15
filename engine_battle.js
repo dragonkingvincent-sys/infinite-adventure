@@ -4757,7 +4757,7 @@
         function consumeWarriorAttackShield(battle, p) {
             if (!battle || !p || !hasPlayerClassPassive(p, 'warrior')) return;
             if ((battle.playerShield || 0) > 0) {
-                const cost = Math.floor(battle.playerShield * 0.20);
+                const cost = Math.floor(battle.playerShield * 0.05);
                 if (cost > 0) {
                     battle.playerShield = Math.max(0, battle.playerShield - cost);
                 }
@@ -5058,7 +5058,7 @@
 
             let _warriorShieldUsed = false;
             if (hasPlayerClassPassive(p, 'warrior') && battle.playerShield > 0) {
-                const warShieldBonus = Math.round(battle.playerShield * 0.20);
+                const warShieldBonus = Math.round(battle.playerShield * 0.05);
                 finalRaw += warShieldBonus;
                 addClassProficiency(p.classId, 1);
                 if (!opts || opts.isAttack !== false) {
