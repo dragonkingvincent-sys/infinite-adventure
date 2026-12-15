@@ -2409,6 +2409,7 @@
                 battleFervorTurns: 0,
                 battleFervorLv: 1,
                 battleFervorPursuitCount: 0,
+                battleFervorHpSpentPct: 0,
                 battleFervorNextBonusActs: 0,
                 warGodTurns: (() => { const w = p.learnedSkills.find(x => x.id === 'war_god'); return (p.isAwakened && w) ? (1 + Math.floor(w.level / 10)) : 0; })(),
                 warGodLv: (() => { const w = p.learnedSkills.find(x => x.id === 'war_god'); return w ? w.level : 1; })(),
@@ -4792,6 +4793,15 @@
                 battle.eternalAnchorNextBonusActs = (battle.eternalAnchorNextBonusActs || 0) + 1;
             }
             battle.berserkCumHpLost = (battle.berserkCumHpLost || 0) + hpCost;
+            if ((battle.battleFervorTurns || 0) > 0 && d.maxHp > 0) {
+                battle.battleFervorHpSpentPct = (battle.battleFervorHpSpentPct || 0) + (hpCost / Math.max(1, d.maxHp)) * 100;
+                const bfSteps = Math.floor(battle.battleFervorHpSpentPct / 50);
+                if (bfSteps > 0) {
+                    battle.battleFervorHpSpentPct -= bfSteps * 50;
+                    battle.battleFervorNextBonusActs = (battle.battleFervorNextBonusActs || 0) + bfSteps;
+                    addBattleLog(battle, `🔥 【战意沸腾】累计消耗生命达 ${bfSteps * 50}%，下回合行动次数 +${bfSteps}！`);
+                }
+            }
             if (hasPlayerClassPassive(p, 'knight')) {
                 battle.knightHpSpentPct = (battle.knightHpSpentPct || 0) + (hpCost / Math.max(1, d.maxHp)) * 100;
                 const steps = Math.floor(battle.knightHpSpentPct / 5);
@@ -4818,43 +4828,37 @@
             }
         }
         function getBattleFervorPursuitDmgMult(battle) {
-            if (!battle || !((battle.battleFervorTurns || 0) > 0)) return 1.0;
-            // 每3级所需追击-1（从5降至1共4档，13级达最低1），之后每3级追击伤害+50%
-            const tiers = Math.floor(((battle.battleFervorLv || 1) - 1) / 3);
-            const bonusTiers = Math.max(0, tiers - 4);
-            return 1 + bonusTiers * 0.5;
+            return 1.0;
         }
         function recordPursuitTrigger(battle) {
             if (!battle) return;
             battle.turnPursuitCount = (battle.turnPursuitCount || 0) + 1;
-            if ((battle.battleFervorTurns || 0) > 0) {
-                battle.battleFervorPursuitCount = (battle.battleFervorPursuitCount || 0) + 1;
-                const need = Math.max(1, 5 - Math.floor(((battle.battleFervorLv || 1) - 1) / 3));
-                while (battle.battleFervorPursuitCount >= need) {
-                    battle.battleFervorPursuitCount -= need;
-                    battle.battleFervorNextBonusActs = (battle.battleFervorNextBonusActs || 0) + 1;
-                    addBattleLog(battle, `🔥 【战意沸腾】追击满 ${need} 次，下回合行动次数 +1！`);
-                }
-            }
+        }
+        function captureAliveMonsterRectMap(battle) {
+            const map = {};
+            if (!battle || typeof getElementCenterRect !== 'function') return map;
+            getAliveMonsters(battle).forEach(m => {
+                const r = getElementCenterRect(`monster-card-${m.uid}`);
+                if (r) map[m.uid] = r;
+            });
+            battle._capturedMonsterRectMap = map;
+            return map;
         }
         function triggerFollowUpPursuits(battle, target, p, opts = null) {
             if (!battle || !target || target.hp <= 0 || battle._inPursuitHelper) return;
+            const _isSummonCall = !!(opts && opts.fromSummon);
+            const _summonRectSnap = _isSummonCall ? captureAliveMonsterRectMap(battle) : null;
+            if (_isSummonCall && !Array.isArray(battle._lastFollowUpQueue)) battle._lastFollowUpQueue = [];
+            const _qStartLen = _isSummonCall ? battle._lastFollowUpQueue.length : 0;
             battle._inPursuitHelper = true;
             try {
                 const d = getCombatPlayerStats(battle);
                 const empMult = 1 + (battle.empowerTurns > 0 ? (battle.empowerPct || 0) / 100 : 0);
                 const fervorDmgMult = getBattleFervorPursuitDmgMult(battle);
                 const fromSummon = !!(opts && opts.fromSummon);
-                let vfxDelay = 60;
-                const playPursuitVisual = (uid, label, badgeHtml, vfxType = 'slash') => {
-                    const delay = vfxDelay;
-                    vfxDelay += 70;
-                    setTimeout(() => {
-                        const tRect = typeof getElementCenterRect === 'function' ? getElementCenterRect(`monster-card-${uid}`) : null;
-                        if (typeof playSignatureSfx === 'function') playSignatureSfx('slash_single');
-                        if (typeof playSingleImpactVfx === 'function' && tRect) playSingleImpactVfx(tRect, vfxType, label);
-                        if (typeof triggerMonsterCardVisual === 'function') triggerMonsterCardVisual(uid, 'monster-hit-anim', badgeHtml);
-                    }, delay);
+                if (!Array.isArray(battle._lastFollowUpQueue)) battle._lastFollowUpQueue = [];
+                const pushFollowUp = (uid, dmg, kind, color, glow, label, killed) => {
+                    battle._lastFollowUpQueue.push({ uid, dmg, kind, color, glow, label, killed });
                 };
 
                 // 0. 友方召唤物攻击时同步触发连携卫士【连携】Buff（技能设定：我方含召唤物每次攻击均触发）
@@ -4866,8 +4870,8 @@
                         if (!curT) break;
                         const syDmg = dealPlayerDamageToMonster(battle, curT, d.atk * (battle.synergyMult || 1.5) * fervorDmgMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                         addBattleLog(battle, `⚔️ 【连携】响应召唤物攻击，金色追击命中【${curT.name}】，造成 ${syDmg} 点伤害！`);
-                        playPursuitVisual(curT.uid, `⚔️ -${syDmg}`, `<span class="bg-amber-950 text-amber-300 border-amber-400">⚔️ 连携 -${syDmg}</span>`, 'sword_qi');
                         checkMonsterDeathOrPhase(battle, curT);
+                        pushFollowUp(curT.uid, syDmg, 'synergy', '#facc15', '#ca8a04', '连携', curT.hp <= 0);
                         recordPursuitTrigger(battle);
                     }
                 }
@@ -4882,12 +4886,11 @@
                     if (pDmg > 0) {
                         inflictDirectDamageToMonster(battle, curT, pDmg);
                         addBattleLog(battle, `⚡ 召唤物【${ps.name}】触发【追击】：对【${curT.name}】造成 ${pDmg} 点伤害！`);
-                        playPursuitVisual(curT.uid, `⚡ -${pDmg}`, `<span class="bg-amber-950 text-amber-300 border-amber-400">⚡ 追击 -${pDmg}</span>`, 'slash');
                         checkMonsterDeathOrPhase(battle, curT);
                     } else {
                         addBattleLog(battle, `🛡️ 召唤物【${ps.name}】触发【追击】：攻击【${curT.name}】未破防（0 点伤害）！`);
-                        playPursuitVisual(curT.uid, `🛡️ 未破防`, `<span class="bg-slate-900 text-slate-300 border-slate-500">⚡ 追击 0</span>`, 'slash');
                     }
+                    pushFollowUp(curT.uid, pDmg, 'pursuit', '#f43f5e', '#dc2626', '追击', curT.hp <= 0);
                     recordPursuitTrigger(battle);
                 }
 
@@ -4900,13 +4903,19 @@
                         if (!curT) break;
                         const lkDmg = dealPlayerDamageToMonster(battle, curT, d.atk * fervorDmgMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                         addBattleLog(battle, `⚔️ 【追击】追加攻击【${curT.name}】，造成 ${lkDmg} 点伤害！`);
-                        playPursuitVisual(curT.uid, `⚔️ -${lkDmg}`, `<span class="bg-amber-950 text-amber-200 border-amber-400">⚔️ 追击 -${lkDmg}</span>`, 'slash');
                         checkMonsterDeathOrPhase(battle, curT);
+                        pushFollowUp(curT.uid, lkDmg, 'pursuit', '#f43f5e', '#dc2626', '追击', curT.hp <= 0);
                         recordPursuitTrigger(battle);
                     }
                 }
             } finally {
                 battle._inPursuitHelper = false;
+                if (_isSummonCall && Array.isArray(battle._lastFollowUpQueue) && battle._lastFollowUpQueue.length > _qStartLen) {
+                    const _sumFu = battle._lastFollowUpQueue.splice(_qStartLen);
+                    if (typeof playFollowUpQueueVfx === 'function') {
+                        setTimeout(() => playFollowUpQueueVfx(_sumFu, _summonRectSnap), 110);
+                    }
+                }
             }
         }
         function dealPlayerDamageToMonster(battle, target, rawDamage, ignoreDef = false, customMult = 1.0, skipHitCheck = false, opts = null) {
@@ -5047,12 +5056,13 @@
 
             let finalRaw = rawDamage;
 
+            let _warriorShieldUsed = false;
             if (hasPlayerClassPassive(p, 'warrior') && battle.playerShield > 0) {
                 const warShieldBonus = Math.round(battle.playerShield * 0.20);
                 finalRaw += warShieldBonus;
                 addClassProficiency(p.classId, 1);
-                if ((!opts || opts.isAttack !== false) && !(opts && opts.isFollowUp)) {
-                    consumeWarriorAttackShield(battle, p);
+                if (!opts || opts.isAttack !== false) {
+                    _warriorShieldUsed = true;
                 }
             }
 
@@ -5407,6 +5417,7 @@
                         }
                     }
                     const isBasicAtk = !!(opts && opts.isBasicAttack);
+                    if (!Array.isArray(battle._lastFollowUpQueue)) battle._lastFollowUpQueue = [];
                     // 2. 连携卫士【连携】Buff：叠N层每次攻击追加N次 攻击×倍率 攻击（连携卫士普攻被动【连绵不绝】额外+1段）
                     if ((battle.synergyStacks || 0) > 0 && canTriggerInLine(_trigLine, 'synergy_strike')) {
                         const n = battle.synergyStacks + (isBasicAtk && hasPlayerClassPassive(p, 'combo_guard') ? 1 : 0);
@@ -5417,6 +5428,7 @@
                             const syDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.synergyMult || 1.5) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                             addBattleLog(battle, `⚔️ 【连携】金色追击命中【${curT.name}】，造成 ${syDmg} 点伤害！`);
                             checkMonsterDeathOrPhase(battle, curT);
+                            battle._lastFollowUpQueue.push({ uid: curT.uid, dmg: syDmg, kind: 'synergy', color: '#facc15', glow: '#ca8a04', label: '连携', killed: curT.hp <= 0 });
                             recordPursuitTrigger(battle);
                         }
                     }
@@ -5431,6 +5443,7 @@
                                 const stDmg = dealPlayerDamageToMonster(battle, curT, _fD.atk * (battle.stressMult || 1.5) * _fervorMult, false, 1.0, false, { line: createTriggerLine(), isFollowUp: true });
                                 addBattleLog(battle, `⚡ 被动【连绵不绝·应激】追击【${curT.name}】，造成 ${stDmg} 点伤害！`);
                                 checkMonsterDeathOrPhase(battle, curT);
+                                battle._lastFollowUpQueue.push({ uid: curT.uid, dmg: stDmg, kind: 'stress', color: '#38bdf8', glow: '#0284c7', label: '应激', killed: curT.hp <= 0 });
                                 recordPursuitTrigger(battle);
                             }
                         }
@@ -5481,7 +5494,12 @@
                     checkMonsterDeathOrPhase(battle, target, true);
                 }
             }
-            return dmg + extraPassiveDirectDmg;
+            const _totalReturnedDmg = dmg + extraPassiveDirectDmg;
+            if (_warriorShieldUsed && _totalReturnedDmg > 0 && !battle._warriorShieldConsumedThisAction) {
+                consumeWarriorAttackShield(battle, p);
+                battle._warriorShieldConsumedThisAction = true;
+            }
+            return _totalReturnedDmg;
 
         }
 
@@ -5494,6 +5512,11 @@
 
             if (!battle || (!bypassInfoDelay && (battle.isEnemyTurnAnimating || getTotalFriendlyActionsLeft(battle) <= 0))) return;
 
+
+            battle._warriorShieldConsumedThisAction = false;
+            battle._lastFollowUpQueue = [];
+            battle._lastGreatSwordCleaveQueue = [];
+            captureAliveMonsterRectMap(battle);
 
             autoSelectNextAvailableActor(battle);
 
@@ -5649,6 +5672,9 @@
                                         addPublicSkillProficiency('great_sword_passive', 1);
                                         addBattleLog(battle, `🗡️ 被动【大剑 Lv.${greatSwordSk.level}】顺劈【${other.name}】造成 ${cDmg} 点伤害！`);
                                         checkMonsterDeathOrPhase(battle, other);
+                                        if (Array.isArray(battle._lastGreatSwordCleaveQueue)) {
+                                            battle._lastGreatSwordCleaveQueue.push({ uid: other.uid, dmg: cDmg });
+                                        }
                                     }
                                 }
                             });
@@ -5713,6 +5739,19 @@
                     playSingleImpactVfx(targetRect, vfxStyle, lbl);
                 }, idx * gap);
             });
+            const _gsQueue = Array.isArray(battle._lastGreatSwordCleaveQueue) ? battle._lastGreatSwordCleaveQueue.slice() : [];
+            const _fuQueue = Array.isArray(battle._lastFollowUpQueue) ? battle._lastFollowUpQueue.slice() : [];
+            const _afterBasicMs = Math.max(1, hitDmgs.length) * gap + 40;
+            const _rectSnapBasic = battle._capturedMonsterRectMap ? Object.assign({}, battle._capturedMonsterRectMap) : {};
+            const _spdBasic = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
+            const _gsExtraMs = _gsQueue.length > 0 ? (_gsQueue.length * Math.max(55, Math.round(115 / _spdBasic)) + 160) : 0;
+            const _fuExtraMs = (_fuQueue.length > 0 && typeof calcFollowUpQueueDurationMs === 'function') ? calcFollowUpQueueDurationMs(_fuQueue) : 0;
+            if (_gsQueue.length > 0 && typeof playGreatSwordSweepVfx === 'function') {
+                setTimeout(() => playGreatSwordSweepVfx(_gsQueue, _rectSnapBasic), _afterBasicMs);
+            }
+            if (_fuQueue.length > 0 && typeof playFollowUpQueueVfx === 'function') {
+                setTimeout(() => playFollowUpQueueVfx(_fuQueue, _rectSnapBasic), _afterBasicMs + _gsExtraMs);
+            }
 
             setTimeout(() => {
                 const animType = willKillAllBasic ? 'monster-heavy-anim' : (hitTimes > 1 ? 'monster-multihit-anim' : (isBallista ? 'monster-heavy-anim' : 'monster-hit-anim'));
@@ -5727,9 +5766,10 @@
             }, 30);
 
             if (willKillAllBasic && !battle._flushingInfoDelay) {
+                const _chainTotalMs = _afterBasicMs + _gsExtraMs + _fuExtraMs;
                 const settleDelay = state.battleSpeed === 99
-                    ? Math.max(120, hitDmgs.length * gap + 80)
-                    : Math.max(520, hitDmgs.length * gap + 320);
+                    ? Math.max(120, _chainTotalMs + 60)
+                    : Math.max(520, _chainTotalMs + 260);
                 setTimeout(() => {
                     if (typeof applyKillSlowMoCamera === 'function') applyKillSlowMoCamera(false);
                     if (!state.run || state.run.battle !== battle) return;
@@ -5743,6 +5783,15 @@
         function playerDoSkill(skillId, forcedSide = null, bypassInfoDelay = false) {
             const run = state.run;
             const battle = run.battle;
+            if (battle) {
+                battle._warriorShieldConsumedThisAction = false;
+                battle._lastFollowUpQueue = [];
+                battle._lastWildChopQueue = [];
+                battle._lastCleaveSweepQueue = [];
+                battle._lastSkillSingleDmg = null;
+                battle._lastHeavyStrikeExec = false;
+                captureAliveMonsterRectMap(battle);
+            }
             if (!battle || (!bypassInfoDelay && (battle.isEnemyTurnAnimating || battle.playerActionsLeft <= 0))) {
                 if (battle && !battle.isEnemyTurnAnimating) showToast('角色本体当前没有剩余行动次数，无法释放角色技能！');
                 return;
@@ -5974,6 +6023,7 @@
                     else if (isEliteOrBoss) execSuccess = sk.level >= 8 && Math.random() < 0.30;
                     else execSuccess = true;
                 }
+                battle._lastHeavyStrikeExec = execSuccess;
                 if (execSuccess) {
                     target.hp = 0;
                     addBattleLog(battle, `⚡ 【重击 Lv.${sk.level}】触发斩杀！【${target.name}】被直接斩杀！`);
@@ -5982,6 +6032,7 @@
                     const baseStat = isTank ? d.def : d.atk;
                     const dmgMult = (isWar || isTank) ? (2.0 + (sk.level - 1) * 1.0) : 1.5;
                     const dmg = dealPlayerDamageToMonster(battle, target, baseStat * dmgMult * condenseMult * hsProfM, false, 1.0);
+                    battle._lastSkillSingleDmg = dmg;
                     if (isWar && dmg > 0) applyPlayerLifesteal(battle, dmg, 30);
                     if (!isDummy && target.heavyWoundTurns === 0) {
                         const newMax = Math.max(1, Math.round(target.maxHp * (1 - woundPct)));
@@ -6141,6 +6192,7 @@
             } else if (sk.id === 'raging_strike') {
                 const mult = 1.5 + Math.floor((sk.level - 1) / 3) * 0.5;
                 const dmg = dealPlayerDamageToMonster(battle, target, d.atk * mult, false, 1.0);
+                battle._lastSkillSingleDmg = dmg;
                 const skillLs = 50 + Math.floor((sk.level - 1) / 5) * 20;
                 applyPlayerLifesteal(battle, dmg, skillLs);
                 battle.bloodthirstTurns = 3 + (sk.level - 1);
@@ -6293,9 +6345,12 @@
                 onPlayerSpendHp(battle, p, d, hpCost);
                 const mult = 3.0 + (sk.level - 1) * 1.0;
 
+                battle._lastCleaveSweepQueue = [];
                 getAliveMonsters(battle).forEach(m => {
 
                     const dmg = dealPlayerDamageToMonster(battle, m, d.atk * mult, false, 1.0);
+
+                    battle._lastCleaveSweepQueue.push({ uid: m.uid, dmg });
 
                     applyPlayerLifesteal(battle, dmg, 0);
 
@@ -6319,6 +6374,7 @@
                 const hits = 3 + (sk.level - 1);
                 const mult = 1.0 + Math.floor((sk.level - 1) / 5) * 0.50;
                 let totalDmg = 0;
+                battle._lastWildChopQueue = [];
                 for (let i = 0; i < hits; i++) {
                     const aliveList = getAliveMonsters(battle);
                     if (aliveList.length === 0) break;
@@ -6326,6 +6382,7 @@
                     const dmg = dealPlayerDamageToMonster(battle, randM, d.atk * mult, false, 1.0);
 
                     totalDmg += dmg;
+                    battle._lastWildChopQueue.push({ uid: randM.uid, dmg });
 
                     checkMonsterDeathOrPhase(battle, randM);
 
@@ -6350,7 +6407,8 @@
             } else if (sk.id === 'battle_fervor') {
                 battle.battleFervorTurns = 3 + (sk.level - 1);
                 battle.battleFervorLv = sk.level;
-                addBattleLog(battle, `🔥 你开启【战意沸腾 Lv.${sk.level}】（${battle.battleFervorTurns}回合）：每追击 ${Math.max(1, 5 - Math.floor((sk.level - 1) / 3))} 次下回合行动 +1！`);
+                battle.battleFervorHpSpentPct = 0;
+                addBattleLog(battle, `🔥 你开启【战意沸腾 Lv.${sk.level}】（${battle.battleFervorTurns}回合）：每消耗 50% 最大生命，下回合行动次数 +1！`);
             } else if (sk.id === 'war_god') {
                 const hpPay = Math.max(1, Math.round(d.maxHp * 0.50));
                 p.hp = Math.max(1, p.hp - hpPay);
@@ -7658,7 +7716,7 @@
                         } else {
                             const resHit = checkPlayerDodgeAndReact(battle, fm);
                             if (resHit.isDodged) {
-                                playSignatureSfx('stealth_vanish');
+                                playSignatureSfx((battle.battleSenseTurns || 0) > 0 ? 'wuxia_dash' : 'stealth_vanish');
                                 const pRect = getPlayerHudRect();
                                 spawnFloatingNumber(pRect.cx, pRect.cy - 10, '💨 闪避!', '#38bdf8', '#0284c7', 15);
                                 addBattleLog(battle, `💨 【${fm.name}】触发被动【魂力共鸣】（耗${cost}蓝）：同步镜像释放【${sk.name}】，但被你成功闪避！`);
@@ -7705,6 +7763,14 @@
             }
 
             const totalVfxMs = playPlayerSkillVfxAndSfx(sk.id, capturedTargetRects, exactHitCount, dispName, willKillAllSkill) || 0;
+            let _skillFuExtraMs = 0;
+            if (Array.isArray(battle._lastFollowUpQueue) && battle._lastFollowUpQueue.length > 0 && typeof playFollowUpQueueVfx === 'function') {
+                const _fuSkQueue = battle._lastFollowUpQueue.slice();
+                const _rectSnapSk = battle._capturedMonsterRectMap ? Object.assign({}, battle._capturedMonsterRectMap) : {};
+                const _fuStartMs = Math.max(140, totalVfxMs + 60);
+                _skillFuExtraMs = (_fuStartMs - totalVfxMs) + (typeof calcFollowUpQueueDurationMs === 'function' ? calcFollowUpQueueDurationMs(_fuSkQueue) : 0);
+                setTimeout(() => playFollowUpQueueVfx(_fuSkQueue, _rectSnapSk), _fuStartMs);
+            }
 
             // 触发受击怪物卡片专属物理动作（多段残影 / 重创压扁 / 奥术脉冲 / 毒蚀震颤）
             const multiAnimSkills = ['ten_thousand_swords', 'wild_chop', 'boundless_sword_qi', 'assassinate', 'five_elements', 'mana_bomb', 'arrow_barrage', 'machine_gun', 'arrow_god', 'destined_hit', 'shadow_reap', 'qi_level_mountains'];
@@ -7726,9 +7792,10 @@
             }
 
             if (willKillAllSkill) {
+                const _skTotalWithFu = totalVfxMs + _skillFuExtraMs;
                 const settleDelay = state.battleSpeed === 99
-                    ? Math.max(120, totalVfxMs + 60)
-                    : Math.max(540, totalVfxMs + 320);
+                    ? Math.max(120, _skTotalWithFu + 60)
+                    : Math.max(540, _skTotalWithFu + 280);
                 setTimeout(() => {
                     if (typeof applyKillSlowMoCamera === 'function') applyKillSlowMoCamera(false);
                     if (!state.run || state.run.battle !== battle) return;
@@ -7815,7 +7882,7 @@
                         inflictDirectDamageToMonster(battle, attackerMonster, stDmg);
                         addBattleLog(battle, `⚡ 【应激×${battle.stressStacks}】反击【${attackerMonster.name}】造成 ${stDmg} 点伤害！`);
                         checkMonsterDeathOrPhase(battle, attackerMonster);
-                        if (battle.pendingCounterVisuals) battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `⚡ 应激 -${stDmg}` });
+                        if (battle.pendingCounterVisuals) battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `⚡ 应激 -${stDmg}`, kind: 'stress', dmg: stDmg });
                     }
                 }
                 const qiMirrorSk = p.learnedSkills.find(s => s.id === 'qi_mirror');
@@ -7978,6 +8045,19 @@
                             checkMonsterDeathOrPhase(battle, attackerMonster);
                             if (battle.pendingCounterVisuals) {
                                 battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `🌵 反伤 -${_thDmg}` });
+                            }
+                        }
+                    }
+                    if ((battle.stressStacks || 0) > 0 && (battle.stressTurns || 0) > 0 && attackerMonster.hp > 0) {
+                        const _stD = getCombatPlayerStats(battle);
+                        const stRaw = Math.max(1, Math.round(_stD.atk * (battle.stressMult || 1.5) * battle.stressStacks));
+                        const stDmg = calcDamageWithDefense(stRaw, attackerMonster.def, false, 1.0);
+                        if (stDmg > 0) {
+                            inflictDirectDamageToMonster(battle, attackerMonster, stDmg);
+                            addBattleLog(battle, `⚡ 【应激×${battle.stressStacks}】反击【${attackerMonster.name}】造成 ${stDmg} 点伤害！`);
+                            checkMonsterDeathOrPhase(battle, attackerMonster);
+                            if (battle.pendingCounterVisuals) {
+                                battle.pendingCounterVisuals.push({ uid: attackerMonster.uid, label: `⚡ 应激 -${stDmg}`, kind: 'stress', dmg: stDmg });
                             }
                         }
                     }
@@ -9659,6 +9739,7 @@
                 const chiefBonusLayers = hasChief ? 10 : 0;
 
                 battle.pendingCounterVisuals = [];
+                captureAliveMonsterRectMap(battle);
 
                 const multiActTag = m.actedTimesThisRound > 1 ? ` (连动#${m.actedTimesThisRound})` : '';
                 battle.actingMonsterUid = m.uid;
@@ -10402,10 +10483,18 @@
                     renderRunView();
                     if (battle.pendingCounterVisuals.length > 0) {
                         for (const cv of battle.pendingCounterVisuals) {
-                            await combatSleep(200);
-                            playBattleSfx('counter');
+                            await combatSleep(500);
+                            if (cv.kind === 'stress' && typeof playFollowUpQueueVfx === 'function') {
+                                playFollowUpQueueVfx([{ uid: cv.uid, dmg: cv.dmg || 0, kind: 'stress', color: '#38bdf8', glow: '#0284c7', label: '应激', killed: false }], battle._capturedMonsterRectMap || null);
+                            } else {
+                                playSignatureSfx('slash_single');
+                                const cvRect = typeof resolveMonsterVfxRect === 'function'
+                                    ? resolveMonsterVfxRect(cv.uid, battle._capturedMonsterRectMap || null)
+                                    : (typeof getElementCenterRect === 'function' ? getElementCenterRect(`monster-card-${cv.uid}`) : null);
+                                if (cvRect && typeof playSingleImpactVfx === 'function') playSingleImpactVfx(cvRect, 'slash', cv.label);
+                            }
                             triggerMonsterCardVisual(cv.uid, 'counter-hit-anim', `<span class="bg-sky-950 text-sky-300 border-sky-400">${cv.label}</span>`);
-                            await combatSleep(360);
+                            await combatSleep(300);
                         }
                     }
                     if (isPlayerTrulyDefeated(battle)) { battle.isEnemyTurnAnimating = false; handlePlayerDefeated(m.id); return; }
@@ -10478,7 +10567,7 @@
                 const finalHitMult = hitRes.dmgMult * critMult;
 
                 if (hitRes.isDodged) {
-                    playSignatureSfx('stealth_vanish');
+                    playSignatureSfx((battle.battleSenseTurns || 0) > 0 ? 'wuxia_dash' : 'stealth_vanish');
                     spawnFloatingNumber(pRect.cx, pRect.cy - 10, '💨 闪避!', '#38bdf8', '#0284c7', 15);
                     addBattleLog(battle, `💨 【${m.name}】发动 ${m.intent}${multiActTag}，被你成功闪避！`);
                     if (hasPlayerClassPassive(p, 'arrow_sun_moon')) {
@@ -11550,17 +11639,23 @@
 
                 if (battle.pendingCounterVisuals && battle.pendingCounterVisuals.length > 0) {
                     for (const cv of battle.pendingCounterVisuals) {
-                        await combatSleep(200);
+                        await combatSleep(500);
                         if (!state.run || state.run.phase !== 'battle' || !state.run.battle) return;
-                        playBattleSfx('counter');
-                        const cvRect = getElementCenterRect(`monster-card-${cv.uid}`);
-                        playSingleImpactVfx(cvRect, 'sword_qi', cv.label);
+                        if (cv.kind === 'stress' && typeof playFollowUpQueueVfx === 'function') {
+                            playFollowUpQueueVfx([{ uid: cv.uid, dmg: cv.dmg || 0, kind: 'stress', color: '#38bdf8', glow: '#0284c7', label: '应激', killed: false }], battle._capturedMonsterRectMap || null);
+                        } else {
+                            playSignatureSfx('slash_single');
+                            const cvRect = typeof resolveMonsterVfxRect === 'function'
+                                ? resolveMonsterVfxRect(cv.uid, battle._capturedMonsterRectMap || null)
+                                : getElementCenterRect(`monster-card-${cv.uid}`);
+                            if (cvRect) playSingleImpactVfx(cvRect, 'slash', cv.label);
+                        }
                         triggerMonsterCardVisual(
                             cv.uid,
                             'counter-hit-anim',
                             `<span class="bg-sky-950 text-amber-300 border-sky-400">⚡ ${cv.label}</span>`
                         );
-                        await combatSleep(340);
+                        await combatSleep(300);
                     }
                 } else {
                     await combatSleep(220);

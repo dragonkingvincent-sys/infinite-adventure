@@ -461,8 +461,58 @@
                         playTone(990, 1980, 'triangle', 0.10, 0.15, 0.02, 0.36);
                         break;
                     case 'slash_single':
-                        playNoise(0.09, 0.30, 2400, 'bandpass', 0);
-                        playTone(760, 140, 'sawtooth', 0.11, 0.34, 0, 0.18);
+                        // 刀砍入肉的厚重湿润劈砍感
+                        playNoise(0.11, 0.36, 980, 'bandpass', 0);
+                        playNoise(0.08, 0.24, 340, 'lowpass', 0.015);
+                        playTone(210, 58, 'sawtooth', 0.12, 0.38, 0, 0.16);
+                        playTone(125, 42, 'sine', 0.14, 0.34, 0.01, 0.14);
+                        break;
+                    case 'warrior_roar':
+                        playNoise(0.24, 0.26, 480, 'bandpass', 0);
+                        playTone(165, 92, 'sawtooth', 0.28, 0.36, 0, 0.30);
+                        playTone(110, 62, 'triangle', 0.30, 0.32, 0.02, 0.28);
+                        break;
+                    case 'limb_sever':
+                        playNoise(0.09, 0.40, 1300, 'bandpass', 0);
+                        playTone(460, 88, 'sawtooth', 0.11, 0.36, 0, 0.18);
+                        playTone(150, 48, 'square', 0.10, 0.26, 0.02, 0.16);
+                        break;
+                    case 'bone_snap':
+                        playNoise(0.06, 0.44, 3200, 'highpass', 0);
+                        playTone(920, 220, 'square', 0.06, 0.34, 0, 0.12);
+                        playNoise(0.08, 0.34, 900, 'bandpass', 0.03);
+                        playTone(240, 65, 'sawtooth', 0.10, 0.30, 0.03, 0.18);
+                        break;
+                    case 'warrior_hmph':
+                        playTone(190, 125, 'triangle', 0.14, 0.26, 0, 0.16);
+                        playNoise(0.08, 0.12, 650, 'lowpass', 0.01);
+                        break;
+                    case 'wuxia_dash':
+                        playNoise(0.14, 0.26, 2600, 'bandpass', 0);
+                        playTone(520, 1320, 'sine', 0.10, 0.16, 0, 0.16);
+                        playNoise(0.10, 0.18, 1200, 'highpass', 0.04);
+                        break;
+                    case 'heartbeat_thump':
+                        playTone(72, 34, 'sine', 0.14, 0.55, 0, 0.18);
+                        playTone(54, 28, 'triangle', 0.12, 0.35, 0, 0.14);
+                        playTone(78, 36, 'sine', 0.16, 0.62, s(0.18), 0.20);
+                        playTone(58, 30, 'triangle', 0.13, 0.38, s(0.18), 0.16);
+                        break;
+                    case 'fist_barrage':
+                        playNoise(0.06, 0.34, 520, 'lowpass', 0);
+                        playTone(195, 48, 'sine', 0.10, 0.44, 0, 0.14);
+                        playTone(125, 36, 'triangle', 0.09, 0.34, 0.01, 0.12);
+                        break;
+                    case 'flame_ignite':
+                        playNoise(0.24, 0.32, 1100, 'bandpass', 0);
+                        playTone(260, 640, 'sawtooth', 0.22, 0.24, 0, 0.28);
+                        playTone(390, 880, 'triangle', 0.20, 0.20, 0.04, 0.30);
+                        break;
+                    case 'war_god_awaken':
+                        playNoise(0.32, 0.42, 420, 'lowpass', 0);
+                        playTone(95, 38, 'sine', 0.36, 0.58, 0, 0.38);
+                        playTone(170, 85, 'sawtooth', 0.34, 0.40, 0.04, 0.38);
+                        playTone(255, 128, 'triangle', 0.28, 0.28, 0.08, 0.36);
                         break;
                     case 'sword_chime':
                         playNoise(0.06, 0.22, 3600, 'highpass', 0);
@@ -1164,6 +1214,114 @@
             }
         }
 
+        function playCrescentSweepArc() {
+            const container = document.getElementById('monster-list') || document.getElementById('view-run');
+            if (!container) return;
+            const r = container.getBoundingClientRect();
+            const el = document.createElement('div');
+            el.className = 'vfx-crescent-sweep';
+            el.style.left = `${r.left + r.width / 2}px`;
+            el.style.top = `${r.bottom - 20}px`;
+            el.style.setProperty('--sweep-dist', `${-Math.max(140, r.height)}px`);
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 460);
+        }
+
+        function resolveMonsterVfxRect(uid, rectMap) {
+            if (uid && typeof getElementCenterRect === 'function') {
+                const live = getElementCenterRect(`monster-card-${uid}`);
+                if (live) return live;
+            }
+            if (uid && rectMap && rectMap[uid]) return rectMap[uid];
+            const _curB = state.run && state.run.battle;
+            if (uid && _curB && _curB._capturedMonsterRectMap && _curB._capturedMonsterRectMap[uid]) {
+                return _curB._capturedMonsterRectMap[uid];
+            }
+            return null;
+        }
+
+        function calcFollowUpQueueDurationMs(queue) {
+            if (!Array.isArray(queue) || queue.length === 0) return 0;
+            const spdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
+            const baseGap = Math.max(85, Math.round(210 / spdMult));
+            const killPause = Math.max(220, Math.round(500 / spdMult));
+            const visualCount = Math.min(10, queue.length);
+            let total = 0;
+            for (let i = 0; i < visualCount; i++) {
+                total += queue[i].killed ? killPause : baseGap;
+            }
+            return total + 140;
+        }
+
+        function playGreatSwordSweepVfx(cleaveQueue, rectMap = null) {
+            if (!Array.isArray(cleaveQueue) || cleaveQueue.length === 0) return 0;
+            const spdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
+            const gap = Math.max(55, Math.round(115 / spdMult));
+            // 从最底部怪物开始往上扫
+            const ordered = cleaveQueue.slice().reverse();
+            playCrescentSweepArc();
+            ordered.forEach((item, idx) => {
+                setTimeout(() => {
+                    const card = document.getElementById(`monster-card-${item.uid}`);
+                    if (ordered.length > 3 && card && card.scrollIntoView) {
+                        try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+                    }
+                    const rect = resolveMonsterVfxRect(item.uid, rectMap);
+                    playSignatureSfx('slash_single');
+                    if (rect) playSingleImpactVfx(rect, 'slash', item.dmg > 0 ? `-${item.dmg}` : '🛡️0');
+                    if (typeof triggerMonsterCardVisual === 'function') triggerMonsterCardVisual(item.uid, 'monster-hit-anim', '');
+                }, idx * gap);
+            });
+            return ordered.length * gap + 120;
+        }
+
+        function playFollowUpQueueVfx(queue, rectMap = null) {
+            if (!Array.isArray(queue) || queue.length === 0) return;
+            const spdMult = typeof getBattleSpeedMult === 'function' ? getBattleSpeedMult() : 1;
+            const baseGap = Math.max(85, Math.round(210 / spdMult));
+            const killPause = Math.max(220, Math.round(500 / spdMult));
+            const totalCount = queue.length;
+            const visualCount = Math.min(10, totalCount);
+            const avgDmg = Math.round(queue.reduce((acc, it) => acc + (it.dmg || 0), 0) / Math.max(1, totalCount));
+
+            let accDelay = 0;
+            for (let i = 0; i < visualCount; i++) {
+                const item = queue[i];
+                const isLast = i === visualCount - 1;
+                const curDelay = accDelay;
+                setTimeout(() => {
+                    const rect = resolveMonsterVfxRect(item.uid, rectMap);
+                    playSignatureSfx('fist_barrage');
+                    if (rect) {
+                        const ox = Math.round((Math.random() - 0.5) * 32);
+                        const oy = Math.round((Math.random() - 0.5) * 18);
+                        const fist = document.createElement('div');
+                        fist.className = 'vfx-fist-strike';
+                        fist.textContent = '👊';
+                        fist.style.left = `${rect.cx + ox}px`;
+                        fist.style.top = `${rect.cy + oy}px`;
+                        fist.style.setProperty('--fc', item.color || '#f43f5e');
+                        fist.style.setProperty('--glow', item.glow || '#dc2626');
+                        document.body.appendChild(fist);
+                        setTimeout(() => fist.remove(), 340);
+
+                        spawnParticlesBurst(rect.cx + ox, rect.cy + oy, item.color || '#f43f5e', 10, 68);
+                        if (totalCount <= 10) {
+                            const lbl = item.dmg > 0 ? `-${item.dmg}` : '🛡️0';
+                            spawnFloatingNumber(rect.cx + ox, rect.cy - 14 + oy, lbl, item.color || '#f43f5e', item.glow || '#dc2626', 15);
+                        } else if (isLast) {
+                            const fs = Math.min(28, 16 + Math.floor((totalCount - 10) / 3));
+                            spawnFloatingNumber(rect.cx, rect.cy - 18, `👊 -${avgDmg}×${totalCount}`, item.color || '#f43f5e', item.glow || '#dc2626', fs);
+                        }
+                    }
+                    if (typeof triggerMonsterCardVisual === 'function') {
+                        triggerMonsterCardVisual(item.uid, 'monster-hit-anim', '');
+                    }
+                }, curDelay);
+                accDelay += item.killed ? killPause : baseGap;
+            }
+        }
+
         function applyKillSlowMoCamera(active) {
             if (typeof document === 'undefined') return;
             const viewRun = document.getElementById('view-run');
@@ -1274,16 +1432,101 @@
                 return;
             }
             if (skillId === 'wild_chop') {
-                const totalHits = Math.max(5, hitCount || 5);
-                const gap = Math.max(38, Math.round(82 / spdMult));
-                for (let i = 0; i < totalHits; i++) {
+                const _curB = state.run && state.run.battle;
+                const _rectSnap = (_curB && _curB._capturedMonsterRectMap) ? Object.assign({}, _curB._capturedMonsterRectMap) : null;
+                const q = (_curB && Array.isArray(_curB._lastWildChopQueue) && _curB._lastWildChopQueue.length > 0)
+                    ? _curB._lastWildChopQueue.slice()
+                    : Array.from({ length: Math.max(5, hitCount || 5) }, (_, idx) => ({ uid: null, dmg: 0, idx }));
+                const gap = Math.max(42, Math.round(95 / spdMult));
+                const totalCount = q.length;
+                const visualCount = Math.min(10, totalCount);
+                const avgDmg = Math.round(q.reduce((acc, it) => acc + (it.dmg || 0), 0) / Math.max(1, totalCount));
+                for (let i = 0; i < visualCount; i++) {
+                    const item = q[i];
+                    const isLast = i === visualCount - 1;
                     setTimeout(() => {
-                        const r = rects[i % rects.length];
-                        playSignatureSfx('axe_chop');
-                        playSingleImpactVfx(r, 'axe_cleave', '🪓 乱劈#' + (i + 1));
+                        const r = resolveMonsterVfxRect(item.uid, _rectSnap) || rects[i % rects.length];
+                        playSignatureSfx(isLast ? 'limb_sever' : 'axe_chop');
+                        let lbl = '';
+                        if (totalCount <= 10) {
+                            lbl = item.dmg > 0 ? `-${item.dmg}` : '🛡️0';
+                        } else if (isLast) {
+                            lbl = `🪓 -${avgDmg}×${totalCount}`;
+                        }
+                        playSingleImpactVfx(r, 'axe_cleave', totalCount <= 10 ? lbl : '');
+                        if (totalCount > 10 && isLast && r) {
+                            const fs = Math.min(28, 16 + Math.floor((totalCount - 10) / 3));
+                            spawnFloatingNumber(r.cx, r.cy - 18, lbl, '#fde047', '#dc2626', fs);
+                        }
+                        if (item.uid && typeof triggerMonsterCardVisual === 'function') {
+                            triggerMonsterCardVisual(item.uid, isLast ? 'monster-heavy-anim' : 'monster-hit-anim', '');
+                        }
                     }, i * gap);
                 }
-                return;
+                return visualCount * gap;
+            }
+            if (skillId === 'raging_strike') {
+                const _curB = state.run && state.run.battle;
+                const _rsDmg = _curB ? _curB._lastSkillSingleDmg : null;
+                const _rsLbl = typeof _rsDmg === 'number' ? (_rsDmg > 0 ? `💢 -${_rsDmg}` : '🛡️0') : '💢 怒击!';
+                playSignatureSfx('warrior_roar');
+                const footer = document.getElementById('run-footer-panel');
+                if (footer) {
+                    footer.classList.add('warrior-footer-red-1');
+                    setTimeout(() => { if (typeof renderRunView === 'function') renderRunView(); }, 520);
+                }
+                const hitDelay = Math.max(90, Math.round(180 / spdMult));
+                setTimeout(() => {
+                    playSignatureSfx('slash_single');
+                    playSingleImpactVfx(rects[0], 'slash', _rsLbl);
+                }, hitDelay);
+                return hitDelay + 140;
+            }
+            if (skillId === 'heavy_strike') {
+                const _curB = state.run && state.run.battle;
+                const isExec = !!(_curB && _curB._lastHeavyStrikeExec);
+                const _hsDmg = _curB ? _curB._lastSkillSingleDmg : null;
+                const _hsLbl = isExec ? '💀 断骨斩杀!' : (typeof _hsDmg === 'number' ? (_hsDmg > 0 ? `💥 -${_hsDmg}` : '🛡️0') : '💥 重击!');
+                playSignatureSfx(isExec ? 'bone_snap' : 'limb_sever');
+                playSingleImpactVfx(rects[0], 'slash', _hsLbl);
+                if (typeof spawnScreenFlash === 'function') {
+                    spawnScreenFlash('radial-gradient(circle, transparent 48%, rgba(239,68,68,0.38) 100%)', 0.35, 0.22);
+                }
+                return 200;
+            }
+            if (skillId === 'cleave_sweep') {
+                const _curB = state.run && state.run.battle;
+                const _rectSnap = (_curB && _curB._capturedMonsterRectMap) ? Object.assign({}, _curB._capturedMonsterRectMap) : null;
+                const _csQueue = (_curB && Array.isArray(_curB._lastCleaveSweepQueue) && _curB._lastCleaveSweepQueue.length > 0)
+                    ? _curB._lastCleaveSweepQueue.slice()
+                    : [];
+                if (_csQueue.length > 0 && typeof playGreatSwordSweepVfx === 'function') {
+                    playGreatSwordSweepVfx(_csQueue, _rectSnap);
+                    const gap = Math.max(55, Math.round(115 / spdMult));
+                    return _csQueue.length * gap;
+                }
+                playSignatureSfx('slash_single');
+                playSingleImpactVfx(rects[0], 'slash', '🌪️ 横扫!');
+                return 160;
+            }
+            if (skillId === 'battle_fervor') {
+                playSignatureSfx('flame_ignite');
+                playSingleImpactVfx(playerRect, 'buff', '🔥 战意沸腾!');
+                if (typeof spawnVfxElement === 'function') {
+                    spawnVfxElement('vfx-ring', { left: `${playerRect.cx}px`, top: `${playerRect.cy}px`, '--sz': '150px', '--c1': '#f59e0b', '--c2': '#ef4444', '--dur': '0.45s' }, '', 480);
+                }
+                if (typeof spawnParticlesBurst === 'function') {
+                    spawnParticlesBurst(playerRect.cx, playerRect.cy, '#f59e0b', 22, 95);
+                }
+                return 220;
+            }
+            if (skillId === 'war_god') {
+                playSignatureSfx('war_god_awaken');
+                playSingleImpactVfx(playerRect, 'doomsday', '🔱 战神降临!');
+                if (typeof spawnScreenFlash === 'function') {
+                    spawnScreenFlash('radial-gradient(circle, rgba(220,38,38,0.52), rgba(127,29,29,0.45) 75%, transparent)', 0.65, 0.45);
+                }
+                return 320;
             }
             if (skillId === 'ten_thousand_swords') {
                 const totalHits = Math.max(3, hitCount || 3);
@@ -1370,10 +1613,10 @@
                 taunt:                { sfx: 'taunt_roar',         vfx: 'sonic',          target: 'enemy' },
                 stealth:              { sfx: 'stealth_vanish',     vfx: 'shadow_blade',   target: 'player' },
                 swift_motion:         { sfx: 'arrow_shot',         vfx: 'sword_qi',       target: 'player' },
-                battle_sense:         { sfx: 'sonic_wave',         vfx: 'sonic',          target: 'player' },
+                battle_sense:         { sfx: 'warrior_hmph',       vfx: 'sonic',          target: 'player' },
                 condense:             { sfx: 'qigong_blast',       vfx: 'arcane_beam',    target: 'player' },
-                frenzy:               { sfx: 'taunt_roar',         vfx: 'axe_cleave',     target: 'player' },
-                khorne_rage:          { sfx: 'taunt_roar',         vfx: 'doomsday',       target: 'player' },
+                frenzy:               { sfx: 'warrior_roar',       vfx: 'buff',           target: 'player' },
+                khorne_rage:          { sfx: 'heartbeat_thump',    vfx: 'doomsday',       target: 'player' },
                 blood_aura:           { sfx: 'doomsday_laser',     vfx: 'poison',         target: 'player' },
                 infinite_vitality:    { sfx: 'heal_chime',         vfx: 'buff',           target: 'player' },
                 slippery_foot:        { sfx: 'stealth_vanish',     vfx: 'sonic',          target: 'player' },

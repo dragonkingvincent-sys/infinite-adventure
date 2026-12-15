@@ -3456,6 +3456,20 @@
             const buffContainer = document.getElementById('hud-buff-badges');
             buffContainer.innerHTML = '';
             const b = run.battle;
+            const _inBattleNow = !!(b && run.phase === 'battle');
+            const _viewRunEl = document.getElementById('view-run');
+            if (_viewRunEl) _viewRunEl.classList.toggle('war-god-screen-aura', _inBattleNow && (b.warGodTurns || 0) > 0);
+            const _hpCardEl = document.getElementById('hud-hp-card');
+            if (_hpCardEl) _hpCardEl.classList.toggle('hp-card-blue-glow', _inBattleNow && ((b.playerThornsTurns || 0) > 0 || (b.playerThornsStanceTurns || 0) > 0));
+            const _footerEl = document.getElementById('run-footer-panel');
+            if (_footerEl) {
+                const _bothRed = _inBattleNow && (b.bloodthirstTurns || 0) > 0 && (b.frenzyTurns || 0) > 0;
+                const _oneRed = _inBattleNow && !_bothRed && ((b.bloodthirstTurns || 0) > 0 || (b.frenzyTurns || 0) > 0);
+                _footerEl.classList.toggle('warrior-footer-red-2', _bothRed);
+                _footerEl.classList.toggle('warrior-footer-red-1', _oneRed);
+                _footerEl.classList.toggle('warrior-footer-mist', _inBattleNow && !!b.khorneRageActive);
+                _footerEl.classList.toggle('warrior-footer-flame', _inBattleNow && (b.battleFervorTurns || 0) > 0);
+            }
             if (b && b.infoCocoonActive) {
                 buffContainer.innerHTML = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold">🌫️ 状态栏已被【信息茧房】遮蔽</span>`;
             } else if (b) {
@@ -4585,6 +4599,7 @@
             }
 
             const monsterListEl = document.createElement('div');
+            monsterListEl.id = 'monster-list';
             monsterListEl.className = 'space-y-2 pb-1';
             const aliveOrActiveMonsters = battle.monsters.filter(m => !m.isCorpse);
             const corpseList = battle.monsters.filter(m => m.isCorpse);
@@ -5939,32 +5954,97 @@
             document.getElementById('inspect-monster-title').textContent = `${m.name} Lv.${m.level}（${m.tier}）`;
             const body = document.getElementById('inspect-monster-body');
 
+            const hpPct = m.maxHp > 0 ? Math.max(0, Math.min(100, (m.hp / m.maxHp) * 100)) : 0;
+            const mpPct = m.maxMp > 0 ? Math.max(0, Math.min(100, (m.mp / m.maxMp) * 100)) : 0;
+            const shVal = m.shield || 0;
+            const shPct = shVal > 0 ? Math.min(100, Math.max(8, (shVal / Math.max(1, m.maxHp)) * 100)) : 0;
+
+            const statusTags = [];
+            if (shVal > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/40">🛡️护盾 ${shVal}</span>`);
+            if ((m.invincibleTurns || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">✨无敌 ${m.invincibleTurns}回</span>`);
+            if ((m.stunTurns || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-yellow-950 text-yellow-300 border border-yellow-500/40">💫眩晕 ${m.stunTurns}回</span>`);
+            if ((m.freezeTurns || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">❄️冰冻 ${m.freezeTurns}回</span>`);
+            if ((m.silencedActions || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/40">🔇沉默 ${m.silencedActions}动</span>`);
+            if ((m.heavyWoundTurns || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40">🩸重伤 ${m.heavyWoundTurns}回</span>`);
+            if ((m.burnTurns || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 border border-orange-500/40">🔥灼烧 ${m.burnTurns}回</span>`);
+            if ((m.poisonStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">☠️中毒×${m.poisonStacks}</span>`);
+            if ((m.bleedStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40">🩸流血×${m.bleedStacks}</span>`);
+            if ((m.miasmaStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/40">🌫️鬼瘴×${m.miasmaStacks}</span>`);
+            if ((m.erosionStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-violet-950 text-violet-300 border border-violet-500/40">🔮侵蚀×${m.erosionStacks}</span>`);
+            if ((m.famineStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">🥀饥荒×${m.famineStacks}</span>`);
+            if ((m.plagueStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-lime-950 text-lime-300 border border-lime-500/40">🦠瘟疫×${m.plagueStacks}</span>`);
+            if ((m.massStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/40">🪨质量×${m.massStacks}</span>`);
+            if ((m.techStacks || 0) > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40">⚛️科技×${m.techStacks}</span>`);
+            if (m.trisolarisEra) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/40">☀️${m.trisolarisEra === 'chaotic' ? '乱纪元' : '恒纪元'}</span>`);
+            if (m.gravityForm) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-500/40">🌌引力形态:${m.gravityForm}</span>`);
+            if (m.wx && typeof m.wx === 'object') {
+                const wxMap = { fire: '🔥火', water: '💧水', earth: '🪨土', metal: '⚔️金', wood: '🌿木' };
+                Object.keys(m.wx).forEach(k => {
+                    if (m.wx[k] > 0) statusTags.push(`<span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-200 border border-slate-600">${wxMap[k] || k}×${m.wx[k]}</span>`);
+                });
+            }
+
+            const statusSectionHtml = statusTags.length > 0
+                ? `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-400">当前状态与层数</div>
+                    <div class="flex flex-wrap gap-1 text-[10px]">${statusTags.join('')}</div>
+                   </div>`
+                : '';
+
             const skillsHtml = m.skills && m.skills.length > 0
                 ? m.skills.map(s => `
-                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-amber-400">【${s.name}】</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${s.type}</span>
+                    <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 space-y-0.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-amber-400 text-xs">【${s.name}】</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${s.type}</span>
                         </div>
-                        <p class="text-slate-300 leading-relaxed">${s.desc}</p>
+                        <p class="text-[11px] text-slate-300 leading-snug">${s.desc}</p>
                     </div>
                 `).join('')
-                : '<p class="text-slate-500">无特殊技能</p>';
+                : '<p class="text-slate-500 text-xs">无特殊技能</p>';
 
             body.innerHTML = `
-                <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
-                    <div><span class="text-slate-400">生命：</span><b class="text-rose-400">${m.hp} / ${m.maxHp}</b></div>
-                    <div><span class="text-slate-400">当前护盾：</span><b class="text-sky-400">🛡️ ${m.shield || 0}</b></div>
-                    <div><span class="text-slate-400">精力/魔力：</span><b class="text-sky-400">${m.mp} / ${m.maxMp}</b></div>
-                    <div><span class="text-slate-400">攻击力：</span><b class="text-slate-100">${m.atk}</b></div>
-                    <div><span class="text-slate-400">防御力：</span><b class="text-slate-100">${m.def}</b></div>
-                    <div><span class="text-slate-400">速度：</span><b class="text-slate-100">${m.spd}</b></div>
-                    <div><span class="text-slate-400">精神强度：</span><b class="text-slate-100">${m.spi}</b></div>
-                    <div><span class="text-slate-400">命中：</span><b class="text-slate-100">${m.hit}</b></div>
-                    <div><span class="text-slate-400">闪避：</span><b class="text-slate-100">${m.eva}</b></div>
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-400">❤️ 生命</span>
+                            <b class="text-rose-400 font-mono">${m.hp} / ${m.maxHp}</b>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-rose-600 to-rose-400" style="width:${hpPct}%"></div>
+                        </div>
+                    </div>
+                    ${shVal > 0 ? `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-400">🛡️ 护盾</span>
+                            <b class="text-sky-300 font-mono">${shVal}</b>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-sky-500 to-cyan-300" style="width:${shPct}%"></div>
+                        </div>
+                    </div>` : ''}
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-400">💧 精力/魔力</span>
+                            <b class="text-sky-400 font-mono">${m.mp} / ${m.maxMp}</b>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-blue-600 to-sky-400" style="width:${mpPct}%"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80 text-[11px]">
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">攻：</span><b class="text-slate-100">${m.atk}</b></div>
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">防：</span><b class="text-slate-100">${m.def}</b></div>
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">速：</span><b class="text-slate-100">${m.spd}</b></div>
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">精：</span><b class="text-slate-100">${m.spi}</b></div>
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">命：</span><b class="text-slate-100">${m.hit}</b></div>
+                        <div class="px-2 py-1 rounded bg-slate-900/90"><span class="text-slate-400">闪：</span><b class="text-slate-100">${m.eva}</b></div>
+                    </div>
                 </div>
+                ${statusSectionHtml}
                 <div class="space-y-1.5">
-                    <span class="font-bold text-slate-300 block">怪物技能与被动：</span>
+                    <span class="font-bold text-slate-300 block text-xs">怪物技能与被动：</span>
                     ${skillsHtml}
                 </div>
             `;

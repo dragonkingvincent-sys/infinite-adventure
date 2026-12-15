@@ -26,7 +26,7 @@
                     ['黑洞', 'Black Hole'],
                     ['迷路', 'Lost in Mist'],
                     ['初见杀', 'First-Meet Kill'],
-                    ['太阳', 'Sun'],
+                    ['太阳', 'Sun'], ['恒星', 'Star'],
                     ['前往', 'Go'],
                     ['排名算法', 'Rank Rules'],
                     ['排序优先级（从上到下）：', 'Ranking Priority (Top to Bottom):'],

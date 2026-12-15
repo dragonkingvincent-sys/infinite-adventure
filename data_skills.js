@@ -772,7 +772,7 @@
             },
             battle_fervor: {
                 id: 'battle_fervor', classId: 'war_god_demon', isHighSkill: true, name: '战意沸腾',
-                desc: '对自己施加Buff持续3回合：每5次追击行动次数+1；每级+1回合、每3级所需追击-1（最低1），之后每3级追击伤害+50%。'
+                desc: '对自己施加Buff持续3回合（每级持续回合+1）：每累计消耗 50% 最大生命值，下回合行动次数 +1。'
             },
             war_god: {
                 id: 'war_god', classId: 'war_god_demon', isHighSkill: true, name: '战神',
