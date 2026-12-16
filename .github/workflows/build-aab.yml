@@ -1,0 +1,122 @@
+name: Build Android AAB (AdMob + Billing)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-aab.yml'
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor & Plugins
+        run: npm install
+
+      - name: Generate Android project
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure AdMob App ID & Version
+        run: |
+          python3 - << 'PYEOF'
+          import os, re
+
+          # 1. strings.xml -> admob_app_id
+          strings_path = 'android/app/src/main/res/values/strings.xml'
+          with open(strings_path, 'r', encoding='utf-8') as f:
+              s_xml = f.read()
+          if 'admob_app_id' not in s_xml:
+              s_xml = s_xml.replace(
+                  '</resources>',
+                  '    <string name="admob_app_id">ca-app-pub-7120916508902237~9655619736</string>\n</resources>'
+              )
+              with open(strings_path, 'w', encoding='utf-8') as f:
+                  f.write(s_xml)
+
+          # 2. AndroidManifest.xml -> com.google.android.gms.ads.APPLICATION_ID
+          manifest_path = 'android/app/src/main/AndroidManifest.xml'
+          with open(manifest_path, 'r', encoding='utf-8') as f:
+              m_xml = f.read()
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in m_xml:
+              m_xml = m_xml.replace(
+                  '</application>',
+                  '        <meta-data\n            android:name="com.google.android.gms.ads.APPLICATION_ID"\n            android:value="@string/admob_app_id" />\n    </application>'
+              )
+              with open(manifest_path, 'w', encoding='utf-8') as f:
+                  f.write(m_xml)
+
+          # 3. build.gradle -> versionCode 2, versionName "1.1.0", signingConfig
+          gradle_path = 'android/app/build.gradle'
+          with open(gradle_path, 'r', encoding='utf-8') as f:
+              g_txt = f.read()
+          g_txt = re.sub(r'versionCode\s+\d+', 'versionCode 2', g_txt)
+          g_txt = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.1.0"', g_txt)
+          signing_block = """
+          signingConfigs {
+              release {
+                  storeFile file("../../release.keystore")
+                  storePassword System.getenv("KEYSTORE_PASS") ?: "happyplaying123"
+                  keyAlias System.getenv("KEY_ALIAS") ?: "upload"
+                  keyPassword System.getenv("KEY_PASS") ?: "happyplaying123"
+              }
+          }
+          """
+          if 'signingConfigs' not in g_txt:
+              g_txt = g_txt.replace('buildTypes {', signing_block + '\n    buildTypes {', 1)
+          g_txt = g_txt.replace(
+              'buildTypes {\n        release {',
+              'buildTypes {\n        release {\n            signingConfig signingConfigs.release',
+              1
+          )
+          with open(gradle_path, 'w', encoding='utf-8') as f:
+              f.write(g_txt)
+          PYEOF
+
+      - name: Prepare Keystore & Export Upload PEM
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+          else
+            keytool -genkeypair -v -keystore release.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass happyplaying123 -keypass happyplaying123 -dname "CN=Happy Playing, O=Happy Playing, C=MY"
+          fi
+          keytool -export -rfc -keystore release.keystore -alias upload -storepass happyplaying123 -file upload_certificate.pem
+
+      - name: Build Release AAB
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+
+      - name: Collect Output Files
+        run: |
+          mkdir -p release_output
+          cp android/app/build/outputs/bundle/release/app-release.aab release_output/app-release.aab
+          cp release.keystore release_output/release.keystore
+          cp upload_certificate.pem release_output/upload_certificate.pem
+
+      - name: Upload AAB & Keystore Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinite-adventure-aab-and-key
+          path: release_output/
