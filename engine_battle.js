@@ -1539,10 +1539,13 @@
             if (newCls.id === 'wanfa_tianzun') {
                 p.ignoreSkillClassLimit = true;
             }
-            state.unlockedClasses[newCls.id] = true;
+            const _isAdTrialNow = !!(state.run && state.run.isAdTrialRun);
+            if (!_isAdTrialNow) {
+                state.unlockedClasses[newCls.id] = true;
+            }
             (newCls.exclusiveSkills || []).forEach(skId => recordSkillBestiary(skId, true));
 
-            if (newCls.isAdvanced) {
+            if (newCls.isAdvanced && !_isAdTrialNow) {
                 const newly = [];
                 if (['archmage', 'mind_controller', 'summoner', 'inquisitor', 'holy_angel', 'fantasy_archgod'].includes(newCls.id)) unlockAchievement('ach_spec_spi', newly);
                 if (['knight', 'fortress', 'eternal_anchor'].includes(newCls.id)) unlockAchievement('ach_spec_def', newly);
@@ -12117,6 +12120,10 @@
         function finishChallengeRun(reasonText = '') {
             const run = state.run;
             if (!run) return;
+            if (run.player) {
+                state.lastDefeatClassId = run.isAdTrialRun ? (run.adTrialFromClassId || null) : run.player.classId;
+                savePersistedGameData();
+            }
             if (run.battle && Array.isArray(run.battle.logs) && run.battle.logs.length > 0) run.lastBattleLogs = [...run.battle.logs];
             run.battle = null;
             run.challengeEndReason = reasonText;
@@ -12214,6 +12221,9 @@
             }
             const run = state.run;
             if (!run) return;
+            if (run.player) {
+                state.lastDefeatClassId = run.isAdTrialRun ? (run.adTrialFromClassId || null) : run.player.classId;
+            }
             if (run.battle && run.battle.isInfoCocoonFirstMeet) {
                 state.infoCocoonFirstMeetDone = true;
                 if (!state.bestiaryStatus) state.bestiaryStatus = {};
@@ -12405,4 +12415,167 @@
                     }
                 }
             }
+        }
+
+
+        const ADMOB_REWARDED_UNIT_ID = 'ca-app-pub-7120916508902237/4124091455';
+        const IAP_REMOVE_ADS_PRODUCT_ID = 'remove_ads';
+
+        function hasAdFreePrivilege() {
+            return !!(state.adFreePurchased || (state.unlockedAchievements && state.unlockedAchievements['ach_insider']));
+        }
+
+        function grantRemoveAdsPrivilege(fromRestore = false) {
+            state.adFreePurchased = true;
+            if (!state.unlockedAchievements) state.unlockedAchievements = {};
+            state.unlockedAchievements['ach_insider'] = true;
+            savePersistedGameData();
+            if (typeof renderMedalShopPanel === 'function') renderMedalShopPanel();
+            showToast(fromRestore
+                ? '🔄 已恢复【免广告特权】与【内部玩家】称号！'
+                : '👑 购买成功！已永久免广告，并解锁炫彩成就【内部玩家】（可在【🏆 成就】开关 ×10 属性）！');
+        }
+
+        async function buyRemoveAds() {
+            if (hasAdFreePrivilege()) {
+                grantRemoveAdsPrivilege(true);
+                return true;
+            }
+            try {
+                const np = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases)
+                    ? window.Capacitor.Plugins.NativePurchases
+                    : null;
+                if (np && typeof np.purchaseProduct === 'function') {
+                    const res = await np.purchaseProduct({ productIdentifier: IAP_REMOVE_ADS_PRODUCT_ID, productType: 'inapp' });
+                    if (res && (res.transactionId || res.purchaseState === 1 || res.ok)) {
+                        grantRemoveAdsPrivilege(false);
+                        return true;
+                    }
+                    return false;
+                }
+            } catch (err) {
+                showToast('🛒 购买已取消或暂不可用');
+                return false;
+            }
+            const okSim = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                ? window.confirm('🛒 [网页预览模式] 正式安卓版将调起 Google Play 内购购买【免广告特权（remove_ads）】。\n是否模拟购买成功并解锁免广告 +【内部玩家】称号？')
+                : false;
+            if (okSim) {
+                grantRemoveAdsPrivilege(false);
+                return true;
+            }
+            return false;
+        }
+
+        async function restoreRemoveAds() {
+            if (hasAdFreePrivilege()) {
+                grantRemoveAdsPrivilege(true);
+                return true;
+            }
+            try {
+                const np = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases)
+                    ? window.Capacitor.Plugins.NativePurchases
+                    : null;
+                if (np && typeof np.restorePurchases === 'function') {
+                    const res = await np.restorePurchases();
+                    const list = (res && Array.isArray(res.purchases)) ? res.purchases : [];
+                    if (list.some(x => x && x.productIdentifier === IAP_REMOVE_ADS_PRODUCT_ID)) {
+                        grantRemoveAdsPrivilege(true);
+                        return true;
+                    }
+                    showToast('未检测到历史【免广告特权】购买记录');
+                    return false;
+                }
+            } catch (err) {
+                showToast('🔄 恢复购买失败，请稍后再试');
+                return false;
+            }
+            showToast('📱 仅安卓正式版支持从 Google Play 恢复购买记录');
+            return false;
+        }
+
+        async function showRewardedAd(reasonLabel = '激励奖励') {
+            if (hasAdFreePrivilege()) {
+                return true;
+            }
+            try {
+                const admob = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob)
+                    ? window.Capacitor.Plugins.AdMob
+                    : null;
+                if (admob) {
+                    if (typeof admob.initialize === 'function') {
+                        await admob.initialize({ initializeForTesting: false }).catch(() => {});
+                    }
+                    if (typeof admob.prepareRewardInterstitialAd === 'function' && typeof admob.showRewardInterstitialAd === 'function') {
+                        await admob.prepareRewardInterstitialAd({ adId: ADMOB_REWARDED_UNIT_ID });
+                        const res = await admob.showRewardInterstitialAd();
+                        return !!(res && (res.type || res.amount !== undefined || res.rewarded !== false));
+                    }
+                    if (typeof admob.prepareRewardVideoAd === 'function' && typeof admob.showRewardVideoAd === 'function') {
+                        await admob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_UNIT_ID });
+                        const res = await admob.showRewardVideoAd();
+                        return !!(res && (res.type || res.amount !== undefined || res.rewarded !== false));
+                    }
+                }
+            } catch (err) {
+                showToast('📺 广告加载失败，请稍后再试');
+                return false;
+            }
+
+            // 网页/本地预览模式：模拟 2 秒激励广告播放
+            return await new Promise(resolve => {
+                if (typeof document === 'undefined' || !document.body) { resolve(true); return; }
+                const ov = document.createElement('div');
+                ov.className = 'fixed inset-0 z-[9999] bg-black/85 flex items-center justify-center p-4';
+                ov.innerHTML = `
+                    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-amber-500/60 p-5 text-center space-y-3 shadow-2xl">
+                        <div class="text-3xl">📺</div>
+                        <div class="text-sm font-black text-amber-400">激励广告播放中（网页预览）</div>
+                        <div class="text-xs text-slate-300">目标奖励：${reasonLabel}</div>
+                        <div id="ad-sim-cd" class="text-xs font-bold text-sky-400">还需 2 秒即可领取奖励…</div>
+                    </div>
+                `;
+                document.body.appendChild(ov);
+                let sec = 2;
+                const timer = setInterval(() => {
+                    sec -= 1;
+                    const cdEl = ov.querySelector('#ad-sim-cd');
+                    if (sec > 0) {
+                        if (cdEl) cdEl.textContent = `还需 ${sec} 秒即可领取奖励…`;
+                    } else {
+                        clearInterval(timer);
+                        ov.remove();
+                        resolve(true);
+                    }
+                }, 1000);
+            });
+        }
+
+        async function revivePlayerByAd() {
+            const run = state.run;
+            if (!run || run.phase !== 'defeated' || run.adReviveUsed || run.isCustomSandbox || run.mode === 'pvp') return;
+            if (run.battle && run.battle.isInfoCocoonFirstMeet) return;
+            const ok = await showRewardedAd('满血满蓝复活继续战斗');
+            if (!ok) return;
+            run.adReviveUsed = true;
+            const p = run.player;
+            const d = run.battle ? getCombatPlayerStats(run.battle) : computePlayerDerived(p);
+            p.hp = d.maxHp;
+            p.mp = d.maxMp;
+            if (run.battle) {
+                run.battle._playerDeathSlowMoPending = false;
+                run.battle.isEnemyTurnAnimating = false;
+                run.battle.activeActorUid = 'player';
+                if ((run.battle.playerActionsLeft || 0) <= 0) {
+                    allocatePlayerActions(run.battle);
+                }
+                run.phase = 'battle';
+                addBattleLog(run.battle, `📺 【广告复活】你观看了激励视频，满血满状态（${p.hp}/${d.maxHp} · ${p.energyName || '精力'} ${p.mp}/${d.maxMp}）重返战场！`);
+            } else {
+                run.phase = run.currentEvent ? 'event' : 'road_select';
+            }
+            savePersistedGameData();
+            saveActiveRunSnapshot();
+            showToast('📺 复活成功！已恢复满血满状态！');
+            renderRunView();
         }

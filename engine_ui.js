@@ -335,6 +335,69 @@
                     sectionHint = `由【${baseClsObj.name} → ${advClsObj?.name || ''}】可晋升的高级职业（仅显示符合下位职业血脉的高级职业）：`;
                 }
 
+                const getNextTierClassesForTrial = (cid) => {
+                    if (!cid || cid === 'freelancer') return [];
+                    const cObj = getClassConfig(cid);
+                    if (!cObj) return [];
+                    if (!cObj.isAdvanced && !cObj.isHighTier) {
+                        return CLASSES.filter(c => c.isAdvanced && c.baseClassId === cObj.id);
+                    }
+                    if (cObj.isAdvanced && cObj.baseClassId) {
+                        return CLASSES.filter(c => c.isHighTier && c.baseClassId === cObj.baseClassId);
+                    }
+                    return [];
+                };
+                if (state.prepClassTier === 'basic' && state.lastDefeatClassId) {
+                    const lastCls = getClassConfig(state.lastDefeatClassId);
+                    const nextBranches = getNextTierClassesForTrial(state.lastDefeatClassId);
+                    if (lastCls && nextBranches.length > 0) {
+                        const cdMs = 30 * 60 * 1000;
+                        const remainMs = Math.max(0, (state.adTrialLastUsedAt || 0) + cdMs - Date.now());
+                        const trialCard = document.createElement('div');
+                        trialCard.className = 'p-3.5 rounded-2xl bg-gradient-to-br from-amber-950/70 to-slate-950 border border-amber-500/60 space-y-2';
+                        trialCard.innerHTML = `
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-black text-amber-300">📺 战败特权 · 临时体验【${lastCls.name}】下一阶</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40">30分钟限1次</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300">上局使用【${lastCls.name}】阵亡，可看广告自选体验下一阶职业（本局不解锁职业与成就）。</p>
+                            ${remainMs > 0
+                                ? `<div class="text-[11px] font-bold text-rose-300">⏳ 冷却中：还需等待 ${Math.ceil(remainMs / 60000)} 分钟</div>`
+                                : `<div class="grid ${nextBranches.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+                                    ${nextBranches.map(nb => `<button type="button" data-trial-cls="${nb.id}" class="btn-ad-trial-cls py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow transition active:scale-95">${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? '👑 免广告体验' : '📺 体验'}【${nb.name}】</button>`).join('')}
+                                   </div>`
+                            }
+                        `;
+                        classStep.appendChild(trialCard);
+                        trialCard.querySelectorAll('.btn-ad-trial-cls').forEach(btn => {
+                            btn.onclick = async () => {
+                                const tid = btn.getAttribute('data-trial-cls');
+                                const tCls = getClassConfig(tid);
+                                if (!tCls) return;
+                                btn.disabled = true;
+                                const ok = await showRewardedAd(`临时体验【${tCls.name}】`);
+                                btn.disabled = false;
+                                if (!ok) return;
+                                state.adTrialLastUsedAt = Date.now();
+                                state.adTrialActive = { fromClassId: state.lastDefeatClassId, trialClassId: tCls.id };
+                                state.selectedClassId = tCls.id;
+                                state.selectedStartLevel = 10;
+                                if (tCls.isHighTier) {
+                                    state.prepBaseClassId = tCls.baseClassId || state.lastDefeatClassId;
+                                    state.prepAdvClassId = (lastCls && lastCls.isAdvanced) ? lastCls.id : (CLASSES.find(c => c.isAdvanced && c.baseClassId === tCls.baseClassId)?.id || null);
+                                } else if (tCls.isAdvanced) {
+                                    state.prepBaseClassId = tCls.baseClassId || state.lastDefeatClassId;
+                                    state.prepAdvClassId = tCls.id;
+                                }
+                                state.prepStep = 'talent';
+                                savePersistedGameData();
+                                showToast(`📺 已开启【${tCls.name}】临时体验（本局不计永久解锁与成就）！`);
+                                renderPrepScreen();
+                            };
+                        });
+                    }
+                }
+
                 const hintEl = document.createElement('div');
                 hintEl.className = 'text-[11px] font-bold text-slate-400 px-1 pt-1';
                 hintEl.textContent = sectionHint;
@@ -488,6 +551,9 @@
                 }
             }
 
+            const _adTrialInfo = (state.adTrialActive && state.adTrialActive.trialClassId === chosenClass) ? state.adTrialActive : null;
+            state.adTrialActive = null;
+            state.lastDefeatClassId = null;
             const inheritedChain = getPrepInheritedChain();
             const p = initPlayerStats(chosenTalent, chosenClass, startLv, inheritedChain);
             if (state.selectedAwakenedStart && cls.isHighTier && state.unlockedAwakenedClasses && state.unlockedAwakenedClasses[chosenClass]) {
@@ -571,6 +637,9 @@
                 forcedOtherworldChoicesLeft: 0,
                 encounteredHero: false,
                 usedAchBonus: !!state.achievementStatsEnabled,
+                isAdTrialRun: !!_adTrialInfo,
+                adTrialFromClassId: _adTrialInfo ? _adTrialInfo.fromClassId : null,
+                adReviveUsed: false,
                 challengeStageDamage: 0,
                 challengeTotalDamage: 0,
                 challengeTotalRounds: 0,
@@ -2422,6 +2491,7 @@
         }
 
         function unlockAchievement(achId, newlyUnlockedList) {
+            if (state.run && state.run.isAdTrialRun) return;
             if (!state.unlockedAchievements[achId]) {
                 state.unlockedAchievements[achId] = true;
                 const ach = ACHIEVEMENTS.find(a => a.id === achId);
@@ -3226,6 +3296,11 @@
                             </div>
                         </div>
 
+                        ${(!run.adReviveUsed && !run.isCustomSandbox && run.mode !== 'pvp' && !(run.battle && run.battle.isInfoCocoonFirstMeet)) ? `
+                            <button id="btn-defeat-ad-revive" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg transition active:scale-95">
+                                ${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? '👑 免广告特权 · 满血满蓝复活继续打' : '📺 看广告满血满蓝复活继续打'}（本局限 1 次）
+                            </button>
+                        ` : ''}
                         <div class="grid ${run.isCustomSandbox ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
                             <button id="btn-defeat-retry" class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg">
                                 🔄 再来一局
@@ -3237,10 +3312,33 @@
                         </div>
                     </div>
                 `;
+                const btnAdRevive = document.getElementById('btn-defeat-ad-revive');
+                if (btnAdRevive) {
+                    btnAdRevive.onclick = async () => {
+                        btnAdRevive.disabled = true;
+                        await revivePlayerByAd();
+                        if (btnAdRevive) btnAdRevive.disabled = false;
+                    };
+                }
                 document.getElementById('btn-defeat-retry').onclick = () => {
                     playClickSfx();
-                    if (run.isCustomSandbox && typeof window.__relaunchCustomSandbox === 'function') window.__relaunchCustomSandbox();
-                    else startGameRun();
+                    if (run.isCustomSandbox && typeof window.__relaunchCustomSandbox === 'function') {
+                        window.__relaunchCustomSandbox();
+                    } else if (run.isAdTrialRun) {
+                        state.prepClassTier = 'basic';
+                        state.prepStep = 'class';
+                        state.prepBaseClassId = 'freelancer';
+                        state.prepAdvClassId = null;
+                        state.selectedClassId = (run.adTrialFromClassId && (getClassConfig(run.adTrialFromClassId).unlockedDefault || (state.unlockedClasses && state.unlockedClasses[run.adTrialFromClassId])))
+                            ? run.adTrialFromClassId
+                            : 'freelancer';
+                        state.run = null;
+                        showToast('📺 临时体验局已结束，已返回职业选择界面');
+                        renderPrepScreen();
+                        switchView('view-prep');
+                    } else {
+                        startGameRun();
+                    }
                 };
                 const _sbRc = document.getElementById('btn-sb-defeat-reconfig');
                 if (_sbRc) _sbRc.onclick = () => { playClickSfx(); if (typeof window.__relaunchCustomSandbox === 'function') window.__relaunchCustomSandbox(); openTrainingCampPanel(); };
@@ -4508,7 +4606,7 @@
                         p.inheritedClasses = Array.from(new Set([...(p.inheritedClasses || []), 'assassin', 'shadow_assassin', 'phantom_shadow']));
                     }
                     state.unlockedAwakenedClasses = state.unlockedAwakenedClasses || {};
-                    state.unlockedAwakenedClasses[curCls.id] = true;
+                    if (!(state.run && state.run.isAdTrialRun)) state.unlockedAwakenedClasses[curCls.id] = true;
                     savePersistedGameData(true);
                     showToast(`🌟 恭喜觉醒【${p.className}】！等级上限与觉醒神通已全面解放！`);
                     renderRunView();

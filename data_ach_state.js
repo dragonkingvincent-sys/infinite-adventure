@@ -141,6 +141,12 @@
             unlockedAwakenedClasses: {},
             selectedAwakenedStart: false,
             highTierClassUnlocked: false,
+            lastDefeatClassId: null,
+            adTrialLastUsedAt: 0,
+            adFreePurchased: false,
+            adMedalDateStr: '',
+            adMedalCountToday: 0,
+            adMedalLastUsedAt: 0,
             insiderBuffEnabled: false,
             settings: { bgm: true, sfx: true, shake: true },
             bestiaryStatus: {},
@@ -231,6 +237,12 @@
             state.achievementStatsEnabled = true;
             state.activeSpecConversion = null;
             state.highTierClassUnlocked = false;
+            state.lastDefeatClassId = null;
+            state.adTrialLastUsedAt = 0;
+            state.adFreePurchased = false;
+            state.adMedalDateStr = '';
+            state.adMedalCountToday = 0;
+            state.adMedalLastUsedAt = 0;
             state.insiderBuffEnabled = false;
             state.roadBestiaryStatus = {};
             state.infoCocoonFirstMeetDone = false;
@@ -318,6 +330,12 @@
                     if (parsed.achievementStatsEnabled !== undefined) state.achievementStatsEnabled = parsed.achievementStatsEnabled;
                     if (parsed.activeSpecConversion !== undefined) state.activeSpecConversion = parsed.activeSpecConversion;
                     if (parsed.highTierClassUnlocked !== undefined) state.highTierClassUnlocked = parsed.highTierClassUnlocked;
+                    if (parsed.lastDefeatClassId !== undefined) state.lastDefeatClassId = parsed.lastDefeatClassId;
+                    if (typeof parsed.adTrialLastUsedAt === 'number') state.adTrialLastUsedAt = parsed.adTrialLastUsedAt;
+                    if (parsed.adFreePurchased !== undefined) state.adFreePurchased = !!parsed.adFreePurchased;
+                    if (typeof parsed.adMedalDateStr === 'string') state.adMedalDateStr = parsed.adMedalDateStr;
+                    if (typeof parsed.adMedalCountToday === 'number') state.adMedalCountToday = parsed.adMedalCountToday;
+                    if (typeof parsed.adMedalLastUsedAt === 'number') state.adMedalLastUsedAt = parsed.adMedalLastUsedAt;
                     if (parsed.insiderBuffEnabled !== undefined) state.insiderBuffEnabled = parsed.insiderBuffEnabled;
                     if (typeof parsed.medals === 'number') state.medals = parsed.medals;
                     if (parsed.medalClaimed) state.medalClaimed = { ...parsed.medalClaimed };
@@ -346,6 +364,12 @@
                     achievementStatsEnabled: state.achievementStatsEnabled,
                     activeSpecConversion: state.activeSpecConversion,
                     highTierClassUnlocked: state.highTierClassUnlocked,
+                    lastDefeatClassId: state.lastDefeatClassId || null,
+                    adTrialLastUsedAt: state.adTrialLastUsedAt || 0,
+                    adFreePurchased: !!state.adFreePurchased,
+                    adMedalDateStr: state.adMedalDateStr || '',
+                    adMedalCountToday: state.adMedalCountToday || 0,
+                    adMedalLastUsedAt: state.adMedalLastUsedAt || 0,
                 unlockedAwakenedClasses: state.unlockedAwakenedClasses || {},
                     insiderBuffEnabled: state.insiderBuffEnabled,
                     medals: state.medals || 0,
@@ -650,14 +674,27 @@
                 modal.className = 'fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
                 document.body.appendChild(modal);
             }
+            const dNowM = new Date();
+            const todayKeyM = `${dNowM.getFullYear()}-${String(dNowM.getMonth() + 1).padStart(2, '0')}-${String(dNowM.getDate()).padStart(2, '0')}`;
+            const usedTodayM = (state.adMedalDateStr === todayKeyM) ? (state.adMedalCountToday || 0) : 0;
+            const remainTodayM = Math.max(0, 24 - usedTodayM);
+            const adFreeM = (typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege());
+            const cdLeftM = adFreeM ? 0 : Math.max(0, (state.adMedalLastUsedAt || 0) + 3600000 - Date.now());
+            const adMedalDesc = adFreeM
+                ? `免广告/内部玩家特权：每日可一键领取全部 24🏅（今日已领 ${usedTodayM}/24）`
+                : `观看 1 次激励广告 +1🏅（每小时限 1 次 · 每日限 24 次，今日 ${usedTodayM}/24）${cdLeftM > 0 && remainTodayM > 0 ? ` · ⏳冷却还剩 ${Math.ceil(cdLeftM / 60000)} 分钟` : ''}`;
+            const adMedalBtnText = remainTodayM <= 0
+                ? '今日已领完'
+                : (adFreeM ? `一键领${remainTodayM}🏅` : (cdLeftM > 0 ? `${Math.ceil(cdLeftM / 60000)}分后` : '观看+1🏅'));
+
             const sources = [
                 { icon: '🏰', title: '关卡首通奖励', desc: '每章剧情/史诗关卡的每个难度首次通关 +1🏅', action: 'stages' },
                 { icon: '🏆', title: '金色及以上成就', desc: '解锁任意金色、闪金、红色或炫彩成就 +1🏅', action: 'achievements' },
                 { icon: '👾', title: '怪物图鉴进度', desc: '怪物图鉴击败解锁每达 10% 进度 +1🏅', action: 'bestiary_monster' },
                 { icon: '🗺️', title: '道路图鉴 100%', desc: '任意一条道路探索度达到 100% +1🏅', action: 'bestiary_road' },
                 { icon: '📘', title: '公共技能【出神入化】', desc: '任意公共技能熟练度达到【出神入化】 +1🏅', action: 'bestiary_skill' },
-                { icon: '🧙', title: '初/进阶职业满 3 星', desc: '任意初阶或进阶职业熟练度达到满 3 星 +1🏅', action: 'bestiary_class' }
-                // 预留：后续正式接入广告后再显示「看广告领勋章」入口
+                { icon: '🧙', title: '初/进阶职业满 3 星', desc: '任意初阶或进阶职业熟练度达到满 3 星 +1🏅', action: 'bestiary_class' },
+                { icon: adFreeM ? '👑' : '📺', title: adFreeM ? '免广告每日领勋章' : '看广告领勋章', desc: adMedalDesc, action: 'watch_ad_medal', btnText: adMedalBtnText, disabled: remainTodayM <= 0 || (!adFreeM && cdLeftM > 0) }
             ];
             modal.innerHTML = `
                 <div class="w-full max-w-sm bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
@@ -675,7 +712,7 @@
                                     <div class="text-xs font-black text-slate-100">${s.icon} ${s.title}</div>
                                     <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${s.desc}</div>
                                 </div>
-                                <button type="button" data-medal-go="${s.action}" class="btn-medal-go px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] flex-shrink-0 shadow transition">前往</button>
+                                <button type="button" data-medal-go="${s.action}" class="btn-medal-go px-3 py-1.5 rounded-lg ${s.disabled ? 'bg-slate-800 text-slate-400' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} font-black text-[11px] flex-shrink-0 shadow transition">${s.btnText || '前往'}</button>
                             </div>
                         `).join('')}
                     </div>
@@ -686,9 +723,51 @@
             const closeBtn = modal.querySelector('#btn-close-medal-sources');
             if (closeBtn) closeBtn.onclick = () => { playClickSfx(); modal.classList.add('hidden'); };
             modal.querySelectorAll('.btn-medal-go').forEach(btn => {
-                btn.onclick = () => {
+                btn.onclick = async () => {
                     playClickSfx();
                     const act = btn.getAttribute('data-medal-go');
+                    if (act === 'watch_ad_medal') {
+                        const dNow = new Date();
+                        const todayKey = `${dNow.getFullYear()}-${String(dNow.getMonth() + 1).padStart(2, '0')}-${String(dNow.getDate()).padStart(2, '0')}`;
+                        if (state.adMedalDateStr !== todayKey) {
+                            state.adMedalDateStr = todayKey;
+                            state.adMedalCountToday = 0;
+                        }
+                        if ((state.adMedalCountToday || 0) >= 24) {
+                            showToast('🏅 今日勋章领取次数已达上限（24/24），明天再来吧！');
+                            return;
+                        }
+                        const isAdFreeNow = (typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege());
+                        if (isAdFreeNow) {
+                            const gain = 24 - (state.adMedalCountToday || 0);
+                            state.adMedalCountToday = 24;
+                            state.medals = (state.medals || 0) + gain;
+                            savePersistedGameData();
+                            if (typeof updateHomeMedalBadge === 'function') updateHomeMedalBadge();
+                            renderMedalShopPanel();
+                            openMedalSourcesModal();
+                            showToast(`👑 免广告特权生效：一次性领取今日剩余 ${gain} 枚勋章（24/24）！`);
+                            return;
+                        }
+                        const cdLeft = Math.max(0, (state.adMedalLastUsedAt || 0) + 3600000 - Date.now());
+                        if (cdLeft > 0) {
+                            showToast(`⏳ 每小时限领 1 次，还需等待 ${Math.ceil(cdLeft / 60000)} 分钟！`);
+                            return;
+                        }
+                        btn.disabled = true;
+                        const ok = await showRewardedAd('领取 1 枚勋章');
+                        btn.disabled = false;
+                        if (!ok) return;
+                        state.adMedalCountToday = (state.adMedalCountToday || 0) + 1;
+                        state.adMedalLastUsedAt = Date.now();
+                        state.medals = (state.medals || 0) + 1;
+                        savePersistedGameData();
+                        if (typeof updateHomeMedalBadge === 'function') updateHomeMedalBadge();
+                        renderMedalShopPanel();
+                        openMedalSourcesModal();
+                        showToast(`🏅 领取成功！勋章 +1（今日 ${state.adMedalCountToday}/24）`);
+                        return;
+                    }
                     modal.classList.add('hidden');
                     if (act === 'stages') {
                         if (typeof switchHomeTab === 'function') switchHomeTab('stages');
@@ -725,6 +804,29 @@
                     <div class="flex items-center gap-1.5 flex-shrink-0">
                         <div class="px-2.5 py-1 rounded-xl bg-slate-950 border border-amber-500/40 text-lg font-black text-amber-300">🏅 ${state.medals || 0}</div>
                         <button id="btn-medal-sources" type="button" title="勋章获取途径" class="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center shadow active:scale-95 transition">＋</button>
+                    </div>
+                </div>
+
+                <!-- 0. 👑 免广告特权（购买赠【内部玩家】称号；拥有【内部玩家】亦可免广告） -->
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-950/75 via-slate-900 to-amber-950/50 border border-amber-500/55 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-amber-300">👑 免广告特权 · 赠【内部玩家】</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded font-black ${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-200 border border-amber-500/40'}">${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? '已激活 ✓' : '永久特权'}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        ${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege())
+                            ? '✅ 已激活免广告特权！全游戏看广告（战败复活 / 体验下阶职业 / 领勋章）均自动跳过直领，且已解锁炫彩成就【内部玩家】（可在【🏆 成就】随时开关 ×10 属性）。'
+                            : '购买后永久免除全游戏激励广告（复活、临时体验下阶职业、领勋章全部直接秒领），并立即解锁炫彩成就【内部玩家】！拥有【内部玩家】称号也可直接免广告。'}
+                    </p>
+                    <div class="grid ${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? 'grid-cols-1' : 'grid-cols-2'} gap-2">
+                        ${(typeof hasAdFreePrivilege === 'function' && hasAdFreePrivilege()) ? '' : `
+                            <button id="btn-buy-remove-ads" type="button" class="py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow transition active:scale-95">
+                                🛒 购买免广告特权
+                            </button>
+                        `}
+                        <button id="btn-restore-remove-ads" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition active:scale-95">
+                            🔄 恢复购买
+                        </button>
                     </div>
                 </div>
 
@@ -818,6 +920,24 @@
                 </div>
             `;
 
+            const buyAdFreeBtn = box.querySelector('#btn-buy-remove-ads');
+            if (buyAdFreeBtn) {
+                buyAdFreeBtn.onclick = async () => {
+                    playClickSfx();
+                    buyAdFreeBtn.disabled = true;
+                    if (typeof buyRemoveAds === 'function') await buyRemoveAds();
+                    buyAdFreeBtn.disabled = false;
+                };
+            }
+            const restoreAdFreeBtn = box.querySelector('#btn-restore-remove-ads');
+            if (restoreAdFreeBtn) {
+                restoreAdFreeBtn.onclick = async () => {
+                    playClickSfx();
+                    restoreAdFreeBtn.disabled = true;
+                    if (typeof restoreRemoveAds === 'function') await restoreRemoveAds();
+                    restoreAdFreeBtn.disabled = false;
+                };
+            }
             const medalSrcBtn = box.querySelector('#btn-medal-sources');
             if (medalSrcBtn) {
                 medalSrcBtn.onclick = () => {
