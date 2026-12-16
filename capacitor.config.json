@@ -1,0 +1,17 @@
+{
+  "appId": "com.happyplaying.infiniteadventure",
+  "appName": "无限冒险",
+  "webDir": "app_www",
+  "server": {
+    "url": "https://dragonkingvincent-sys.github.io/infinite-adventure/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "AdMob": {
+      "requestTrackingAuthorization": false
+    }
+  }
+}
