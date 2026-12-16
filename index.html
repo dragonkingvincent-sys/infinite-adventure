@@ -1,19 +1,1226 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>无限冒险</title>
-  <style>
-    body { margin: 0; background: #020617; color: #e2e8f0; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; padding: 24px; }
-    .btn { margin-top: 16px; padding: 10px 20px; border-radius: 10px; border: 0; background: #f59e0b; color: #020617; font-weight: bold; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>无限冒险</title>
+        <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0b0e14">
+    <!-- 苹果 iOS 添加到主屏幕全屏沉浸模式 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="无限冒险">
+    <link rel="apple-touch-icon" href="./icon-512.png">
+    <!-- 安卓 Chrome 全屏应用模式 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #0b0e14;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .scroll-container::-webkit-scrollbar {
+            width: 5px;
+        }
+        .scroll-container::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+        }
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 8px;
+        }
+
+        .stage-card-active {
+            border-color: #f59e0b;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(69, 26, 3, 0.55) 100%);
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.25), inset 0 0 12px rgba(245, 158, 11, 0.12);
+        }
+
+        .diff-btn-active {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+        }
+
+        .guide-pulse {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.4), 0 0 16px rgba(251, 191, 36, 0.5);
+            animation: pulseBorder 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseBorder {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes hurtShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-1deg); }
+            40% { transform: translateX(8px) rotate(1deg); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .shake-anim {
+            animation: hurtShake 0.35s ease-in-out;
+        }
+
+        /* 怪物出招前冲动画 */
+        @keyframes monsterAttackLunge {
+            0% { transform: translateY(0) scale(1); }
+            35% { transform: translateY(-6px) scale(1.03); border-color: #f59e0b !important; box-shadow: 0 0 22px rgba(245, 158, 11, 0.75); }
+            65% { transform: translateY(16px) scale(1.05); border-color: #ef4444 !important; box-shadow: 0 0 28px rgba(239, 68, 68, 0.9); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .monster-lunge-anim {
+            animation: monsterAttackLunge 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 20;
+            position: relative;
+        }
+
+        /* 普通单次受击闪烁 */
+        @keyframes monsterHitFlash {
+            0%, 100% { transform: translateX(0); filter: brightness(1); }
+            25% { transform: translateX(-7px) scale(0.98); filter: brightness(1.6); border-color: #f87171 !important; }
+            60% { transform: translateX(7px); filter: brightness(1.3); }
+        }
+        .monster-hit-anim {
+            animation: monsterHitRecoil 0.28s cubic-bezier(0.22, 1, 0.36, 1), monsterHitFlash 0.18s ease-out;
+        }
+        @keyframes monsterHitRecoil {
+            0% { transform: translateX(0) scale(1); }
+            18% { transform: translateX(-8px) scale(0.97); }
+            45% { transform: translateX(6px) scale(1.015); }
+            72% { transform: translateX(-3px) scale(0.995); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        @keyframes monsterHitFlash {
+            0% { filter: brightness(2.0) saturate(1.35); border-color: #fef08a; }
+            55% { filter: brightness(1.35); }
+            100% { filter: brightness(1); }
+        }
+        .battle-screen-shake {
+            animation: battleMicroShake 0.17s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+        @keyframes battleMicroShake {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 2px); }
+            45% { transform: translate(4px, -2px); }
+            70% { transform: translate(-2px, 1px); }
+            100% { transform: translate(0, 0); }
+        }
+        .hp-ghost-trail {
+            transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hp-ghost-trail-fast {
+            transition: width 0.14s ease-out;
+        }
+
+        .monster-hit-anim-legacy {
+            animation: monsterHitFlash 0.32s ease-out;
+        }
+
+        /* 多段连击专属高速交叉残影动画（连发/万剑/无边剑气/影子狂击/乱劈） */
+        @keyframes monsterMultiSlash {
+            0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+            15% { transform: translate(-10px, -3px) rotate(-2deg) scale(1.03); filter: brightness(1.8) saturate(1.5); border-color: #38bdf8 !important; box-shadow: -8px 0 24px rgba(56, 189, 248, 0.9), 8px 0 24px rgba(251, 191, 36, 0.9); }
+            30% { transform: translate(10px, 3px) rotate(2deg) scale(0.97); filter: brightness(1.4); border-color: #f43f5e !important; }
+            45% { transform: translate(-9px, 2px) rotate(-1.5deg) scale(1.04); filter: brightness(2.0); border-color: #a855f7 !important; box-shadow: 0 0 28px rgba(168, 85, 247, 0.95); }
+            65% { transform: translate(9px, -2px) rotate(1.5deg) scale(0.98); filter: brightness(1.6); border-color: #fbbf24 !important; }
+            85% { transform: translate(-4px, 0) scale(1.01); filter: brightness(1.3); }
+            100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+        }
+        .monster-multihit-anim {
+            animation: monsterMultiSlash 0.56s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+            z-index: 25;
+            position: relative;
+        }
+
+        /* 重击/蓄力/空间斩/横扫 专属金红震地重创动画 */
+        @keyframes monsterHeavyCrush {
+            0% { transform: scale(1); filter: brightness(1); }
+            20% { transform: translateY(-8px) scale(1.06); filter: brightness(2.2); border-color: #fbbf24 !important; box-shadow: 0 0 35px rgba(251, 191, 36, 1); }
+            45% { transform: translateY(10px) scale(0.92); filter: brightness(1.8) contrast(1.4); border-color: #dc2626 !important; box-shadow: 0 0 40px rgba(220, 38, 38, 1), inset 0 0 24px rgba(251, 191, 36, 0.8); }
+            75% { transform: translateY(-3px) scale(1.02); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .monster-heavy-anim {
+            animation: monsterHeavyCrush 0.52s ease-out;
+            z-index: 25;
+            position: relative;
+        }
+
+        /* 法术/精神/气功/声波 专属奥术脉冲动画 */
+        @keyframes monsterMagicBurst {
+            0% { transform: scale(1); filter: brightness(1) hue-rotate(0deg); }
+            30% { transform: scale(1.05); filter: brightness(1.9) hue-rotate(45deg); border-color: #c084fc !important; box-shadow: 0 0 32px rgba(192, 132, 252, 0.95), inset 0 0 20px rgba(56, 189, 248, 0.8); }
+            65% { transform: scale(0.96); filter: brightness(1.5) hue-rotate(-30deg); border-color: #38bdf8 !important; box-shadow: 0 0 28px rgba(56, 189, 248, 0.9); }
+            100% { transform: scale(1); filter: brightness(1) hue-rotate(0deg); }
+        }
+        .monster-magic-anim {
+            animation: monsterMagicBurst 0.5s ease-in-out;
+            z-index: 25;
+            position: relative;
+        }
+
+        /* 剧毒/流血/侵蚀/吞噬 专属翠紫毒蚀动画 */
+        @keyframes monsterDebuffCorrode {
+            0%, 100% { transform: translateX(0); filter: brightness(1); }
+            20% { transform: translateX(-6px) skewX(-3deg); filter: brightness(1.5) sepia(0.4) hue-rotate(70deg); border-color: #10b981 !important; box-shadow: 0 0 26px rgba(16, 185, 129, 0.9), inset 0 0 16px rgba(147, 51, 234, 0.7); }
+            50% { transform: translateX(6px) skewX(3deg); filter: brightness(1.4) hue-rotate(240deg); border-color: #9333ea !important; box-shadow: 0 0 26px rgba(147, 51, 234, 0.9); }
+            80% { transform: translateX(-3px); }
+        }
+        .monster-debuff-anim {
+            animation: monsterDebuffCorrode 0.5s ease-in-out;
+            z-index: 25;
+            position: relative;
+        }
+
+        /* 玩家自身护盾/治疗/强化光环动画 */
+        @keyframes playerBuffGlow {
+            0% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); transform: scale(1); }
+            40% { box-shadow: 0 0 28px rgba(56, 189, 248, 0.85), inset 0 0 18px rgba(16, 185, 129, 0.6); transform: scale(1.015); border-color: #38bdf8 !important; }
+            100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); transform: scale(1); }
+        }
+        .player-buff-anim {
+            animation: playerBuffGlow 0.55s ease-out;
+        }
+
+        /* 反击/反伤刀光冲击动画 */
+        @keyframes counterSlashHit {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: translateX(-10px) scale(1.04) rotate(-1.5deg); border-color: #38bdf8 !important; box-shadow: 0 0 26px rgba(56, 189, 248, 0.95), inset 0 0 16px rgba(251, 191, 36, 0.6); }
+            55% { transform: translateX(10px) scale(0.97) rotate(1.5deg); border-color: #fbbf24 !important; box-shadow: 0 0 26px rgba(251, 191, 36, 0.95); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .counter-hit-anim {
+            animation: counterSlashHit 0.45s ease-in-out;
+            z-index: 25;
+            position: relative;
+        }
+
+        @keyframes actionPopFloat {
+            0% { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
+            25% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+            80% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -18px) scale(0.9); }
+        }
+        .action-pop-badge {
+            position: absolute;
+            left: 50%;
+            top: -10px;
+            transform: translateX(-50%);
+            pointer-events: none;
+            z-index: 30;
+            white-space: nowrap;
+            animation: actionPopFloat 0.65s ease-out forwards;
+        }
+                @keyframes vfxSlashAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot, -35deg)) scaleX(0.1) scaleY(0.5); }
+            25% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot, -35deg)) scaleX(1.15) scaleY(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot, -35deg)) scaleX(1.35) scaleY(0.2); }
+        }
+        .vfx-slash {
+            position: absolute;
+            width: var(--w, 150px);
+            height: var(--h, 14px);
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent 0%, var(--c1, #fff) 35%, var(--c2, #38bdf8) 50%, var(--c1, #fff) 65%, transparent 100%);
+            box-shadow: 0 0 18px var(--c2, #38bdf8), 0 0 6px #fff;
+            animation: vfxSlashAnim var(--dur, 0.28s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxShockwaveAnim {
+            0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.2); border-width: 8px; }
+            60% { opacity: 0.75; transform: translate(-50%, -50%) scale(1.15); border-width: 3px; }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); border-width: 1px; }
+        }
+        .vfx-ring {
+            position: absolute;
+            width: var(--sz, 110px);
+            height: var(--sz, 110px);
+            border-radius: 999px;
+            border: 5px solid var(--c1, #f59e0b);
+            box-shadow: 0 0 24px var(--c1, #f59e0b), inset 0 0 18px var(--c2, #ef4444);
+            animation: vfxShockwaveAnim var(--dur, 0.42s) ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxBeamAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scaleY(0.1) scaleX(0.3); }
+            25% { opacity: 1; transform: translate(-50%, -50%) scaleY(1.08) scaleX(1.25); }
+            75% { opacity: 0.9; transform: translate(-50%, -50%) scaleY(1) scaleX(0.9); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scaleY(1) scaleX(0.05); }
+        }
+        .vfx-beam {
+            position: absolute;
+            width: var(--w, 46px);
+            height: var(--h, 240px);
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, var(--c1, #c084fc) 25%, #ffffff 50%, var(--c1, #c084fc) 75%, transparent);
+            box-shadow: 0 0 32px var(--c1, #c084fc), 0 0 14px var(--c2, #38bdf8);
+            animation: vfxBeamAnim var(--dur, 0.45s) ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxRiftAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) rotate(-28deg) scaleX(0.05); }
+            20% { opacity: 1; transform: translate(-50%, -50%) rotate(-28deg) scaleX(1.05); }
+            70% { opacity: 1; transform: translate(-50%, -50%) rotate(-28deg) scaleX(1.02) scaleY(2.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) rotate(-28deg) scaleX(1.1) scaleY(0.1); }
+        }
+        .vfx-rift {
+            position: absolute;
+            width: 380px;
+            height: 8px;
+            background: linear-gradient(90deg, transparent, #a855f7 15%, #ffffff 50%, #38bdf8 85%, transparent);
+            box-shadow: 0 0 30px #a855f7, 0 0 16px #fff;
+            animation: vfxRiftAnim 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxParticleFly {
+            0% { opacity: 1; transform: translate(-50%, -50%) translate(0, 0) scale(1.1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx, 40px), var(--dy, -40px)) scale(0.2); }
+        }
+        .vfx-particle {
+            position: absolute;
+            width: var(--sz, 10px);
+            height: var(--sz, 10px);
+            border-radius: 999px;
+            background: var(--c1, #fbbf24);
+            box-shadow: 0 0 10px var(--c1, #fbbf24);
+            animation: vfxParticleFly var(--dur, 0.45s) ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxDmgPop {
+            0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+            20% { opacity: 1; transform: translate(-50%, -8px) scale(1.22); }
+            75% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -36px) scale(0.85); }
+        }
+        .vfx-dmg-float {
+            position: absolute;
+            font-weight: 900;
+            font-size: var(--fs, 15px);
+            color: var(--c1, #fde047);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 10px var(--c2, #ef4444);
+            white-space: nowrap;
+            animation: vfxDmgPop var(--dur, 0.62s) ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxScreenFlash {
+            0% { opacity: 0; }
+            20% { opacity: var(--op, 0.35); }
+            100% { opacity: 0; }
+        }
+        .vfx-screen-flash {
+            position: fixed;
+            inset: 0;
+            background: var(--bg, radial-gradient(circle, transparent 35%, rgba(239, 68, 68, 0.75) 100%));
+            animation: vfxScreenFlash var(--dur, 0.32s) ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes vfxMagicCircle {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+            30% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.05) rotate(60deg); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3) rotate(180deg); }
+        }
+        .vfx-magic-circle {
+            position: absolute;
+            width: var(--sz, 130px);
+            height: var(--sz, 130px);
+            border-radius: 999px;
+            border: 3px dashed var(--c1, #a855f7);
+            box-shadow: 0 0 22px var(--c1, #a855f7), inset 0 0 22px var(--c2, #38bdf8);
+            animation: vfxMagicCircle var(--dur, 0.65s) ease-out forwards;
+            pointer-events: none;
+        }
+        /* 怪物攻击/放技能时自动置顶聚焦的金色红边光环 */
+        .monster-acting-spotlight {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.55), inset 0 0 12px rgba(239, 68, 68, 0.25) !important;
+            background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.96)) !important;
+        }
+        @keyframes rainbowFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .ach-rainbow {
+            background: linear-gradient(90deg, #ff4d4d, #f9cb28, #4ade80, #38bdf8, #c084fc, #ff4d4d);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbowFlow 3s ease infinite;
+            font-weight: 900;
+            filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.45));
+        }
+
+        .ach-rainbow-box {
+            border-color: #f472b6 !important;
+            background: linear-gradient(135deg, rgba(88, 28, 135, 0.35), rgba(15, 23, 42, 0.95), rgba(131, 24, 67, 0.35));
+            box-shadow: 0 0 14px rgba(236, 72, 153, 0.3), inset 0 0 10px rgba(56, 189, 248, 0.2);
+        }
+
+        .ach-gold-glow {
+            color: #fbbf24;
+            text-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
+            font-weight: 900;
+        }
+        @keyframes crimsonFlame {
+            0% { background-position: 0% 50%; filter: drop-shadow(0 0 8px rgba(255, 42, 85, 0.85)) drop-shadow(0 0 14px rgba(255, 107, 74, 0.55)); }
+            50% { background-position: 100% 50%; filter: drop-shadow(0 0 12px rgba(255, 30, 66, 1)) drop-shadow(0 0 22px rgba(255, 160, 64, 0.75)); }
+            100% { background-position: 0% 50%; filter: drop-shadow(0 0 8px rgba(255, 42, 85, 0.85)) drop-shadow(0 0 14px rgba(255, 107, 74, 0.55)); }
+        }
+        .ach-red-glow {
+            background: linear-gradient(90deg, #ff1e42, #ff5e3a, #ffd166, #ff2a55, #ff1e42);
+            background-size: 260% 260%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: crimsonFlame 2.4s ease-in-out infinite;
+            font-weight: 900;
+        }
+        .ach-red-box {
+            border-color: #ff3b5c !important;
+            background: linear-gradient(135deg, rgba(159, 18, 57, 0.45), rgba(30, 10, 20, 0.94), rgba(185, 28, 28, 0.38));
+            box-shadow: 0 0 16px rgba(255, 42, 85, 0.48), inset 0 0 12px rgba(255, 120, 80, 0.25);
+        }
+        html, body {
+            overscroll-behavior: none;
+            touch-action: manipulation;
+        }
+        #app-root {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* ================= 极限视觉升级：深空玻璃拟态 & 精品手游质感 ================= */
+        #app-root {
+            background: radial-gradient(circle at 50% 0%, rgba(30, 27, 75, 0.72) 0%, rgba(11, 14, 20, 0.92) 70%) !important;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(99, 102, 241, 0.15) !important;
+        }
+
+        /* 让顶层视图透明化，使底层 60fps 星空极光与动态战场画布自然透出 */
+        #view-home, #view-prep, #view-run {
+            background: transparent !important;
+            position: relative;
+            z-index: 5;
+        }
+
+        #view-home > header, #view-home > section,
+        #view-prep > header, #view-prep > footer,
+        #view-run > header, #view-run > footer {
+            background: rgba(13, 19, 36, 0.86) !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        /* 卡片与列表项的深空半透明质感（零实时模糊开销，丝滑不掉帧） */
+        .bg-slate-900, .bg-slate-900\/90, .bg-slate-900\/95 {
+            background-color: rgba(15, 23, 42, 0.84) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.28);
+        }
+
+        .bg-slate-950, .bg-slate-950\/90 {
+            background-color: rgba(9, 13, 24, 0.86) !important;
+        }
+
+        /* 选中关卡/卡牌的鎏金呼吸光环 */
+        .stage-card-active {
+            border-color: rgba(251, 191, 36, 0.85) !important;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.88) 0%, rgba(120, 53, 15, 0.45) 100%) !important;
+            box-shadow: 0 0 24px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(254, 243, 199, 0.35) !important;
+        }
+
+        /* 主按钮金属流光扫过质感 */
+        #btn-start-stage, #btn-prep-next, #btn-next-floor, #btn-leave-village, #btn-leave-town, #btn-leave-sanctuary {
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 22px rgba(245, 158, 11, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+        }
+        #btn-start-stage::after, #btn-prep-next::after, #btn-next-floor::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -120%;
+            width: 60%; height: 100%;
+            background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%);
+            animation: btnSheen 3.2s infinite ease-in-out;
+            pointer-events: none;
+        }
+        @keyframes btnSheen {
+            0%, 60% { left: -120%; }
+            100% { left: 160%; }
+        }
+
+        /* 按钮物理按压回弹 */
+        button {
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+        }
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        /* 血条与能量条高光渐变与平滑过渡 */
+        #hud-hp-bar {
+            background: linear-gradient(90deg, #e11d48 0%, #f43f5e 60%, #fb7185 100%) !important;
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        #hud-mp-bar {
+            background: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #7dd3fc 100%) !important;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        #hud-shield-bar {
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+
+        /* 怪物阶级专属卡片气场 */
+        .tier-card-elite {
+            border-color: rgba(168, 85, 247, 0.55) !important;
+            box-shadow: 0 0 16px rgba(168, 85, 247, 0.18), inset 0 1px 0 rgba(216, 180, 254, 0.25);
+        }
+        .tier-card-boss {
+            border-color: rgba(245, 158, 11, 0.72) !important;
+            background: linear-gradient(135deg, rgba(30, 20, 40, 0.85), rgba(69, 26, 3, 0.48)) !important;
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(253, 224, 71, 0.32);
+        }
+        .tier-card-hero {
+            border-color: rgba(244, 63, 94, 0.88) !important;
+            background: linear-gradient(135deg, rgba(49, 14, 58, 0.88), rgba(127, 29, 29, 0.55), rgba(15, 23, 42, 0.92)) !important;
+            box-shadow: 0 0 28px rgba(244, 63, 94, 0.38), inset 0 0 18px rgba(168, 85, 247, 0.25);
+            animation: heroCardBreath 2.6s infinite ease-in-out;
+        }
+        @keyframes heroCardBreath {
+            0%, 100% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.32), inset 0 0 14px rgba(168, 85, 247, 0.22); }
+            50% { box-shadow: 0 0 34px rgba(244, 63, 94, 0.58), inset 0 0 22px rgba(251, 191, 36, 0.32); }
+        }
+
+        /* 首领/英雄降临电影级警示横幅 */
+        @keyframes bossBannerIn {
+            0% { opacity: 0; transform: scaleY(0.15) translateY(-10px); filter: blur(6px); }
+            15% { opacity: 1; transform: scaleY(1.06) translateY(0); filter: blur(0); }
+            82% { opacity: 1; transform: scaleY(1) translateY(0); filter: blur(0); }
+            100% { opacity: 0; transform: scaleY(0.2) translateY(8px); filter: blur(4px); }
+        }
+        .boss-intro-banner {
+            animation: bossBannerIn 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+            .frenzy-red-panel { border-color: rgba(239, 68, 68, 0.85) !important; box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.42), 0 0 12px rgba(239, 68, 68, 0.35) !important; }
+        /* 战士系面板光效 & 战神全屏血红气焰 & 大剑弯月刀光 & 拳影连击 */
+        .warrior-footer-red-1 {
+            box-shadow: 0 -4px 24px rgba(239, 68, 68, 0.44), inset 0 1px 18px rgba(239, 68, 68, 0.28) !important;
+            border-top-color: rgba(248, 113, 113, 0.78) !important;
+        }
+        .warrior-footer-red-2 {
+            box-shadow: 0 -6px 38px rgba(220, 38, 38, 0.76), inset 0 2px 28px rgba(239, 68, 68, 0.45) !important;
+            border-top-color: rgba(252, 165, 165, 0.96) !important;
+        }
+        .warrior-footer-mist {
+            box-shadow: 0 -6px 42px rgba(153, 27, 27, 0.88), inset 0 0 34px rgba(185, 28, 28, 0.54) !important;
+            border-top-color: rgba(220, 38, 38, 0.92) !important;
+        }
+        .warrior-footer-flame {
+            box-shadow: 0 -6px 34px rgba(245, 158, 11, 0.68), 0 -2px 18px rgba(239, 68, 68, 0.65), inset 0 2px 24px rgba(245, 158, 11, 0.36) !important;
+            border-top-color: rgba(251, 191, 36, 0.92) !important;
+        }
+        .hp-card-blue-glow {
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.68), inset 0 0 12px rgba(56, 189, 248, 0.34) !important;
+            border-color: rgba(56, 189, 248, 0.88) !important;
+        }
+        .war-god-screen-aura {
+            box-shadow: inset 0 0 44px rgba(220, 38, 38, 0.72), inset 0 0 16px rgba(248, 113, 113, 0.82) !important;
+        }
+        @keyframes vfx-crescent-sweep-anim {
+            0% { opacity: 0; transform: translate(-50%, 30px) scaleX(0.78) scaleY(0.8); }
+            12% { opacity: 1; transform: translate(-50%, 0px) scaleX(1.02) scaleY(1); }
+            82% { opacity: 1; transform: translate(-50%, calc(var(--sweep-dist, -220px) * 0.88)) scaleX(1.14) scaleY(1.06); }
+            100% { opacity: 0; transform: translate(-50%, var(--sweep-dist, -220px)) scaleX(1.2) scaleY(1.1); }
+        }
+        .vfx-crescent-sweep {
+            position: fixed;
+            left: 50%;
+            width: 90vw;
+            max-width: 410px;
+            height: 88px;
+            border-radius: 50%;
+            border-top: 12px solid #fef08a;
+            background: radial-gradient(ellipse at 50% 0%, rgba(251, 146, 60, 0.35), rgba(239, 68, 68, 0.14) 45%, transparent 72%);
+            box-shadow: 0 -14px 32px rgba(239, 68, 68, 0.92), 0 -5px 16px rgba(254, 240, 138, 0.98);
+            pointer-events: none;
+            z-index: 95;
+            animation: vfx-crescent-sweep-anim var(--dur, 0.85s) linear forwards;
+        }
+        @keyframes vfx-fist-strike-anim {
+            0% { opacity: 0.95; transform: translate(-50%, 26px) scale(0.55); }
+            45% { opacity: 1; transform: translate(-50%, -6px) scale(1.22); }
+            100% { opacity: 0; transform: translate(-50%, -16px) scale(0.9); }
+        }
+        .vfx-fist-strike {
+            position: fixed;
+            pointer-events: none;
+            z-index: 96;
+            font-size: 26px;
+            line-height: 1;
+            color: var(--fc, #facc15);
+            text-shadow: 0 0 12px var(--glow, #facc15);
+            filter: drop-shadow(0 0 10px var(--glow, #facc15));
+            animation: vfx-fist-strike-anim var(--dur, 0.28s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
 </head>
-<body>
-  <div>
-    <h2>《无限冒险》连接中…</h2>
-    <p>请检查网络连接后点击重试。</p>
-    <button class="btn" onclick="location.href='https://dragonkingvincent-sys.github.io/infinite-adventure/'">重新连接</button>
-  </div>
+<body class="w-screen h-[100dvh] flex items-center justify-center bg-slate-950">
+
+    <!-- 主容器：适配手机竖屏与桌面端居中显示 -->
+    <div id="app-root" class="relative w-full max-w-md h-full max-h-[900px] bg-slate-900 sm:rounded-3xl sm:border sm:border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden">
+        <!-- 底层 60fps 动态场景氛围画布（星空极光 / 山峦 / 战场火星 / 末地虚空 / 圣地微光） -->
+        <canvas id="ambient-bg-canvas" class="pointer-events-none absolute inset-0 w-full h-full z-0"></canvas>
+        <!-- 首领/英雄降临电影级横幅容器 -->
+        <div id="boss-banner-overlay" class="pointer-events-none fixed inset-x-0 top-1/3 z-[65] flex justify-center px-4 hidden"></div>
+        <!-- ========================================================= -->
+        <!-- 视图 1：游戏首页（关卡选择 + 五大难度）                     -->
+        <!-- ========================================================= -->
+        <div id="view-home" class="w-full h-full flex flex-col justify-between overflow-hidden">
+            <!-- 顶部栏：游戏名称 + 账号状态提示 + 右上角【怪物图鉴】与【游戏设置】 -->
+            <header class="flex items-start justify-between px-4 pt-4 pb-3 border-b border-slate-800/80 bg-slate-900/90 z-10 gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-black tracking-wider text-amber-400">无限冒险</div>
+                    <div class="flex items-center space-x-1.5 mt-0.5">
+                        <div id="status-dot" class="w-2 h-2 rounded-full bg-slate-500 flex-shrink-0"></div>
+                        <span id="account-status-text" class="text-[11px] text-slate-300 font-medium truncate">未登录（游客模式）</span>
+                    </div>
+                    <!-- 专属成就称号展示位（位于账号下方红框处，独立一行绝不断裂） -->
+                    <div id="account-title-row" class="mt-1 min-h-[18px] flex items-center"></div>
+                </div>
+
+                <div class="flex items-center space-x-1 flex-shrink-0 pt-0.5">
+                    <button id="btn-open-leaderboard" class="whitespace-nowrap px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition shadow-md">
+                        📊 排行
+                    </button>
+                    <button id="btn-open-achievements" class="whitespace-nowrap px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition shadow-md">
+                        🏆 成就
+                    </button>
+                    <button id="btn-open-bestiary" class="whitespace-nowrap px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-slate-200 text-[11px] font-bold transition shadow-md">
+                        📖 图鉴
+                    </button>
+                    <button id="btn-open-settings" aria-label="Settings" title="Settings" class="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-slate-200 transition shadow-md group flex-shrink-0">
+                        <svg class="w-4 h-4 transition-transform duration-300 group-hover:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 关卡选择标题 -->
+            <div class="px-5 pt-4 pb-2 flex items-center justify-between">
+                <div>
+                    <h1 class="text-lg font-black tracking-wide text-slate-100">关卡选择</h1>
+                    <p class="text-xs text-slate-400 mt-0.5">上下滑动列表选择要挑战的关卡</p>
+                </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700/70">
+                    已开放 14 / 14
+                </span>
+            </div>
+
+            <!-- 上下滚动关卡列表 -->
+            <main id="stage-scroll-list" class="scroll-container flex-1 overflow-y-auto px-5 py-2 space-y-3">
+            </main>
+
+            <!-- 局外【勋章商店】面板（与关卡选择通过底部导航切换） -->
+            <main id="home-shop-panel" class="scroll-container flex-1 overflow-y-auto px-5 py-3 space-y-3 hidden">
+            </main>
+
+            <!-- 下方：五大难度选择与详情面板（未选关卡时自动收起） -->
+            <section id="home-difficulty-panel" class="hidden px-5 pt-2.5 pb-3 bg-slate-900/95 border-t border-slate-800 z-10 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 tracking-wider">选择难度</span>
+                    <span id="tutorial-diff-hint" class="text-[11px] text-amber-400 font-medium">
+                        新手教程默认：简单难度
+                    </span>
+                </div>
+
+                <div id="difficulty-buttons" class="grid grid-cols-5 gap-2"></div>
+
+                <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800/90 min-h-[60px] flex flex-col justify-center">
+                    <div class="flex items-center justify-between mb-1">
+                        <span id="diff-title" class="text-xs font-bold text-amber-400">简单难度</span>
+                        <span id="selected-stage-badge" class="text-[11px] text-slate-400">当前关卡：新手教程（1-10关）</span>
+                    </div>
+                    <p id="diff-desc" class="text-xs text-slate-300 leading-relaxed">
+                        怪物生命值、攻击力只有普通的 70%。
+                    </p>
+                </div>
+
+                <button id="btn-start-stage" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 active:scale-[0.99] text-slate-950 font-black text-sm tracking-wider shadow-lg shadow-amber-500/20 transition">
+                    进入关卡
+                </button>
+            </section>
+
+            <!-- 首页最底部常驻四导航栏：关卡 / 挑战 / 联机 / 商店 -->
+            <nav id="home-bottom-nav" class="px-3 py-2 pb-5 bg-slate-950/95 border-t border-slate-800 grid grid-cols-4 gap-1.5 z-20 flex-shrink-0">
+                <button id="btn-home-nav-stages" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition flex items-center justify-center gap-1">
+                    <span>🗺️ 关卡</span>
+                </button>
+                <button id="btn-home-nav-challenge" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/40 font-black text-xs transition flex items-center justify-center gap-1">
+                    <span>⚔️ 挑战</span>
+                </button>
+                <button id="btn-home-nav-online" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 font-black text-xs transition flex items-center justify-center gap-1">
+                    <span>🌐 联机</span>
+                </button>
+                <button id="btn-home-nav-shop" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-black text-xs transition flex items-center justify-center gap-1">
+                    <span>🏪 商店</span>
+                    <span id="home-nav-medal-badge" class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">🏅0</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 视图 2：开局准备（职业选择界面 -> 天赋抽取界面）             -->
+        <!-- ========================================================= -->
+        <div id="view-prep" class="w-full h-full hidden flex-col justify-between overflow-hidden bg-slate-900">
+            <header class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-800">
+                <div>
+                    <h2 id="prep-step-title" class="text-base font-black text-slate-100">第一步：选择职业</h2>
+                    <p id="prep-step-sub" class="text-xs text-slate-400">默认仅解锁散人，其余职业需在村庄职业导师处转职后永久解锁</p>
+                </div>
+                <button id="btn-prep-back-home" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">
+                    返回首页
+                </button>
+            </header>
+
+            <!-- 步骤 2A：职业列表 -->
+            <div id="prep-class-step" class="scroll-container flex-1 overflow-y-auto p-5 space-y-2.5">
+                <!-- 由 JS 渲染 9 大基础职业 -->
+            </div>
+
+            <!-- 步骤 2B：三大初始肉鸽天赋抽取 -->
+            <div id="prep-talent-step" class="scroll-container flex-1 overflow-y-auto p-5 space-y-3 hidden">
+                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
+                    <span class="text-xs text-amber-300">可点击【随机抽取天赋】或直接点击卡片选择测试</span>
+                    <button id="btn-random-talent" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs shadow">
+                        🎲 随机抽取
+                    </button>
+                </div>
+                <div id="talent-cards-list" class="space-y-3">
+                    <!-- 由 JS 渲染三大天赋 -->
+                </div>
+            </div>
+
+            <footer class="px-5 pt-3 pb-14 border-t border-slate-800 bg-slate-900/95">
+                <button id="btn-prep-next" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-black text-sm tracking-wider shadow-lg">
+                    下一步：进入天赋抽取
+                </button>
+            </footer>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 视图 3：关卡内主界面（上下连贯布局：上方道路/怪物，下方角色） -->
+        <!-- ========================================================= -->
+        <div id="view-run" class="hidden flex-1 flex flex-col overflow-hidden">
+            <!-- 1. 顶部关卡栏 -->
+            <header class="px-3.5 pt-3 pb-2 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center space-x-1.5 min-w-0">
+                    <span id="run-stage-title" class="text-xs font-black text-amber-400 truncate">新手教程 · 第 1 / 10 关</span>
+                    <span id="run-diff-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 flex-shrink-0">简单难度</span>
+                </div>
+                <div class="flex items-center space-x-1.5 flex-shrink-0">
+                    <button id="btn-open-training-camp" type="button" class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/50 font-black flex-shrink-0">
+                        ⚙️ 调整战术
+                    </button>
+                    <button id="btn-quit-run" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex-shrink-0">
+                        退出关卡
+                    </button>
+                </div>
+            </header>
+
+            <!-- 2. 天赋快捷栏 -->
+            <div id="run-talent-bar" class="px-3.5 py-1.5 bg-slate-950/90 border-b border-slate-800/80 flex items-center justify-between text-[11px] flex-shrink-0">
+            </div>
+
+            <!-- 3. 新增顶部固定信息栏：左【精简角色面板】 | 右【速度回合 · 行动加速】 -->
+            <div class="px-3 py-2 bg-slate-900/95 border-b border-slate-800 grid grid-cols-12 gap-2 flex-shrink-0">
+                <!-- 左侧：精简角色面板（点击卡片直接打开属性加点与药水/技能书弹窗） -->
+                <button id="btn-open-char-modal" type="button" class="col-span-7 relative p-2 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-left transition flex flex-col justify-center">
+                    <div class="flex items-center justify-between gap-1 text-[11px] leading-tight">
+                        <span class="text-slate-400 truncate">职业：<b id="hud-class-name" class="text-amber-400 font-black">散人</b></span>
+                        <span class="text-slate-400 flex-shrink-0">金币:<b id="hud-coins" class="text-amber-300 font-black">0</b></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1 text-[11px] mt-1 leading-tight">
+                        <span id="hud-exp-text" class="text-slate-200 font-bold truncate">等级1（0/50）</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700 flex-shrink-0">
+                            属性/包<b id="badge-bag-count" class="ml-0.5 text-amber-300">2</b>
+                        </span>
+                    </div>
+                    <!-- 自由属性点红点角标 -->
+                    <span id="badge-free-pts" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+                </button>
+
+                <!-- 右侧：速度回合 / 行动加速栏（战斗中显示回合、行动、速度槽与1x/2x开关） -->
+                <div id="hud-battle-status-box" class="col-span-5 p-2 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-center text-[11px]">
+                </div>
+            </div>
+
+            <!-- 4. 中间滚动舞台区（战斗中只放怪物卡片，怪物出招自动置顶聚焦！） -->
+            <main id="run-upper-stage" class="scroll-container flex-1 overflow-y-auto px-3 py-2.5 space-y-2.5 relative">
+            </main>
+
+            <!-- 5. 底部固定核心区域：血蓝护盾条 + 实时Buff/召唤物 + 固定【战斗操作面板】 -->
+            <footer id="run-footer-panel" class="flex-shrink-0 bg-slate-900/95 border-t border-slate-800 px-3 pt-2 pb-3 space-y-2 z-20 transition-all duration-300 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+                <!-- 血量与能量进度条（保留蓝色护盾条叠加） -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div id="hud-hp-card" class="p-2 rounded-xl bg-slate-950 border border-slate-800 transition-all">
+                        <div class="flex justify-between items-center text-[11px] mb-1">
+                            <span class="text-rose-400 font-bold">生命值</span>
+                            <div class="flex items-center space-x-1">
+                                <span id="hud-hp-text" class="text-slate-200 font-semibold">180 / 180</span>
+                                <span id="hud-shield-text" class="hidden text-[10px] px-1 py-0.2 rounded bg-sky-950 text-sky-300 border border-sky-500/50 font-black">🛡️+0</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden relative">
+                            <div id="hud-hp-bar" class="h-full bg-rose-500 transition-all" style="width: 100%"></div>
+                            <div id="hud-shield-bar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-sky-400/85 to-cyan-300/90 transition-all pointer-events-none" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="flex justify-between items-center text-[11px] mb-1">
+                            <span id="hud-mp-label" class="text-sky-400 font-bold">精力</span>
+                            <span id="hud-mp-text" class="text-slate-200 font-semibold">150 / 150</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <div id="hud-mp-bar" class="h-full bg-sky-500 transition-all" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 实时 Buff / Debuff 与友方召唤物精简条（支持左右滑动，点击查看效果，无内容时自动折叠） -->
+                <div id="hud-buff-badges" class="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 scroll-container empty:hidden"></div>
+                <div id="hud-summons-box" class="grid grid-cols-2 gap-1.5 empty:hidden"></div>
+
+                <!-- 底部固定战斗指令面板（战斗时常驻显示4按钮+2快捷技能+战报条；非战斗时显示快捷属性/背包栏） -->
+                <div id="hud-bottom-action-panel" class="space-y-1.5"></div>
+            </footer>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 合并弹窗 A+B：角色属性 + 五维加点 + 技能 + 物品栏（喝药/技能书） -->
+        <!-- ========================================================= -->
+        <div id="char-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+            <div class="w-full max-w-md max-h-[85vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+                    <div>
+                        <h3 class="text-sm font-black text-amber-400">角色面板 · 物品喝药 · 技能与加点</h3>
+                        <p class="text-[11px] text-slate-400">上方可直接喝药/用技能书，下方查看属性与加点</p>
+                    </div>
+                    <button id="btn-close-char-modal" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
+                </div>
+                <div class="scroll-container flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- 物品栏（喝药水 / 选技能书） -->
+                    <div class="space-y-2">
+                        <span class="text-xs font-bold text-emerald-400 block">🎒 随身物品栏（喝药水 / 学习技能书）</span>
+                        <div id="bag-modal-body" class="space-y-2.5"></div>
+                    </div>
+                    <!-- 角色属性 / 加点 / 技能 -->
+                    <div id="char-modal-body" class="space-y-4 border-t border-slate-800 pt-3"></div>
+                </div>
+            </div>
+        </div>
+        <div id="bag-modal" class="hidden"><button id="btn-close-bag-modal"></button></div>
+
+        <!-- ========================================================= -->
+        <!-- 弹窗 C：点击怪物查看【怪物属性面板】弹窗                     -->
+        <!-- ========================================================= -->
+        <!-- 弹窗：【Buff / Debuff 详情查看】弹窗 -->
+        <div id="buff-detail-modal" class="fixed inset-0 bg-black/65 z-[62] hidden flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+            <div class="w-full max-w-xs bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-slate-950">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="buff-detail-kind" class="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0">状态</span>
+                        <h4 id="buff-detail-title" class="text-xs font-black text-amber-300 truncate">状态详情</h4>
+                    </div>
+                    <button type="button" onclick="document.getElementById('buff-detail-modal').classList.add('hidden')" class="w-6 h-6 flex-shrink-0 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+                </div>
+                <div class="p-3.5 space-y-2 text-xs">
+                    <p id="buff-detail-desc" class="text-slate-200 leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="monster-inspect-modal" class="fixed inset-0 bg-black/80 z-[56] hidden flex items-center justify-center p-4">
+            <div class="w-full max-w-sm max-h-[84vh] flex flex-col bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950">
+                    <h3 id="inspect-monster-title" class="text-sm font-black text-amber-400 truncate pr-2">怪物属性面板</h3>
+                    <button id="btn-close-inspect-modal" class="w-7 h-7 flex-shrink-0 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
+                </div>
+                <div id="inspect-monster-body" class="flex-1 overflow-y-auto scroll-container p-3.5 space-y-3 text-xs">
+                    <!-- 由 JS 动态渲染 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 弹窗 D：【游戏设置】与【怪物图鉴】弹窗                       -->
+        <!-- ========================================================= -->
+        <div id="settings-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-5">
+            <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+                    <h2 class="text-base font-bold text-slate-100">游戏设置</h2>
+                    <button id="btn-close-settings" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+
+                <div class="p-5 space-y-5 max-h-[78vh] overflow-y-auto scroll-container">
+                    <!-- 语言切换模块（置顶显示，方便非中文玩家一键切换） -->
+                    <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span data-no-i18n="1" class="text-xs font-bold text-slate-200">🌐 Language / 语言</span>
+                            <span id="current-lang-badge" data-no-i18n="1" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">简体中文</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-lang="zh" data-no-i18n="1" class="btn-switch-lang py-2 rounded-lg text-xs font-bold border transition bg-amber-500 text-slate-950 border-amber-400">简体中文</button>
+                            <button type="button" data-lang="en" data-no-i18n="1" class="btn-switch-lang py-2 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">English</button>
+                            <button type="button" data-lang="ms" data-no-i18n="1" class="btn-switch-lang py-2 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">Melayu</button>
+                        </div>
+                    </div>
+
+                    <!-- 可选登录模块 -->
+                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-300">账号登录（自由选择）</span>
+                            <span id="modal-login-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">未登录</span>
+                        </div>
+                        <div id="login-form-area" class="space-y-2.5">
+                            <input id="input-account" type="text" placeholder="请输入账号名称" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                            <input id="input-password" type="password" placeholder="请输入登录密码" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                            <button id="btn-do-login" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">登录 / 注册账号</button>
+<button id="btn-google-login" type="button" class="w-full py-2 rounded-lg bg-white hover:bg-slate-200 text-slate-900 font-bold text-xs transition flex items-center justify-center space-x-2 shadow mt-2">
+    <span>🌐 使用 Google 账号一键登录</span>
+</button>
+                        </div>
+                        <div id="logged-in-area" class="hidden flex items-center justify-between pt-1 gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs text-slate-200 font-semibold truncate" id="logged-in-name">玩家账号</p>
+                                <p class="text-[11px] text-emerald-400">当前已登录</p>
+                            </div>
+                            <div class="flex items-center space-x-1.5 flex-shrink-0">
+                                <button id="btn-open-nickname" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs text-amber-300 font-bold transition">✏️ 改名</button>
+                                <button id="btn-do-logout" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 border border-slate-700 text-xs text-slate-300 transition">退出登录</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 福利兑换码模块 -->
+                    <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                        <span class="text-xs font-bold text-amber-400 block">🎁 福利兑换码</span>
+                        <div class="flex items-center space-x-2">
+                            <input id="input-redeem-code" type="text" placeholder="请输入兑换码" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                            <button id="btn-do-redeem" type="button" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex-shrink-0 transition">兑换</button>
+                        </div>
+                    </div>
+
+                    <!-- 视听反馈设置 -->
+                    <div class="space-y-3">
+                        <span class="text-xs font-bold text-slate-300 block">视听反馈设置</span>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                            <div>
+                                <p class="text-xs font-medium text-slate-200">背景音乐</p>
+                                <p class="text-[11px] text-slate-500">控制游戏内背景音乐播放</p>
+                            </div>
+                            <button id="toggle-bgm" class="w-12 h-6 rounded-full bg-amber-500 relative transition-colors p-0.5">
+                                <span class="block w-5 h-5 rounded-full bg-slate-950 transform translate-x-6 transition-transform"></span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                            <div>
+                                <p class="text-xs font-medium text-slate-200">攻击 / 技能音效</p>
+                                <p class="text-[11px] text-slate-500">控制点击、攻击与技能释放音效</p>
+                            </div>
+                            <button id="toggle-sfx" class="w-12 h-6 rounded-full bg-amber-500 relative transition-colors p-0.5">
+                                <span class="block w-5 h-5 rounded-full bg-slate-950 transform translate-x-6 transition-transform"></span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                            <div>
+                                <p class="text-xs font-medium text-slate-200">受击震动动画</p>
+                                <p class="text-[11px] text-slate-500">战斗中受到伤害时触发画面震动</p>
+                            </div>
+                            <button id="toggle-shake" class="w-12 h-6 rounded-full bg-amber-500 relative transition-colors p-0.5">
+                                <span class="block w-5 h-5 rounded-full bg-slate-950 transform translate-x-6 transition-transform"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 【怪物图鉴】弹窗 -->
+        <div id="bestiary-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+            <div class="w-full max-w-md h-[86vh] max-h-[820px] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900">
+                    <div>
+                        <h2 class="text-base font-black text-slate-100">游戏图鉴</h2>
+                        <p id="bestiary-progress-text" class="text-[11px] text-slate-400 mt-0.5">已完全解锁 0 / 65</p>
+                    </div>
+                    <button id="btn-close-bestiary" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+                <div class="px-3 py-2 bg-slate-950 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap flex-shrink-0 scroll-container">
+                    <button id="tab-bestiary-monster" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow transition">👾 怪物</button>
+                    <button id="tab-bestiary-class" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🧙 职业</button>
+                    <button id="tab-bestiary-skill" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">📘 技能</button>
+                    <button id="tab-bestiary-road" type="button" class="flex-shrink-0 px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700 transition">🗺️ 道路</button>
+                </div>
+
+                <div id="bestiary-list" class="scroll-container flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+                <div id="bestiary-detail-panel" class="hidden border-t border-slate-700 bg-slate-950 p-4 max-h-[55%] overflow-y-auto scroll-container space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- 【成就系统】弹窗 -->
+        <div id="achievement-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+            <div class="w-full max-w-md h-[86vh] max-h-[820px] bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950">
+                    <div>
+                        <h2 class="text-base font-black text-amber-400">🏆 成就系统</h2>
+                        <p id="achievement-progress-text" class="text-[11px] text-slate-400 mt-0.5">已解锁 0 / 68 · 属性无需佩戴自动叠加</p>
+                    </div>
+                    <button id="btn-close-achievements" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+
+                <!-- 顶部总属性加成、成就属性总开关、专精转换开关 -->
+                <div id="achievement-summary-bar" class="p-3.5 bg-slate-950/90 border-b border-slate-800 space-y-2 text-xs">
+                </div>
+
+                <!-- 成就列表 -->
+                <div id="achievement-list" class="scroll-container flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+            </div>
+        </div>
+
+        <!-- 【全服联机排行榜】弹窗（关卡进度 / 成就数量 / 伤害挑战 / 生存挑战） -->
+        <div id="leaderboard-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+            <div class="w-full max-w-md h-[86vh] max-h-[820px] bg-slate-900 border border-sky-500/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950">
+                    <div>
+                        <h2 class="text-base font-black text-sky-400">🌐 全服联机排行榜</h2>
+                        <p id="leaderboard-status-text" class="text-[11px] text-slate-400 mt-0.5">实时同步关卡、无限模式、成就、伤害挑战与生存挑战</p>
+                    </div>
+                    <button id="btn-close-leaderboard" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+
+                <!-- 榜单横向滑动切换栏 + 排名算法展开 + 职业系横向筛选栏 -->
+                <div class="p-3 bg-slate-950/90 border-b border-slate-800 space-y-2">
+                    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 scroll-container">
+                        <button id="tab-rank-stage" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-amber-500 text-slate-950 shadow">🏰 关卡榜</button>
+                        <button id="tab-rank-endless" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">♾️ 无限榜</button>
+                        <button id="tab-rank-ach" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🏆 成就榜</button>
+                        <button id="tab-rank-damage" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">💥 伤害榜</button>
+                        <button id="tab-rank-survival" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🛡️ 生存榜</button>
+                        <button id="tab-rank-daily" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">📅 每日榜</button>
+                        <button id="tab-rank-skill" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">📘 技能榜</button>
+                        <button id="tab-rank-class" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition bg-slate-800 text-slate-300 border border-slate-700">🎓 职业榜</button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 text-[11px] px-0.5">
+                        <span id="my-rank-summary" class="text-amber-300 font-bold truncate">我的当前排名：计算中...</span>
+                        <button id="btn-toggle-rank-algo" type="button" class="flex-shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-300 font-black text-[10px] transition">
+                            📐 排名算法 ▾
+                        </button>
+                    </div>
+
+                    <div id="rank-algo-panel" class="hidden p-2.5 rounded-xl bg-slate-900 border border-sky-500/35 text-[11px] text-slate-300 space-y-1">
+                    </div>
+
+                    <!-- 无限榜/伤害榜/生存榜专属：按职业系横向滑动筛选栏 -->
+                    <div id="leaderboard-diff-filter" class="hidden pt-0.5">
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-0.5">
+                            <span>📌 按职业排行（左右滑动）：</span>
+                            <span id="lb-current-diff-label" class="text-amber-400 font-bold truncate">当前：全职业总榜</span>
+                        </div>
+                        <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-1 scroll-container">
+                            <button data-lb-diff="all" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black bg-sky-500 text-slate-950">全职业</button>
+                            <button data-lb-diff="freelancer" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">散人</button>
+                            <button data-lb-diff="warrior" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">战士</button>
+                            <button data-lb-diff="archer" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">射手</button>
+                            <button data-lb-diff="mage" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">法师</button>
+                            <button data-lb-diff="tank" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">坦克</button>
+                            <button data-lb-diff="swordsman" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">剑客</button>
+                            <button data-lb-diff="assassin" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">刺客</button>
+                            <button data-lb-diff="priest" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">牧师</button>
+                            <button data-lb-diff="qigong" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">气功师</button>
+                            <button data-lb-diff="sniper" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">狙击手</button>
+                            <button data-lb-diff="wanfa_tianzun" class="btn-lb-diff flex-shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/40">万法天尊</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 排行榜列表容器 -->
+                <div id="leaderboard-list" class="scroll-container flex-1 overflow-y-auto p-4 space-y-2.5">
+                </div>
+            </div>
+        </div>
+        <!-- 【自定义游戏昵称】弹窗（Google 登录首次自动弹出，也可在设置里随时改名） -->
+        <div id="nickname-modal" class="fixed inset-0 bg-black/80 z-[55] hidden flex items-center justify-center p-5">
+            <div class="w-full max-w-sm bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950">
+                    <h2 class="text-sm font-black text-amber-400">✏️ 设置你的游戏昵称</h2>
+                    <button id="btn-close-nickname" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+                <div class="p-5 space-y-3.5">
+                    <p class="text-xs text-slate-300 leading-relaxed">该昵称将显示在游戏首页和全服联机排行榜中（不会公开你的 Google 真实姓名）。</p>
+                    <input id="input-nickname" type="text" maxlength="16" placeholder="请输入 2~16 字游戏昵称" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button id="btn-cancel-nickname" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">暂不修改</button>
+                        <button id="btn-save-nickname" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shadow">确认保存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 【实时收到 PvP 切磋邀请】顶部悬浮提示条 -->
+        <div id="pvp-invite-banner" class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[70] hidden p-3.5 rounded-2xl bg-slate-900/95 border-2 border-amber-400 shadow-2xl space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-amber-400">⚔️ 收到好友切磋邀请！</span>
+                <span id="pvp-invite-mode-badge" class="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50 font-black">1v1</span>
+            </div>
+            <p id="pvp-invite-text" class="text-xs text-slate-200 leading-relaxed">玩家向你发起了切磋邀请！</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-pvp-decline-invite" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">拒绝</button>
+                <button id="btn-pvp-accept-invite" type="button" class="py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs shadow">✅ 接受并进房</button>
+            </div>
+        </div>
+
+        <!-- 【实时 PvP 切磋系统】全功能弹窗（大厅在线列表 / 切磋排行 / 战前10级10书准备 / 实时1v1·2v2战斗） -->
+        <div id="pvp-modal" class="fixed inset-0 bg-black/85 z-[58] hidden flex items-center justify-center p-3">
+            <div class="w-full max-w-md h-[90vh] max-h-[860px] bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0">
+                    <div>
+                        <h2 id="pvp-modal-title" class="text-sm font-black text-amber-400">⚔️ 好友切磋 · 实时联机 PvP</h2>
+                        <p id="pvp-modal-sub" class="text-[11px] text-slate-400 mt-0.5">支持 1v1 / 2v2 · 三档开局切磋 · 熟练度加成</p>
+                    </div>
+                    <button id="btn-close-pvp-modal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+
+                <!-- 顶部标签栏（在大厅界面显示：在线邀请 / 切磋排行榜） -->
+                <div id="pvp-lobby-tabs" class="px-3.5 py-2.5 bg-slate-950/90 border-b border-slate-800 grid grid-cols-2 gap-2 flex-shrink-0">
+                    <button id="tab-pvp-online" type="button" class="py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950 shadow">
+                        🟢 在线玩家与邀请
+                    </button>
+                    <button id="tab-pvp-rank" type="button" class="py-2 rounded-xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700">
+                        🏆 切磋排行榜
+                    </button>
+                </div>
+
+                <!-- 主内容滚动区 -->
+                <div id="pvp-modal-body" class="scroll-container flex-1 overflow-y-auto p-3.5 space-y-3">
+                </div>
+            </div>
+        </div>
+
+        <!-- 独立大窗战报弹窗（战斗中 & 战后回看共用） -->
+        <div id="battle-log-modal" class="fixed inset-0 bg-black/85 z-[62] hidden flex items-center justify-center p-3">
+            <div class="w-full max-w-md h-[84vh] max-h-[820px] bg-slate-900 border border-amber-500/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0 gap-2">
+                    <div class="min-w-0">
+                        <h2 id="battle-log-modal-title" class="text-sm font-black text-amber-400 truncate">📜 完整战斗战报</h2>
+                        <p id="battle-log-modal-sub" class="text-[11px] text-slate-400 mt-0.5">支持正序 / 倒序切换浏览全部伤害记录</p>
+                    </div>
+                    <div class="flex items-center space-x-1.5 flex-shrink-0">
+                        <button id="btn-toggle-log-order" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold">⇅ 最新在上</button>
+                        <button id="btn-close-battle-log-modal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                    </div>
+                </div>
+                <div id="battle-log-modal-body" class="scroll-container flex-1 overflow-y-auto p-3.5 space-y-1.5 bg-slate-950/70"></div>
+            </div>
+        </div>
+
+        <!-- 轻提示弹窗 -->
+        <div id="message-toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800/95 border border-amber-500/50 text-xs text-amber-200 font-medium shadow-2xl whitespace-nowrap">
+            <span id="message-toast-text">提示信息</span>
+        </div>
+        <!-- 全局战斗视觉特效层（独立于卡片刷新，保证多段连击特效完整播完） -->
+        <div id="vfx-layer" class="pointer-events-none fixed inset-0 z-[60] overflow-hidden"></div>
+        <!-- 顶层 60fps 物理火花粒子 & 发光剑弧 & 法阵画布 -->
+        <canvas id="vfx-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-[61]"></canvas>
+    <!-- 模块化游戏核心脚本（按严格加载顺序引入） -->
+    <script src="./data_classes.js"></script>
+    <script src="./data_skills.js"></script>
+    <script src="./data_monsters.js"></script>
+    <script src="./data_ach_state.js"></script>
+    <script src="./engine_audio_vfx.js"></script>
+    <script src="./engine_battle.js"></script>
+    <script src="./engine_ui.js"></script>
+    <script type="module" src="./online_firebase.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+    <script src="./i18n.js"></script>
+
+        <!-- 【进关前「塔」预加载界面】 -->
+        <div id="tower-preload-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[88] hidden flex flex-col items-center justify-between p-6">
+            <div class="w-full max-w-sm text-center pt-4 space-y-1">
+                <div id="tower-preload-title" class="text-base font-black text-amber-400">🏰 正在构筑冒险之塔</div>
+                <div id="tower-preload-sub" class="text-[11px] text-slate-400">正在预生成整局固定道路、怪物与事件...</div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center space-y-4 my-auto">
+                <div class="relative w-40 h-56 flex items-center justify-center">
+                    <svg viewBox="0 0 120 180" class="w-full h-full drop-shadow-[0_0_24px_rgba(245,158,11,0.35)]">
+                        <defs>
+                            <clipPath id="tower-fill-clip">
+                                <rect id="tower-fill-rect" x="0" y="180" width="120" height="0" />
+                            </clipPath>
+                            <linearGradient id="tower-grad" x1="0" y1="1" x2="0" y2="0">
+                                <stop offset="0%" stop-color="#f59e0b" />
+                                <stop offset="55%" stop-color="#fbbf24" />
+                                <stop offset="100%" stop-color="#38bdf8" />
+                            </linearGradient>
+                        </defs>
+                        <!-- 塔身轮廓底色 -->
+                        <path d="M60 6 L72 28 L68 28 L76 62 L72 62 L84 108 L78 108 L92 162 L102 162 L102 174 L18 174 L18 162 L28 162 L42 108 L36 108 L48 62 L44 62 L52 28 L48 28 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5" stroke-linejoin="round" />
+                        <!-- 自底向上填充的发光塔身 -->
+                        <path d="M60 6 L72 28 L68 28 L76 62 L72 62 L84 108 L78 108 L92 162 L102 162 L102 174 L18 174 L18 162 L28 162 L42 108 L36 108 L48 62 L44 62 L52 28 L48 28 Z" fill="url(#tower-grad)" clip-path="url(#tower-fill-clip)" />
+                        <!-- 塔窗装饰 -->
+                        <rect x="55" y="40" width="10" height="14" rx="5" fill="#0f172a" opacity="0.7" />
+                        <rect x="53" y="76" width="14" height="18" rx="7" fill="#0f172a" opacity="0.7" />
+                        <rect x="51" y="122" width="18" height="24" rx="9" fill="#0f172a" opacity="0.7" />
+                    </svg>
+                    <div id="tower-preload-pct" class="absolute -bottom-2 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-500/60 text-xs font-black text-amber-300 shadow">0%</div>
+                </div>
+
+                <button id="btn-tower-preload-start" type="button" disabled class="w-56 py-3 rounded-2xl bg-slate-800 text-slate-400 border border-slate-700 font-black text-sm transition shadow-lg">
+                    加载中 0%...
+                </button>
+            </div>
+
+            <div id="tower-preload-tip-box" class="w-full max-w-sm p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1 cursor-pointer">
+                <div class="flex items-center justify-between text-[10px]">
+                    <span class="text-amber-400 font-black">💡 冒险小贴士</span>
+                    <span class="text-slate-500">点击切换下一条</span>
+                </div>
+                <p id="tower-preload-tip-text" class="leading-relaxed text-slate-200"></p>
+            </div>
+        </div>
+
 </body>
 </html>
