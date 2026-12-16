@@ -68,7 +68,7 @@ jobs:
           gradle_path = 'android/app/build.gradle'
           with open(gradle_path, 'r', encoding='utf-8') as f:
               g_txt = f.read()
-          g_txt = re.sub(r'versionCode\s+\d+', 'versionCode 2', g_txt)
+          g_txt = re.sub(r'versionCode\s+\d+', 'versionCode 10002', g_txt)
           g_txt = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.1.0"', g_txt)
           signing_block = """
           signingConfigs {
